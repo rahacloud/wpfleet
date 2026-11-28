@@ -217,6 +217,14 @@ startupProbe:
 
 # More environment variables for the container.
 extraEnv: []
+# Entries for the pod's /etc/hosts, for a cluster whose DNS does not know the
+# server's own public name. The server fetches the OIDC discovery and tokens
+# from the issuer at the address people's browsers use, so when the issuer
+# runs behind the same ingress (an in-cluster Dex at <publicURL>/dex), the pod
+# has to reach that name too:
+#   - ip: 10.0.0.10
+#     hostnames: [wpfleet.example.com]
+hostAliases: []
 podAnnotations: {}
 podLabels: {}
 nodeSelector: {}
