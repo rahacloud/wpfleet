@@ -306,7 +306,7 @@ func (s *Server) page(c *echo.Context, title string) ui.Page {
 	}
 
 	if p.User == "" {
-		p.LangLinks = langLinks(langBase(c.Request()), l)
+		p.LangLinks = langLinks(langBase(c.Request()))
 	}
 
 	return p
@@ -324,15 +324,12 @@ func langBase(r *http.Request) *url.URL {
 	return &url.URL{Path: signInPath} //nolint:exhaustruct_v5 // a path alone
 }
 
-// langLinks are links to the page at u in every language but l.
-func langLinks(u *url.URL, l i18n.Lang) []ui.LangLink {
-	var links []ui.LangLink
+// langLinks are links to the page at u in every language, in the order of
+// i18n.Supported.
+func langLinks(u *url.URL) []ui.LangLink {
+	links := make([]ui.LangLink, 0, len(i18n.Supported()))
 
 	for _, other := range i18n.Supported() {
-		if other == l {
-			continue
-		}
-
 		q := u.Query()
 		q.Set(langParam, other.Code())
 		links = append(links, ui.LangLink{L: other, URL: u.EscapedPath() + "?" + q.Encode()})

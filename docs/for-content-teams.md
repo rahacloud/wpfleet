@@ -12,7 +12,7 @@ Each website usually exists more than once. In this guide the copies are called 
 
 - **Draft**, where new designs and plugins are tried first.
 - **Preview**, a private copy where you check changes before anyone else sees them.
-- **Live site**, the website your visitors see. The page marks it **Live**.
+- **Live site**, the website your visitors see. The page marks it **Live** when your platform team has told it which copy that is.
 
 The names on your page come from how your platform team set up wpfleet, so yours may be different, and they may be fewer or more copies than three.
 

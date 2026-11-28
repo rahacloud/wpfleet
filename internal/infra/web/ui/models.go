@@ -38,7 +38,8 @@ type Page struct {
 	Version string
 }
 
-// LangLink is a link to the same page in another language.
+// LangLink is a link to the same page in one language; the page's own
+// language is among them, and the header shows it as the current one.
 type LangLink struct {
 	// L is the language the link leads to.
 	L i18n.Lang

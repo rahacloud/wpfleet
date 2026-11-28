@@ -117,6 +117,10 @@ type Environment struct {
 	// Label is how the web UI names the environment to people, per
 	// language; optional, the name is shown where a language has none.
 	Label Label `json:"label" koanf:"label"`
+	// Live says that this is the environment visitors see, which the web UI
+	// marks as such. Unset, no environment is marked: the order of the
+	// promoteFrom chain does not say which one is public.
+	Live bool `json:"live" koanf:"live"`
 }
 
 // Label is a short name in each language of the web UI.

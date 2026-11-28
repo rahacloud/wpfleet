@@ -276,6 +276,28 @@ pre {
   color: var(--wf-link);
 }
 
+/* The language switch names every language, with a line between them; the
+   current one is plain text, the others are links. */
+.wf-lang {
+  display: inline-flex;
+  align-items: center;
+}
+
+.wf-lang-option + .wf-lang-option {
+  border-inline-start: 1px solid var(--wf-line);
+}
+
+.wf-lang-option {
+  padding: 0 0.6rem;
+}
+
+.wf-lang-current {
+  display: inline-flex;
+  align-items: center;
+  color: var(--wf-text);
+  font-weight: 600;
+}
+
 .wf-user {
   color: var(--wf-muted);
   max-inline-size: 16rem;

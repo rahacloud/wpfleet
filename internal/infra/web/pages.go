@@ -48,7 +48,7 @@ func (s *Server) environment(name string) (Environment, bool, error) {
 
 	i := slices.IndexFunc(envs, func(e Environment) bool { return e.Name == name })
 	if i < 0 {
-		return Environment{Name: "", PromoteFrom: "", Label: nil}, false, nil
+		return Environment{Name: "", PromoteFrom: "", Label: nil, Live: false}, false, nil
 	}
 
 	return envs[i], true, nil
@@ -116,9 +116,9 @@ func (s *Server) siteView(
 		return ui.SiteView{}, err
 	}
 
-	order := liveOrder(envs)
+	order := chainOrder(envs)
 
-	i := slices.IndexFunc(order, func(e orderedEnv) bool { return e.Name == env })
+	i := slices.IndexFunc(order, func(e Environment) bool { return e.Name == env })
 	if i < 0 {
 		return ui.SiteView{}, echo.ErrNotFound
 	}
@@ -127,7 +127,7 @@ func (s *Server) siteView(
 
 	perms := s.perms(sess, env, site)
 	view := ui.SiteView{
-		Env: env, Site: site, EnvLabel: environment.In(l), Live: environment.live,
+		Env: env, Site: site, EnvLabel: environment.In(l), Live: environment.Live,
 		Host: "", URL: "", Health: ui.HealthUnknown, Image: "", Tag: "",
 		PromoteFrom: "", PromoteFromLabel: "", FromTag: "", CanPublish: false,
 		Perms: perms, Engineering: perms.Deploy, Running: "", AdminBlockedBy: s.adminBlockedBy(env, site),
@@ -187,8 +187,8 @@ func (s *Server) fillPublish(view *ui.SiteView, sess session.Session, from, from
 
 // envIn names the environment called name in l, or gives the name back
 // when the fleet has none by it.
-func envIn(order []orderedEnv, name string, l i18n.Lang) string {
-	i := slices.IndexFunc(order, func(e orderedEnv) bool { return e.Name == name })
+func envIn(order []Environment, name string, l i18n.Lang) string {
+	i := slices.IndexFunc(order, func(e Environment) bool { return e.Name == name })
 	if i < 0 {
 		return name
 	}
@@ -260,7 +260,7 @@ func (s *Server) releaseHistory(ctx context.Context, env, site string) []ui.Rele
 // otherEnvironments are the environments other than env that have the site
 // and that the person may see, in the order of the home page, named in l.
 func (s *Server) otherEnvironments(
-	sess session.Session, order []orderedEnv, l i18n.Lang, env, site string,
+	sess session.Session, order []Environment, l i18n.Lang, env, site string,
 ) ([]ui.EnvLink, error) {
 	var others []ui.EnvLink
 
@@ -275,7 +275,7 @@ func (s *Server) otherEnvironments(
 		}
 
 		if slices.Contains(sites, site) {
-			others = append(others, ui.EnvLink{Env: e.Name, Label: e.In(l), Live: e.live})
+			others = append(others, ui.EnvLink{Env: e.Name, Label: e.In(l), Live: e.Live})
 		}
 	}
 
@@ -449,9 +449,9 @@ func (s *Server) publishPage(c *echo.Context) error {
 		return err
 	}
 
-	order := liveOrder(envs)
+	order := chainOrder(envs)
 
-	i := slices.IndexFunc(order, func(e orderedEnv) bool { return e.Name == env })
+	i := slices.IndexFunc(order, func(e Environment) bool { return e.Name == env })
 	if i < 0 || order[i].PromoteFrom == "" {
 		return echo.ErrNotFound
 	}
@@ -469,7 +469,7 @@ func (s *Server) publishPage(c *echo.Context) error {
 	l := s.lang(c)
 	view := ui.PublishView{
 		Env: env, Site: site, From: from, EnvLabel: order[i].In(l), FromLabel: envIn(order, from, l),
-		Live: order[i].live, Changed: plan.Changed(), CSRF: sess.CSRF,
+		Live: order[i].Live, Changed: plan.Changed(), CSRF: sess.CSRF,
 	}
 
 	return render(c, http.StatusOK, ui.PublishPage(s.page(c, l.T(i18n.PublishConfirmTitle, site)), view))

@@ -89,7 +89,7 @@ func TestFleet(t *testing.T) {
 		WPCLI:    config.WPCLI{URL: "", SHA512: "", AllowUnverified: false},
 		Environments: []config.Environment{{
 			Name: "a", Namespace: "x", Kubeconfig: "/etc/kube", Context: "", Values: "/srv/a", PromoteFrom: "",
-			Label: config.Label{EN: "", FA: ""},
+			Label: config.Label{EN: "", FA: ""}, Live: false,
 		}},
 		Backup: config.Backup{S3: config.S3{Endpoint: "", Bucket: "", Region: ""}},
 		Server: config.DefaultServer(),

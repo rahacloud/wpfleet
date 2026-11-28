@@ -120,6 +120,8 @@ func TestSignInPage(t *testing.T) {
 	// The page links itself in Persian, since there is no session to keep a
 	// choice in, and the link works.
 	testutil.Contains(t, "language link", body, `href="/auth/signin?lang=fa&amp;return=%2Fsites%2Fstaging%2Fblog"`)
+	testutil.Contains(t, "current language before sign-in", body, `aria-current="true" lang="en">English<`)
+	testutil.NotContains(t, "no link to the current language", body, `href="/auth/signin?lang=en`)
 
 	w = h.request(http.MethodGet, "/auth/signin?lang=fa&return=%2F", nil, nil)
 	testutil.Contains(t, "in Persian", w.Body.String(), `lang="fa" dir="rtl"`, "ورود با حساب کاری شرکت", "مجوز Apache-2.0")
@@ -182,6 +184,10 @@ func TestHeader(t *testing.T) {
 		`type="image/png"`,
 	)
 	testutil.NotContains(t, "no separate submit for the language", body, ">Change<")
+	// The switch names every language, the page's own marked and not a
+	// button, so it does not read as a label of the current language.
+	testutil.Contains(t, "current language", body, `aria-current="true" lang="en">English<`)
+	testutil.NotContains(t, "no button for the current language", body, `name="lang" value="en"`)
 	testutil.NotContains(t, "no language links with a session", body, "?lang=fa")
 
 	// Without a logo the name stands alone.

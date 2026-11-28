@@ -68,6 +68,7 @@ Each entry is one environment, usually `development`, `staging` and `production`
 | `values` | string | `environments/<name>` | The directory of the environment's values files, relative to the fleet directory. It holds `_shared.yaml` and one `<site>.yaml` per site; every `*.yaml` file other than `_shared.yaml` is a site, named by the file name, which must be a DNS label. |
 | `promoteFrom` | string | `""` | The environment that `wpfleet promote --to <name>` copies images from. Empty means nothing promotes into this environment. It must name another environment. |
 | `label.en`, `label.fa` | string | `""` | How the web UI names the environment to people in English and in Persian, for example `Live site` and `سایت اصلی` for `production`. At most 40 characters, on one line. A language without a label shows the name. Paths, the audit log and the CLI always use the name. |
+| `live` | bool | `false` | Marks the environment that visitors see, usually `production`. The web UI shows it with a **Live** badge and warns before a publish into it. Unset everywhere, no environment is marked: wpfleet does not guess it from the end of the `promoteFrom` chain, which is often a staging environment before production exists. |
 
 ## backup
 

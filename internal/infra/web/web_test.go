@@ -524,15 +524,16 @@ func TestHomeCards(t *testing.T) {
 	calls := h.ops.called("ListSites")
 	testutil.DeepEqual(t, "listed only staging for the editor", calls[len(calls)-1].args, []string{"staging"})
 
-	// Without a promoteFrom chain the UI cannot tell which environment
-	// visitors see, so none is marked live.
+	// The end of the promoteFrom chain is not marked live unless the fleet
+	// says so: here it is a staging environment with no production yet.
 	h.ops.envs = []web.Environment{
-		{Name: envDev, PromoteFrom: "", Label: nil}, {Name: envStaging, PromoteFrom: "", Label: nil},
+		{Name: envDev, PromoteFrom: "", Label: nil, Live: false},
+		{Name: envStaging, PromoteFrom: envDev, Label: nil, Live: false},
 	}
 	cookie, _ = h.as(platform(), "")
 	page = h.request(http.MethodGet, "/", nil, cookie).Body.String()
-	testutil.NotContains(t, "no chain", page, ">Live<")
-	testutil.Contains(t, "no chain", page, `action="/sites/development/blog/admin"`)
+	testutil.NotContains(t, "not live", page, ">Live<")
+	testutil.Contains(t, "not live", page, `action="/sites/development/blog/admin"`)
 }
 
 // An environment's label names it to people in each language, on the
@@ -546,9 +547,9 @@ func TestEnvironmentLabels(t *testing.T) {
 		return map[i18n.Lang]string{i18n.English: en, i18n.Persian: fa}
 	}
 	h.ops.envs = []web.Environment{
-		{Name: envDev, PromoteFrom: "", Label: label("Draft", "طرح")},
-		{Name: envStaging, PromoteFrom: envDev, Label: label("Preview", "آزمایشی")},
-		{Name: envProd, PromoteFrom: envStaging, Label: label("Live site", "")},
+		{Name: envDev, PromoteFrom: "", Label: label("Draft", "طرح"), Live: false},
+		{Name: envStaging, PromoteFrom: envDev, Label: label("Preview", "آزمایشی"), Live: false},
+		{Name: envProd, PromoteFrom: envStaging, Label: label("Live site", ""), Live: true},
 	}
 	cookie, csrf := h.as(platform(), "")
 

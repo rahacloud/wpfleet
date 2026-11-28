@@ -41,6 +41,7 @@ func (o FleetOps) Environments() ([]Environment, error) {
 		envs = append(envs, Environment{
 			Name: e.Name, PromoteFrom: e.PromoteFrom,
 			Label: map[i18n.Lang]string{i18n.English: e.Label.EN, i18n.Persian: e.Label.FA},
+			Live:  e.Live,
 		})
 	}
 

@@ -25,6 +25,7 @@ environments:
     namespace: wp-staging
     promoteFrom: development
     label: {en: Preview, fa: آزمایشی}
+    live: true
 `,
 		"environments/development/blog.yaml": "site: blog\nimage:\n  repository: r.example.com/blog\n  tag: v4\n",
 		"environments/development/shop.yaml": "site: shop\nimage:\n  repository: r.example.com/shop\n  tag: v1\n",
@@ -50,10 +51,11 @@ func TestFleetOpsReadsTheFleet(t *testing.T) {
 	envs, err := o.Environments()
 	testutil.NoError(t, err)
 	testutil.DeepEqual(t, "environments", envs, []web.Environment{
-		{Name: envDev, PromoteFrom: "", Label: map[i18n.Lang]string{i18n.English: "", i18n.Persian: ""}},
+		{Name: envDev, PromoteFrom: "", Label: map[i18n.Lang]string{i18n.English: "", i18n.Persian: ""}, Live: false},
 		{
 			Name: envStaging, PromoteFrom: envDev,
 			Label: map[i18n.Lang]string{i18n.English: "Preview", i18n.Persian: "آزمایشی"},
+			Live:  true,
 		},
 	})
 	testutil.Equal(t, "a label", envs[1].In(i18n.Persian), "آزمایشی")

@@ -86,6 +86,8 @@ type Environment struct {
 	// Label is how the UI names the environment to people, per language;
 	// a language without one shows Name.
 	Label map[i18n.Lang]string
+	// Live says this is the environment visitors see, as the fleet sets it.
+	Live bool
 }
 
 // In names the environment to people who read l: its label in l, else its

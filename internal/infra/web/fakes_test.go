@@ -337,9 +337,9 @@ func newFakeOps() *fakeOps {
 			},
 		},
 		envs: []web.Environment{
-			{Name: envDev, PromoteFrom: "", Label: nil},
-			{Name: envStaging, PromoteFrom: envDev, Label: nil},
-			{Name: envProd, PromoteFrom: envStaging, Label: nil},
+			{Name: envDev, PromoteFrom: "", Label: nil, Live: false},
+			{Name: envStaging, PromoteFrom: envDev, Label: nil, Live: false},
+			{Name: envProd, PromoteFrom: envStaging, Label: nil, Live: true},
 		},
 		sites: map[string][]string{
 			envDev:     {siteBlog, siteShop},

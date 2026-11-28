@@ -65,7 +65,7 @@ func (s *Server) homeView(
 	}
 
 	rows = slices.DeleteFunc(rows, func(r ops.SiteRow) bool { return !s.allows(sess, r.Env, r.Site, access.View) })
-	cards := siteCards(liveOrder(envs), l, rows, func(env, site string) ui.Perms { return s.perms(sess, env, site) })
+	cards := siteCards(chainOrder(envs), l, rows, func(env, site string) ui.Perms { return s.perms(sess, env, site) })
 
 	for i := range cards {
 		for j := range cards[i].Envs {
@@ -105,21 +105,13 @@ func (s *Server) visibleEnvironments(sess session.Session, envs []Environment) (
 	return listed, anySite, nil
 }
 
-// orderedEnv is an environment in the order the UI shows them.
-type orderedEnv struct {
-	Environment
-
-	// live says this is the environment visitors see.
-	live bool
-}
-
-// liveOrder sorts the environments live first, then back along the
-// promoteFrom chain: the further an environment is from the start of its
-// chain, the earlier it comes, and environments as far apart keep the
-// fleet's order. The live ones are the furthest; when nothing promotes into
-// anything, only a fleet of one environment has a live one, since otherwise
-// the UI cannot tell which of them visitors see.
-func liveOrder(envs []Environment) []orderedEnv {
+// chainOrder sorts the environments back along the promoteFrom chain: the
+// further an environment is from the start of its chain, the earlier it
+// comes, and environments as far apart keep the fleet's order. An
+// environment is live only when the fleet says so: the end of the chain is
+// often a staging environment whose production is not in the fleet yet, and
+// marking it as the site visitors see would mislead.
+func chainOrder(envs []Environment) []Environment {
 	from := map[string]string{}
 	for _, e := range envs {
 		from[e.Name] = e.PromoteFrom
@@ -137,20 +129,12 @@ func liveOrder(envs []Environment) []orderedEnv {
 	}
 
 	depths := map[string]int{}
-	deepest := 0
-
 	for _, e := range envs {
 		depths[e.Name] = depth(e.Name)
-		deepest = max(deepest, depths[e.Name])
 	}
 
-	out := make([]orderedEnv, 0, len(envs))
-	for _, e := range envs {
-		live := depths[e.Name] == deepest && (deepest > 0 || len(envs) == 1)
-		out = append(out, orderedEnv{Environment: e, live: live})
-	}
-
-	slices.SortStableFunc(out, func(a, b orderedEnv) int { return cmp.Compare(depths[b.Name], depths[a.Name]) })
+	out := slices.Clone(envs)
+	slices.SortStableFunc(out, func(a, b Environment) int { return cmp.Compare(depths[b.Name], depths[a.Name]) })
 
 	return out
 }
@@ -161,7 +145,7 @@ func liveOrder(envs []Environment) []orderedEnv {
 // environment closest to live whose promoteFrom runs another version, when
 // the person may deploy there and see the source.
 func siteCards(
-	order []orderedEnv, l i18n.Lang, rows []ops.SiteRow, perms func(env, site string) ui.Perms,
+	order []Environment, l i18n.Lang, rows []ops.SiteRow, perms func(env, site string) ui.Perms,
 ) []ui.SiteCard {
 	type key struct{ env, site string }
 
@@ -192,7 +176,7 @@ func siteCards(
 
 			p := perms(e.Name, name)
 			card.Envs = append(card.Envs, ui.CardEnv{
-				Env: e.Name, Label: e.In(l), Live: e.live, Health: health(r.Ready), Host: r.Host, URL: r.URL,
+				Env: e.Name, Label: e.In(l), Live: e.Live, Health: health(r.Ready), Host: r.Host, URL: r.URL,
 				CanLogin: p.Login, AdminBlockedBy: "",
 			})
 

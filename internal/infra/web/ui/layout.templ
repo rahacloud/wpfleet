@@ -39,8 +39,8 @@ templ Layout(p Page) {
 }
 
 // header shows the brand, and for a signed-in person their name, the
-// language switch and sign-out; before sign-in it shows links to the page
-// in the other languages. A logo that already shows the name (a wordmark)
+// language switch and sign-out; before sign-in it shows the same switch as
+// links to the page in the other languages. A logo that already shows the name (a wordmark)
 // stands alone, with the name kept for screen readers, so it is not read
 // or seen twice.
 templ header(p Page) {
@@ -67,9 +67,16 @@ templ header(p Page) {
 					<button type="submit" class="wf-btn wf-btn-secondary wf-btn-small">{ p.L.T(i18n.SignOut) }</button>
 				</form>
 			} else {
-				for _, l := range p.LangLinks {
-					<a class="wf-header-link" href={ templ.SafeURL(l.URL) } lang={ l.L.Code() } hreflang={ l.L.Code() }>{ l.L.Name() }</a>
-				}
+				<span class="wf-lang">
+					<span class="wf-visually-hidden">{ p.L.T(i18n.LanguageLabel) }</span>
+					for _, l := range p.LangLinks {
+						if l.L == p.L {
+							@langCurrent(l.L)
+						} else {
+							<a class="wf-header-link wf-lang-option" href={ templ.SafeURL(l.URL) } lang={ l.L.Code() } hreflang={ l.L.Code() }>{ l.L.Name() }</a>
+						}
+					}
+				</span>
 			}
 		</nav>
 	</header>
@@ -77,18 +84,27 @@ templ header(p Page) {
 
 // langForm switches a signed-in person's language with one button per
 // other language, so the choice is kept in the session without a separate
-// submit button.
+// submit button. It names every language in the same order on every page,
+// the current one marked and not a button, so that it reads as a choice
+// rather than as a label of the page's language.
 templ langForm(p Page) {
-	<form class="wf-inline-form" method="post" action="/lang">
+	<form class="wf-inline-form wf-lang" method="post" action="/lang">
 		<input type="hidden" name="csrf" value={ p.CSRF }/>
 		<input type="hidden" name="return" value={ p.Return }/>
 		<span class="wf-visually-hidden">{ p.L.T(i18n.LanguageLabel) }</span>
 		for _, l := range i18n.Supported() {
-			if l != p.L {
-				<button type="submit" class="wf-linkbtn" name="lang" value={ l.Code() } lang={ l.Code() }>{ l.Name() }</button>
+			if l == p.L {
+				@langCurrent(l)
+			} else {
+				<button type="submit" class="wf-linkbtn wf-lang-option" name="lang" value={ l.Code() } lang={ l.Code() }>{ l.Name() }</button>
 			}
 		}
 	</form>
+}
+
+// langCurrent is the page's own language in the language switch.
+templ langCurrent(l i18n.Lang) {
+	<span class="wf-lang-option wf-lang-current" aria-current="true" lang={ l.Code() }>{ l.Name() }</span>
 }
 
 // footer names wpfleet, its version, its license and its repository on
