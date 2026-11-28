@@ -41,10 +41,12 @@ rules:
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
+  {{- if $.Values.rbac.events }}
   # An Event on the site's Deployment for deploy, login, backup and restore.
   - apiGroups: ["", events.k8s.io]
     resources: [events]
     verbs: [get, list, watch, create, patch]
+  {{- end }}
   {{- with $.Values.rbac.extraRules }}
   {{- toYaml . | nindent 2 }}
   {{- end }}

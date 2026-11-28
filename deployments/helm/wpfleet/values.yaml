@@ -128,6 +128,12 @@ siteNamespaces: []
 
 rbac:
   create: true
+  # Lets the server record each action as an Event on the site's Deployment.
+  # A tenant can grant only what it holds, and some namespace-admin roles
+  # cannot create events.k8s.io Events: turn it off there. The audit log
+  # keeps every action either way; the server then logs a warning instead of
+  # each Event.
+  events: true
   # Rules added to every site namespace's Role, beyond what Helm and the
   # operations touch there (Secrets, ConfigMaps, Services,
   # PersistentVolumeClaims, Deployments, Ingresses, CronJobs, Jobs, Pods with
