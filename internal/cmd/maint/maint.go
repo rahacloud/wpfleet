@@ -124,7 +124,8 @@ type StatusRow struct {
 	// Site and Env name the site.
 	Site string `json:"site"`
 	Env  string `json:"env"`
-	// Database is the database's version, Required the code's.
+	// Database is the database's version, on a multisite the lower of the
+	// main site's and the network's; Required is the code's.
 	Database int `json:"database"`
 	Required int `json:"required"`
 	// NeedsUpdate says the database is older than the code.
@@ -180,7 +181,7 @@ func (d deps) status(ctx context.Context, cmd *cli.Command) error {
 			row.Error = err.Error()
 			failed = append(failed, site.Name)
 		} else {
-			row.Database, row.Required, row.NeedsUpdate, row.Multisite = s.Version, s.Required, s.NeedsUpdate(), s.Multisite
+			row.Database, row.Required, row.NeedsUpdate, row.Multisite = s.Lowest(), s.Required, s.NeedsUpdate(), s.Multisite
 		}
 
 		rows = append(rows, row)
@@ -233,6 +234,7 @@ func updateDBCommand(d deps) *cli.Command {
 		Usage: "run WordPress's database update (wp core update-db), after a backup when the fleet has a bucket",
 		Description: "Takes a backup through the site's backup CronJob first when the fleet has a backup bucket " +
 			"and the site's backups are on, unless --no-backup; a failed backup stops the update. " +
+			"A database that needs no update is left alone, with no backup. " +
 			"On a multisite the update runs for the whole network.",
 		Arguments: siteArgument(),
 		Flags: []cli.Flag{
@@ -243,8 +245,10 @@ func updateDBCommand(d deps) *cli.Command {
 	}
 }
 
-// updateDB takes the safety backup when it can and was not turned off, then
-// updates the database.
+// updateDB checks that the database needs an update, takes the safety
+// backup when it can and was not turned off, then updates the database. A
+// database already up to date gets no backup: it would cost a backup run
+// and hold the site for nothing.
 func (d deps) updateDB(ctx context.Context, cmd *cli.Command) error {
 	t, err := d.target(ctx, cmd)
 	if err != nil {
@@ -253,6 +257,18 @@ func (d deps) updateDB(ctx context.Context, cmd *cli.Command) error {
 
 	progress := cmdutil.ProgressTo(cmd)
 	errw := cmd.Root().ErrWriter
+
+	before, err := ops.ReadDatabaseStatus(ctx, t.env, t.site, t.opts)
+	if err != nil {
+		return err
+	}
+
+	if !before.NeedsUpdate() {
+		_, _ = fmt.Fprintf(errw, "The database of %s in %s was already at version %d.\n",
+			t.site.Name, t.env.Env.Name, before.Lowest())
+
+		return nil
+	}
 
 	if !cmd.Bool(flagNoBackup) {
 		err = d.safetyBackup(ctx, cmd, t, progress)

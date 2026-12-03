@@ -39,7 +39,7 @@ type fakeMaint struct {
 // be taken, and which has one plugin of each kind.
 func newFakeMaint() *fakeMaint {
 	return &fakeMaint{
-		status: ops.DatabaseStatus{Version: 57155, Required: 60421, Multisite: false}, statusErr: nil,
+		status: ops.DatabaseStatus{Version: 57155, Required: 60421, Multisite: false, Network: 0}, statusErr: nil,
 		canBackUp: true, backupErr: nil, updateErr: nil, flushErr: nil, pluginsErr: nil, setErr: nil,
 		plugins: []ops.Plugin{
 			{Name: "akismet", Status: ops.PluginActiveNetwork, Version: "5.3", Title: "Akismet Anti-spam"},
@@ -189,7 +189,7 @@ func TestMaintenanceFragment(t *testing.T) {
 		`aria-label="Turn off WooCommerce"`, "Always on", "wpfleet-login")
 	testutil.Equal(t, "the must-use plugin has no button", strings.Count(page, `name="plugin"`), 3)
 
-	h.ops.maint.status = ops.DatabaseStatus{Version: 60421, Required: 60421, Multisite: false}
+	h.ops.maint.status = ops.DatabaseStatus{Version: 60421, Required: 60421, Multisite: false, Network: 0}
 	h.ops.maint.canBackUp = false
 	h.ops.maint.pluginsErr = errFake
 
@@ -218,9 +218,30 @@ func TestDatabaseBadgeOnTheHomePage(t *testing.T) {
 	badge := h.request(http.MethodGet, "/sites/staging/blog/database", nil, cookie).Body.String()
 	testutil.Contains(t, "outdated", badge, "Database update needed")
 
+	// The home page asks again on every render: the state read a moment
+	// ago is reused, and wp-cli does not run again.
 	h.ops.maint.status.Version = h.ops.maint.status.Required
 	badge = h.request(http.MethodGet, "/sites/staging/blog/database", nil, cookie).Body.String()
+	testutil.Contains(t, "cached", badge, "Database update needed")
+	testutil.Equal(t, "one read", len(h.ops.called("DatabaseStatus")), 1)
+
+	// The site's page reads it again, and the badge follows.
+	page := h.request(http.MethodGet, "/sites/staging/blog/maintenance", nil, cookie).Body.String()
+	testutil.Contains(t, "fresh", page, "The database is up to date.")
+	badge = h.request(http.MethodGet, "/sites/staging/blog/database", nil, cookie).Body.String()
 	testutil.NotContains(t, "current", badge, "Database update needed")
+	testutil.Equal(t, "two reads", len(h.ops.called("DatabaseStatus")), 2)
+
+	h2 := newMaintHarness(t)
+	h2.ops.maint.statusErr = errFake
+	cookie2, _ := h2.as(maintainer(), "")
+
+	for range 2 {
+		badge = h2.request(http.MethodGet, "/sites/staging/blog/database", nil, cookie2).Body.String()
+		testutil.NotContains(t, "unknown", badge, "Database update needed")
+	}
+
+	testutil.Equal(t, "a failure is not kept", len(h2.ops.called("DatabaseStatus")), 2)
 
 	cookie, _ = h.as(editor(), "")
 	home = h.request(http.MethodGet, "/", nil, cookie).Body.String()
@@ -281,19 +302,18 @@ func TestUpdateDatabaseWithoutBackup(t *testing.T) {
 	t.Parallel()
 
 	h := newMaintHarness(t)
-	h.ops.maint.status.Version = h.ops.maint.status.Required
 	cookie, csrf := h.as(maintainer(), "")
 
 	w := h.request(http.MethodPost, "/sites/staging/blog/update-db", form(csrf), cookie)
 	events := h.events(w.Header().Get("Location"), cookie).Body.String()
-	testutil.Contains(t, "events", events, "The database was already up to date; nothing changed.")
+	testutil.Contains(t, "events", events, "The database is updated.")
 
 	h.wait()
 
 	testutil.Equal(t, "no backup", len(h.ops.called("SafetyBackup")), 0)
 
 	rec := h.audit.finished(t)
-	testutil.Equal(t, "detail", rec.Detail, "database version 60421 -> 60421: without a safety backup")
+	testutil.Equal(t, "detail", rec.Detail, "database version 57155 -> 60421: without a safety backup")
 
 	h2 := newMaintHarness(t)
 	h2.ops.maint.updateErr = errFake
@@ -303,6 +323,40 @@ func TestUpdateDatabaseWithoutBackup(t *testing.T) {
 	events = h2.events(w.Header().Get("Location"), cookie).Body.String()
 	testutil.Contains(t, "failure", events, "The database update failed.")
 	h2.wait()
+	testutil.Equal(t, "failed", h2.audit.finished(t).Result, audit.ResultFailed)
+}
+
+func TestUpdateDatabaseLeavesACurrentDatabaseAlone(t *testing.T) {
+	t.Parallel()
+
+	h := newMaintHarness(t)
+	h.ops.maint.status.Version = h.ops.maint.status.Required
+	cookie, csrf := h.as(maintainer(), "")
+
+	// The box is ticked, but a database that needs no update gets no
+	// backup.
+	w := h.request(http.MethodPost, "/sites/staging/blog/update-db", form(csrf, "backup", "1"), cookie)
+	events := h.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "events", events, "The database was already up to date; nothing changed.")
+
+	h.wait()
+
+	testutil.Equal(t, "no backup", len(h.ops.called("SafetyBackup")), 0)
+	testutil.Equal(t, "no update", len(h.ops.called("UpdateDatabase")), 0)
+
+	rec := h.audit.finished(t)
+	testutil.Equal(t, "result", rec.Result, audit.ResultOK)
+	testutil.Equal(t, "detail", rec.Detail, "database version 60421: nothing to update, no safety backup")
+
+	h2 := newMaintHarness(t)
+	h2.ops.maint.statusErr = errFake
+	cookie, csrf = h2.as(maintainer(), "")
+
+	w = h2.request(http.MethodPost, "/sites/staging/blog/update-db", form(csrf, "backup", "1"), cookie)
+	events = h2.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "unreadable", events, "The database update failed.")
+	h2.wait()
+	testutil.Equal(t, "no backup of an unreadable site", len(h2.ops.called("SafetyBackup")), 0)
 	testutil.Equal(t, "failed", h2.audit.finished(t).Result, audit.ResultFailed)
 }
 

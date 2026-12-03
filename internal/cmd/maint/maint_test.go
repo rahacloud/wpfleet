@@ -124,12 +124,20 @@ type result struct {
 func run(t *testing.T, bucket bool, backupErr error, args ...string) (result, error) {
 	t.Helper()
 
+	return runOn(t, false, bucket, backupErr, args...)
+}
+
+// runOn is run on databases that are already up to date when current is
+// set.
+func runOn(t *testing.T, current, bucket bool, backupErr error, args ...string) (result, error) {
+	t.Helper()
+
 	pods := kubetest.New(namespace,
 		kubetest.RunningPod(namespace, "blog", "blog-0"), kubetest.RunningPod(namespace, "shop", "shop-0"))
 	res := result{
 		stdout: "", stderr: "", backups: nil,
 		wp: &fakeWP{
-			mu: sync.Mutex{}, updated: false, calls: nil,
+			mu: sync.Mutex{}, updated: current, calls: nil,
 			plugins: `[{"name":"hello","status":"inactive","version":"1.7.2","title":"Hello Dolly"}]`,
 		},
 	}
@@ -201,6 +209,16 @@ func TestUpdateDBBacksUpFirst(t *testing.T) {
 	res, err = run(t, true, errBackup, "update-db", "blog")
 	testutil.ErrorIs(t, err, errBackup)
 	testutil.Equal(t, "no update after a failed backup", len(res.wp.commands()), 0)
+}
+
+func TestUpdateDBLeavesACurrentDatabaseAlone(t *testing.T) {
+	t.Parallel()
+
+	res, err := runOn(t, true, true, nil, "update-db", "blog")
+	testutil.NoError(t, err)
+	testutil.Equal(t, "no backup", len(res.backups), 0)
+	testutil.Equal(t, "no update", len(res.wp.commands()), 0)
+	testutil.Contains(t, "stderr", res.stderr, "The database of blog in staging was already at version 60421.")
 }
 
 func TestUpdateDBWithoutABucket(t *testing.T) {

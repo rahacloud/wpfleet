@@ -84,9 +84,9 @@ When you restore the uploaded files too, images and documents changed or deleted
 
 ## Maintenance
 
-If your team may maintain a website, its page has a **Maintenance** section, and the line of each copy on **Your sites** shows **Database update needed** when WordPress needs to bring the database up to date after a new version of the website.
+If your team may maintain a website, its page has a **Maintenance** section, and the line of each copy on **Your sites** shows **Database update needed** when WordPress needs to bring the database up to date after a new version of the website. That line can be a few minutes behind; the website's page always shows the current state.
 
-- **Update database** does that update. **Back up the site first** is ticked, so a copy of the content is saved before the update; if that backup fails, the database is not touched. The box shows only when the website has backups.
+- **Update database** does that update. **Back up the site first** is ticked, so a copy of the content is saved before the update; if that backup fails, the database is not touched. The box shows only when the website has backups. When the database is already up to date, the button changes nothing and saves no copy.
 - **Clear cache and refresh permalinks** helps when pages show old content or links lead to "not found".
 - **Plugins** lists the plugins installed on the website, each with **Turn on** or **Turn off**. Plugins marked **Always on** are part of the website and cannot be turned off here. Installing, updating or removing a plugin is not possible here: it reaches the website with a new version, as the platform team publishes it.
 

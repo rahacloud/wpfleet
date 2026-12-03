@@ -76,7 +76,7 @@ func (s *Server) maintenanceFragment(c *echo.Context) error {
 
 	ctx := c.Request().Context()
 	view := ui.MaintenanceView{
-		Env: env, Site: site, CSRF: sessionOf(c).CSRF, Database: s.databaseState(ctx, env, site),
+		Env: env, Site: site, CSRF: sessionOf(c).CSRF, Database: s.databaseState(ctx, env, site, true),
 		CanBackUp: false, PluginsFailed: false, Plugins: nil,
 	}
 
@@ -103,7 +103,9 @@ func (s *Server) maintenanceFragment(c *echo.Context) error {
 }
 
 // databaseBadge is what a card loads for people with maintain: a warning
-// when the site's database needs an update.
+// when the site's database needs an update. It reuses a state read in the
+// last few minutes, since the home page asks for every card's on each
+// render; the site's page always reads it again.
 func (s *Server) databaseBadge(c *echo.Context) error {
 	env, site := c.Param("env"), c.Param("site")
 
@@ -112,15 +114,15 @@ func (s *Server) databaseBadge(c *echo.Context) error {
 		return err
 	}
 
-	state := s.databaseState(c.Request().Context(), env, site)
+	state := s.databaseState(c.Request().Context(), env, site, false)
 
 	return render(c, http.StatusOK, ui.DatabaseBadge(s.lang(c), state))
 }
 
-// databaseState reads whether the site's database needs an update; a
-// failure is logged and shows as unknown.
-func (s *Server) databaseState(ctx context.Context, env, site string) ui.DatabaseState {
-	status, err := s.deps.Ops.DatabaseStatus(ctx, env, site)
+// databaseState reads whether the site's database needs an update, through
+// the cache unless fresh is set; a failure is logged and shows as unknown.
+func (s *Server) databaseState(ctx context.Context, env, site string, fresh bool) ui.DatabaseState {
+	status, err := s.databases.status(ctx, env, site, fresh)
 
 	switch {
 	case err != nil:
@@ -136,7 +138,10 @@ func (s *Server) databaseState(ctx context.Context, env, site string) ui.Databas
 
 // updateDatabase runs WordPress's database update, after a backup of the
 // site when the form asks for one (the box is ticked by default whenever a
-// backup can be taken). A backup that fails stops the update.
+// backup can be taken). A backup that fails stops the update. A database
+// that needs no update is left alone before any backup, so the action never
+// runs a backup Job, which needs only maintain here, without an update to
+// protect.
 func (s *Server) updateDatabase(c *echo.Context) error {
 	t, ok, err := s.prepare(c, ui.ActionUpdateDB, access.Maintain)
 	if !ok {
@@ -151,6 +156,18 @@ func (s *Server) updateDatabase(c *echo.Context) error {
 	}
 
 	return s.start(c, t.sess, t.env, t.site, t.action, release, func(ctx context.Context, tk *task) outcome {
+		defer s.databases.forget(t.env, t.site)
+
+		before, err := s.databases.status(ctx, t.env, t.site, true)
+		if err != nil {
+			return failed(i18n.FailedUpdateDB, err, "", "reading the database version")
+		}
+
+		if !before.NeedsUpdate() {
+			return maintained(say(i18n.DatabaseAlreadyCurrent),
+				fmt.Sprintf("database version %d: nothing to update, no safety backup", before.Lowest()))
+		}
+
 		detail := "without a safety backup"
 
 		if backup {

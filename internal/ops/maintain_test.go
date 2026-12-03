@@ -150,13 +150,19 @@ func TestReadDatabaseStatus(t *testing.T) {
 
 	status, err := ops.ReadDatabaseStatus(t.Context(), env, site, opts)
 	testutil.NoError(t, err)
-	testutil.Equal(t, "status", status, ops.DatabaseStatus{Version: 57155, Required: 60421, Multisite: false})
+	testutil.Equal(t, "status", status, ops.DatabaseStatus{Version: 57155, Required: 60421, Multisite: false, Network: 0})
 	testutil.True(t, "needs an update", status.NeedsUpdate())
 	testutil.Equal(t, "pod", wp.calls[0][0], maintPod)
 	testutil.Equal(t, "url", wp.calls[0][len(wp.calls[0])-1], maintURL)
 
 	testutil.True(t, "newer database needs nothing",
-		!ops.DatabaseStatus{Version: 60500, Required: 60421, Multisite: false}.NeedsUpdate())
+		!ops.DatabaseStatus{Version: 60500, Required: 60421, Multisite: false, Network: 0}.NeedsUpdate())
+	testutil.True(t, "a single site ignores the network",
+		!ops.DatabaseStatus{Version: 60421, Required: 60421, Multisite: false, Network: 0}.NeedsUpdate())
+	testutil.True(t, "a network behind its main site needs an update",
+		ops.DatabaseStatus{Version: 60421, Required: 60421, Multisite: true, Network: 57155}.NeedsUpdate())
+	testutil.True(t, "a current network needs nothing",
+		!ops.DatabaseStatus{Version: 60421, Required: 60421, Multisite: true, Network: 60421}.NeedsUpdate())
 
 	wp.answers[evalKey()] = []string{"not json"}
 	_, err = ops.ReadDatabaseStatus(t.Context(), env, site, opts)
@@ -206,8 +212,8 @@ func TestUpdateDatabaseMultisite(t *testing.T) {
 	env, site, opts := maintEnv(t, "", "")
 	wp := newScriptedWP(map[string][]string{
 		evalKey(): {
-			`{"version":57155,"required":60421,"multisite":true}`,
-			`{"version":60421,"required":60421,"multisite":true}`,
+			`{"version":57155,"required":60421,"multisite":true,"network":57155}`,
+			`{"version":60421,"required":60421,"multisite":true,"network":60421}`,
 		},
 	})
 	opts.WP = wp
@@ -217,7 +223,20 @@ func TestUpdateDatabaseMultisite(t *testing.T) {
 	testutil.True(t, "network", res.Network && res.Updated)
 	testutil.DeepEqual(t, "commands", wp.commands(), []string{"core update-db --network " + maintURL})
 
-	wp.answers[evalKey()] = []string{`{"version":57155,"required":60421,"multisite":true}`}
+	// A super admin's visit to wp-admin updated the main site alone: the
+	// rest of the network still needs the update.
+	wp.answers[evalKey()] = []string{
+		`{"version":60421,"required":60421,"multisite":true,"network":57155}`,
+		`{"version":60421,"required":60421,"multisite":true,"network":60421}`,
+	}
+
+	res, err = ops.UpdateDatabase(t.Context(), env, site, opts, nil)
+	testutil.NoError(t, err)
+	testutil.Equal(t, "the network is updated", res,
+		ops.DatabaseUpdate{From: 57155, To: 60421, Network: true, Updated: true})
+	testutil.Equal(t, "a second network update", len(wp.commands()), 2)
+
+	wp.answers[evalKey()] = []string{`{"version":57155,"required":60421,"multisite":true,"network":57155}`}
 	wp.fail = "core update-db"
 
 	var l logs

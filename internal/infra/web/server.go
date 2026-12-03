@@ -53,6 +53,10 @@ type Server struct {
 	syncer  *syncer
 	brand   *brandAssets
 
+	// databases keeps the sites' database states for the home page's
+	// badges.
+	databases *databaseCache
+
 	// base is the context the actions run under, canceled when Shutdown
 	// gives up waiting for them.
 	base   context.Context //nolint:containedctx // the actions outlive their requests and end with the server
@@ -97,6 +101,8 @@ func New(d Deps) (*Server, error) {
 		base:    base,
 		cancel:  cancel,
 		wg:      sync.WaitGroup{},
+
+		databases: newDatabaseCache(d.Ops.DatabaseStatus, now),
 	}
 	s.syncer = newSyncer(d.Repo, log, m, &s.wg)
 	s.routes()

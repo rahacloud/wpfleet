@@ -60,12 +60,17 @@ var ErrNoSafetyBackup = errors.New(
 var ErrBadDatabaseStatus = errors.New("unreadable database version")
 
 // DatabaseStatusCode is the PHP that ReadDatabaseStatus runs with wp eval:
-// it prints the database's version, the version the code
-// needs and whether the site is a multisite, as JSON. wp-settings.php
-// declares $wp_db_version global, so it is set under wp-cli too. The code
+// it prints the database's version, the version the code needs, whether
+// the site is a multisite and, on one, the network's version, as JSON.
+// wp-settings.php declares $wp_db_version global, so it is set under
+// wp-cli too. On a multisite, opening wp-admin as a super admin updates the
+// main site alone; the wpmu_upgrade_site network option moves only when
+// every site was updated (the network's "Upgrade Network", or wp core
+// update-db --network), so it is what says the network is done. The code
 // is fixed: nothing from a request reaches it.
 const DatabaseStatusCode = `echo json_encode(array("version" => (int) get_option("db_version"),` +
-	` "required" => (int) $GLOBALS["wp_db_version"], "multisite" => is_multisite()));`
+	` "required" => (int) $GLOBALS["wp_db_version"], "multisite" => is_multisite(),` +
+	` "network" => is_multisite() ? (int) get_site_option("wpmu_upgrade_site") : 0));`
 
 // MaintainOptions are the options of the maintenance operations; the zero
 // value uses the environment's cluster and wp-cli.
@@ -87,20 +92,36 @@ type DatabaseStatus struct {
 	// Multisite says the site is a multisite network, whose update runs
 	// for every site of the network.
 	Multisite bool `json:"multisite"`
+	// Network is the version the whole network was last updated to, the
+	// wpmu_upgrade_site network option; 0 on a single site.
+	Network int `json:"network"`
 }
 
 // NeedsUpdate says the code is newer than the database, so WordPress's
-// database update has work to do. A database newer than the code (after a
-// downgrade) does not count: the update would do nothing.
+// database update has work to do. On a multisite the network counts too:
+// its main site can be current while other sites are not. A database newer
+// than the code (after a downgrade) does not count: the update would do
+// nothing.
 func (s DatabaseStatus) NeedsUpdate() bool {
-	return s.Version < s.Required
+	return s.Lowest() < s.Required
+}
+
+// Lowest is the version the update starts from: the database's, or on a
+// multisite the lower of the main site's and the network's.
+func (s DatabaseStatus) Lowest() int {
+	if s.Multisite {
+		return min(s.Version, s.Network)
+	}
+
+	return s.Version
 }
 
 // DatabaseUpdate is what UpdateDatabase did.
 type DatabaseUpdate struct {
-	// From is the database's version before.
+	// From is the database's version before, as DatabaseStatus.Lowest
+	// gives it.
 	From int `json:"from"`
-	// To is the database's version after.
+	// To is the database's version after, the same way.
 	To int `json:"to"`
 	// Network says the update ran for every site of a multisite network.
 	Network bool `json:"network"`
@@ -198,7 +219,8 @@ func ReadDatabaseStatus(ctx context.Context, env *Env, site fleet.Site, opts Mai
 }
 
 // UpdateDatabase runs WordPress's database update (wp core update-db, with
-// --network on a multisite) when the database is older than the code, and
+// --network on a multisite) when the database, or on a multisite the
+// network, is older than the code, and
 // reports the versions before and after. wp-cli's output goes to progress
 // as EventLog events. A database already up to date is left alone.
 func UpdateDatabase(
@@ -214,11 +236,11 @@ func UpdateDatabase(
 		return DatabaseUpdate{}, err
 	}
 
-	res := DatabaseUpdate{From: before.Version, To: before.Version, Network: before.Multisite, Updated: false}
+	res := DatabaseUpdate{From: before.Lowest(), To: before.Lowest(), Network: before.Multisite, Updated: false}
 
 	if !before.NeedsUpdate() {
 		c.log(progress, fmt.Sprintf("The database is at version %d, which the code needs; nothing to update.\n",
-			before.Version))
+			before.Lowest()))
 
 		return res, nil
 	}
@@ -238,7 +260,7 @@ func UpdateDatabase(
 		return res, err
 	}
 
-	res.To, res.Updated = after.Version, true
+	res.To, res.Updated = after.Lowest(), true
 
 	return res, nil
 }
