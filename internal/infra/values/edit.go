@@ -195,9 +195,10 @@ func (e *editor) lineEnd(off int) int {
 }
 
 // apply returns the source with every edit made, last first so the offsets
-// stay valid.
+// stay valid. Edits at the same offset keep their order, so the text of the
+// first one queued ends up last.
 func (e *editor) apply() []byte {
-	slices.SortFunc(e.edits, func(a, b edit) int { return b.start - a.start })
+	slices.SortStableFunc(e.edits, func(a, b edit) int { return b.start - a.start })
 
 	out := slices.Clone(e.src)
 	for _, ed := range e.edits {

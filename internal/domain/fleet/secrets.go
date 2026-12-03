@@ -19,3 +19,14 @@ func SecretPaths() []string {
 		"salts.nonceSalt",
 	}
 }
+
+// KeptPaths are the dot-separated paths of the values in a site file that a
+// rollback keeps as the site file has them now: the secrets of SecretPaths
+// and the values that name the site's database, its server, name and user.
+// Going back to an older server, name or user would point the site at
+// another database, or make the chart's provisioning create an empty one,
+// for the same reason the password stays. Only SecretPaths are hidden in a
+// diff; the others are not secret.
+func KeptPaths() []string {
+	return append([]string{"database.host", "database.name", "database.user"}, SecretPaths()...)
+}

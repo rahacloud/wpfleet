@@ -3,7 +3,7 @@ package ui
 import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
 
 // RollbackPage asks before a rollback: the version the site's settings go
-// back to, that the secrets stay, what changes in the site file, and, for
+// back to (only its hash when it cannot be read), that the secrets stay, what changes in the site file, and, for
 // the live site, that visitors see it at once. A rollback puts other
 // settings on a site, so a link in the history must never do it by itself.
 templ RollbackPage(p Page, v RollbackView) {
@@ -12,12 +12,14 @@ templ RollbackPage(p Page, v RollbackView) {
 		<section class="wf-card wf-stack wf-page-rollback">
 			<p>{ p.L.T(i18n.RollbackIntro, v.Site, v.EnvLabel) }</p>
 			<dl class="wf-page-facts">
-				<dt>{ p.L.T(i18n.WhenLabel) }</dt>
-				<dd>{ p.L.Time(v.When) }</dd>
-				<dt>{ p.L.T(i18n.AuthorLabel) }</dt>
-				<dd>{ v.Author }</dd>
-				<dt>{ p.L.T(i18n.ChangeLabel) }</dt>
-				<dd>{ v.Subject }</dd>
+				if v.Error == "" {
+					<dt>{ p.L.T(i18n.WhenLabel) }</dt>
+					<dd>{ p.L.Time(v.When) }</dd>
+					<dt>{ p.L.T(i18n.AuthorLabel) }</dt>
+					<dd>{ v.Author }</dd>
+					<dt>{ p.L.T(i18n.ChangeLabel) }</dt>
+					<dd>{ v.Subject }</dd>
+				}
 				<dt>{ p.L.T(i18n.CommitLabel) }</dt>
 				<dd><code>{ v.Short }</code></dd>
 			</dl>

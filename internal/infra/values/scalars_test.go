@@ -57,20 +57,21 @@ func TestKeepScalars(t *testing.T) {
 func TestKeepScalarsRefusesAMismatch(t *testing.T) {
 	t.Parallel()
 
-	bareFile := "site: blog\nsalts:\n  authKey: a\n"
-	fullFile := "site: blog\ndatabase:\n  password: p\nsalts:\n  authKey: b\n"
+	// The old file sets a value the current one leaves to the shared
+	// settings: keeping today's would mean deleting the key.
+	_, err := values.KeepScalars([]byte("site: blog\ndatabase:\n  password: p\n"), []byte("site: blog\n"),
+		fleet.SecretPaths())
+	testutil.ErrorIs(t, err, values.ErrKeptValueMismatch)
 
-	for name, files := range map[string][2]string{
-		"the old file has no password": {bareFile, fullFile},
-		"the new file has no password": {fullFile, bareFile},
-		"an empty password is unset":   {"database:\n  password: \"\"\n", "database:\n  password: p\n"},
-	} {
-		_, err := values.KeepScalars([]byte(files[0]), []byte(files[1]), fleet.SecretPaths())
-		if err == nil {
-			t.Fatalf("%s: no error", name)
-		}
+	// A key without a value cannot be written in place.
+	_, err = values.KeepScalars([]byte("database:\n  password:\n  user: u\n"), []byte("database:\n  password: p\n"),
+		fleet.SecretPaths())
+	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
 
-		testutil.ErrorIs(t, err, values.ErrSecretMismatch)
+	// Nor can a key under a flow mapping or a scalar be added.
+	for _, old := range []string{"salts: {note: x}\n", "salts: none\n"} {
+		_, err = values.KeepScalars([]byte(old), []byte("salts:\n  authKey: a\n"), fleet.SecretPaths())
+		testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
 	}
 
 	// Neither file setting a secret is fine.
@@ -82,6 +83,46 @@ func TestKeepScalarsRefusesAMismatch(t *testing.T) {
 	_, err = values.KeepScalars([]byte("database:\n  password: [a]\n"), []byte("database:\n  password: p\n"),
 		fleet.SecretPaths())
 	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
+}
+
+func TestKeepScalarsAddsWhatTheOldFileLacks(t *testing.T) {
+	t.Parallel()
+
+	current := "site: blog\ndatabase:\n  host: mariadb-blog\n  password: p\nsalts:\n  authKey: a\n  nonceKey: nonce\n"
+
+	for name, tc := range map[string]struct{ old, want string }{
+		"no parent keys": {
+			old: "site: blog\nreplicas: 1",
+			want: "site: blog\nreplicas: 1\ndatabase:\n  host: mariadb-blog\n  password: p\n" +
+				"salts:\n  authKey: a\n  nonceKey: nonce\n",
+		},
+		"an empty file": {
+			old:  "",
+			want: "database:\n  host: mariadb-blog\n  password: p\nsalts:\n  authKey: a\n  nonceKey: nonce\n",
+		},
+		"keys under existing parents, in the file's indentation": {
+			old: "database:\n    password: old # the password then\nsalts:\n    nonceKey: old\nsite: blog\n",
+			want: "database:\n    host: mariadb-blog\n    password: p # the password then\nsalts:\n    authKey: a\n" +
+				"    nonceKey: nonce\nsite: blog\n",
+		},
+		"an empty parent on the last line": {
+			old:  "site: blog\nsalts:\n  authKey: old\n  nonceKey: old\ndatabase:",
+			want: "site: blog\nsalts:\n  authKey: a\n  nonceKey: nonce\ndatabase:\n  host: mariadb-blog\n  password: p\n",
+		},
+		"an empty parent on the last line and a parent to append": {
+			old: "site: blog\ndatabase:",
+			want: "site: blog\ndatabase:\n  host: mariadb-blog\n  password: p\n\n" +
+				"salts:\n  authKey: a\n  nonceKey: nonce\n",
+		},
+		"an empty value is replaced": {
+			old:  "database:\n  host: \"\"\n  password: ''\nsalts:\n  authKey: a\n  nonceKey: nonce\n",
+			want: "database:\n  host: \"mariadb-blog\"\n  password: 'p'\nsalts:\n  authKey: a\n  nonceKey: nonce\n",
+		},
+	} {
+		out, err := values.KeepScalars([]byte(tc.old), []byte(current), fleet.KeptPaths())
+		testutil.NoError(t, err)
+		testutil.Equal(t, name, string(out), tc.want)
+	}
 }
 
 func TestRedactScalars(t *testing.T) {

@@ -131,13 +131,30 @@ func TestRollbackRefusals(t *testing.T) {
 	_, err = ops.PlanRollback(t.Context(), env.Fleet, env.Env, news, first, opts)
 	testutil.ErrorIs(t, err, gitrepo.ErrNoFile)
 
-	// A version without the database password cannot keep today's.
-	testutil.WriteFile(t, filepath.Dir(blog.File()), "shop.yaml", "site: shop\ndatabase:\n  password: p\n")
+	// A version without the database settings gets today's added.
+	testutil.WriteFile(t, filepath.Dir(blog.File()), "shop.yaml",
+		"site: shop\ndatabase:\n  host: mariadb-shop\n  password: p\n")
 
-	_, err = ops.PlanRollback(t.Context(), env.Fleet, env.Env, shop, first, ops.RollbackOptions{
-		Revisions: fixedFile("site: shop\n"),
+	r, err = ops.PlanRollback(t.Context(), env.Fleet, env.Env, shop, first, ops.RollbackOptions{
+		Revisions: fixedFile("site: shop\nreplicas: 1\n"),
 	})
-	testutil.ErrorIs(t, err, values.ErrSecretMismatch)
+	testutil.NoError(t, err)
+	testutil.Contains(t, "diff", r.Diff, "+replicas: 1", "  host: mariadb-shop", "  password: (secret)")
+	testutil.NotContains(t, "the host stays", r.Diff, "-  host: mariadb-shop")
+
+	// A version that names another database server goes back to today's.
+	r, err = ops.PlanRollback(t.Context(), env.Fleet, env.Env, shop, first, ops.RollbackOptions{
+		Revisions: fixedFile("site: shop\ndatabase:\n  host: mariadb\n  password: old\n"),
+	})
+	testutil.NoError(t, err)
+	testutil.True(t, "nothing to go back to", !r.Changed)
+
+	// A version that sets a database value the current file leaves to the
+	// shared settings cannot keep today's without deleting a key.
+	_, err = ops.PlanRollback(t.Context(), env.Fleet, env.Env, shop, first, ops.RollbackOptions{
+		Revisions: fixedFile("site: shop\ndatabase:\n  host: mariadb\n  user: shop\n  password: old\n"),
+	})
+	testutil.ErrorIs(t, err, values.ErrKeptValueMismatch)
 
 	// Outside a repository there is no earlier version.
 	plain := openStaging(t, t.TempDir())

@@ -436,7 +436,8 @@ const (
 	RollbackTitle
 	// RollbackIntro says what a rollback changes (%s: site, %s: environment).
 	RollbackIntro
-	// RollbackSecretsKept says a rollback keeps the database password and the WordPress keys.
+	// RollbackSecretsKept says a rollback keeps the database settings (server,
+	// name, user, password) and the WordPress keys.
 	RollbackSecretsKept
 	// RollbackSharedNote says only the site's own file goes back (%s: environment).
 	RollbackSharedNote
@@ -679,7 +680,7 @@ var english = [keyCount]string{
 	RollbackToThis:      "Roll back to this version",
 	RollbackTitle:       "Roll %s back to an earlier version?",
 	RollbackIntro:       "The settings of %s in %s go back to how they were after this change:",
-	RollbackSecretsKept: "The database password and the WordPress keys stay as they are now, so the site keeps its database and nobody is signed out.",
+	RollbackSecretsKept: "The database settings (its server, name, user and password) and the WordPress keys stay as they are now, so the site keeps its database and nobody is signed out.",
 	RollbackSharedNote:  "Only this site's own settings file goes back. The settings every site in %s shares, and the chart, stay as they are now.",
 	RollbackLive:        "%s is the live site: visitors see the earlier version as soon as it is done.",
 	RollbackDiffTitle:   "What changes in the settings file",
@@ -906,7 +907,7 @@ var persian = [keyCount]string{
 	RollbackToThis:      "بازگشت به این نسخه",
 	RollbackTitle:       "%s به نسخهٔ قبلی برگردد؟",
 	RollbackIntro:       "تنظیمات %s در %s به همان حالتی برمی‌گردد که پس از این تغییر بود:",
-	RollbackSecretsKept: "گذرواژهٔ پایگاه داده و کلیدهای وردپرس همان که اکنون هست می‌ماند؛ پس سایت پایگاه داده‌اش را نگه می‌دارد و کسی از حساب خود بیرون نمی‌افتد.",
+	RollbackSecretsKept: "تنظیمات پایگاه داده (سرور، نام، کاربر و گذرواژهٔ آن) و کلیدهای وردپرس همان که اکنون هست می‌ماند؛ پس سایت پایگاه داده‌اش را نگه می‌دارد و کسی از حساب خود بیرون نمی‌افتد.",
 	RollbackSharedNote:  "فقط فایل تنظیمات خود این سایت برمی‌گردد. تنظیماتی که همهٔ سایت‌های %s با هم دارند، و چارت، همان که اکنون هست می‌ماند.",
 	RollbackLive:        "%s سایت اصلی است: بازدیدکنندگان نسخهٔ قبلی را به محض پایان کار می‌بینند.",
 	RollbackDiffTitle:   "آنچه در فایل تنظیمات تغییر می‌کند",

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"time"
 
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/labstack/echo/v5"
@@ -66,7 +67,7 @@ func (s *Server) rollbackPage(c *echo.Context) error {
 
 	view := ui.RollbackView{
 		Env: env, Site: site, EnvLabel: order[i].In(l), Live: order[i].Live,
-		To: to, Short: ui.ShortSHA(to), Author: "", When: s.now(), Subject: "",
+		To: to, Short: ui.ShortSHA(to), Author: "", When: time.Time{}, Subject: "",
 		Changed: false, Diff: "", Digest: "", Error: "", Detail: "", CSRF: sess.CSRF,
 	}
 	status := http.StatusOK
@@ -142,7 +143,7 @@ func (s *Server) rollBack(ctx context.Context, tk *task, t target, to, expect st
 	}
 
 	msg := fmt.Sprintf("Roll back %s in %s to %s\n\n%s goes back as commit %s left it (%s), "+
-		"with its database password and salts kept as they are.\n\nRequested in wpfleet by %s.\n",
+		"with its database settings and salts kept as they are.\n\nRequested in wpfleet by %s.\n",
 		t.site, t.env, ui.ShortSHA(to), plan.File, to, plan.To.Subject, displayName(t.sess.Identity))
 	author := gitrepo.Signature{Name: authorName(t.sess.Identity), Email: t.sess.Identity.Email}
 

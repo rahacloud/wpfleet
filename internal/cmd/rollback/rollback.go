@@ -35,9 +35,10 @@ func Command() *cli.Command {
 		Usage:     "put a site's file back as an earlier commit held it, keeping its secrets",
 		ArgsUsage: "<site>",
 		Description: "Writes the site's file of --env as the Git revision --to held it (a full or short hash, " +
-			"a tag, HEAD~2), keeping the database password and the WordPress salts as the file has them now, " +
-			"and prints the change with those secrets hidden. Only the site's own file goes back; _shared.yaml " +
-			"and the chart stay as they are. It does not commit or deploy; commit the file and run deploy after it.",
+			"a tag, HEAD~2), keeping the database host, name, user and password and the WordPress salts as the " +
+			"file has them now, and prints the change with the password and the salts hidden. Only the site's " +
+			"own file goes back; _shared.yaml and the chart stay as they are. It does not commit or deploy; " +
+			"commit the file and run deploy after it.",
 		Arguments: []cli.Argument{
 			//nolint:exhaustruct_v5 // urfave/cli arguments are configured by their set fields
 			&cli.StringArg{Name: argSite, UsageText: "the site to roll back"},

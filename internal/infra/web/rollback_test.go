@@ -54,7 +54,8 @@ func TestRollbackAsksFirst(t *testing.T) {
 
 	page := w.Body.String()
 	testutil.Contains(t, "confirmation", page, "Roll blog back to an earlier version?", "Use the old theme",
-		"fedcba98", "The database password and the WordPress keys stay as they are now", "+theme: old",
+		"fedcba98", "+theme: old",
+		"The database settings (its server, name, user and password) and the WordPress keys stay as they are now",
 		`action="`+rollbackPath+`"`, `name="to" value="`+oldCommit+`"`, `name="expect" value="`+planDigest+`"`,
 		`data-action="rollback"`, "Roll back now", `href="/sites/staging/blog">Cancel`)
 	testutil.NotContains(t, "staging is not live", page, "is the live site")
@@ -111,6 +112,12 @@ func TestRollbackPageRefusals(t *testing.T) {
 	testutil.Contains(t, "unusable", w.Body.String(), "The site cannot be rolled back to this version.",
 		"the commit does not have the file")
 	testutil.NotContains(t, "unusable", w.Body.String(), `data-action="rollback"`)
+
+	// The commit could not be read, so the page shows only its hash and no
+	// time, author or change that would misdate it.
+	testutil.Contains(t, "unusable", w.Body.String(), "fedcba98")
+	testutil.NotContains(t, "no time", w.Body.String(), "<dt>"+i18n.English.T(i18n.WhenLabel)+"</dt>")
+	testutil.NotContains(t, "no author", w.Body.String(), "<dt>"+i18n.English.T(i18n.AuthorLabel)+"</dt>")
 }
 
 func TestRollbackCommitsAsThePersonAndDeploys(t *testing.T) {
@@ -135,7 +142,7 @@ func TestRollbackCommitsAsThePersonAndDeploys(t *testing.T) {
 	testutil.DeepEqual(t, "files", commit.files, []string{stagingBlogFile})
 	testutil.Contains(t, "message", commit.msg, "Roll back blog in staging to fedcba98",
 		stagingBlogFile+" goes back as commit "+oldCommit+" left it (Use the old theme)",
-		"database password and salts kept", "Requested in wpfleet by Platform Person")
+		"database settings and salts kept", "Requested in wpfleet by Platform Person")
 
 	rollbacks := h.ops.called("Rollback")
 	testutil.DeepEqual(t, "rolled back in the clone", rollbacks[0].args, []string{oldCommit, h.repo.dir})

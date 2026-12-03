@@ -93,11 +93,12 @@ type RollbackOptions struct {
 // PlanRollback plans putting site's file back as the commit rev names held
 // it: rev is anything Git resolves (a full or short hash, a tag, HEAD~2).
 // Only the site's own file goes back; _shared.yaml and the chart stay as
-// they are. The database password and the salts (fleet.SecretPaths) keep
-// the values the file has now, since the site's database was made with the
-// current password and changing a salt logs every user out; a version that
-// sets one the current file does not, or the other way round, is refused
-// with values.ErrSecretMismatch. A commit that does not have the site file
+// they are. The database's server, name, user and password and the salts
+// (fleet.KeptPaths) keep the values the file has now, since the site's
+// database is the one they name and changing a salt logs every user out: a
+// version that lacks one gets the current value added, and a version that
+// sets one the current file leaves to the shared settings is refused with
+// values.ErrKeptValueMismatch. A commit that does not have the site file
 // is refused with gitrepo.ErrNoFile. It writes nothing and needs no
 // cluster.
 func PlanRollback(
@@ -123,7 +124,7 @@ func PlanRollback(
 		return Rollback{}, err
 	}
 
-	edit, err := values.PlanContent(file, version.Content, fleet.SecretPaths())
+	edit, err := values.PlanContent(file, version.Content, fleet.KeptPaths())
 	if err != nil {
 		return Rollback{}, err
 	}

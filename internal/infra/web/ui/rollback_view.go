@@ -15,7 +15,8 @@ type RollbackView struct {
 	// To is the full commit the rollback goes back to, which the form
 	// sends; Short is the part the page shows.
 	To, Short string
-	// Author, When and Subject describe that commit.
+	// Author, When and Subject describe that commit; they stay empty, and
+	// the page leaves them out, when the rollback cannot be planned.
 	Author  string
 	When    time.Time
 	Subject string
