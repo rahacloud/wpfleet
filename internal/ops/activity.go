@@ -60,7 +60,7 @@ func Activity(ctx context.Context, f *Fleet, opts ActivityOptions) ([]activity.C
 	}
 
 	layout := activity.LayoutOf(f.Fleet)
-	commits := make([]activity.Commit, 0, max(opts.Limit, 0))
+	commits := make([]activity.Commit, 0, min(max(opts.Limit, 0), ActivityScan))
 
 	if opts.Limit <= 0 {
 		return commits, nil
