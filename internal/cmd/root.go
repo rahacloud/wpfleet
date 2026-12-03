@@ -14,6 +14,7 @@ import (
 
 	"github.com/urfave/cli/v3"
 
+	"github.com/rahacloud/wpfleet/internal/cmd/activity"
 	"github.com/rahacloud/wpfleet/internal/cmd/admin"
 	"github.com/rahacloud/wpfleet/internal/cmd/backup"
 	"github.com/rahacloud/wpfleet/internal/cmd/build"
@@ -60,6 +61,7 @@ func New() *cli.Command {
 			logs.Command(),
 			health.StatusCommand(),
 			health.RestartCommand(),
+			activity.Command(),
 		},
 	}
 

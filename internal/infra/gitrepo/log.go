@@ -118,3 +118,117 @@ func Author(repo *git.Repository, sha string) (Signature, error) {
 
 	return Signature{Name: c.Author.Name, Email: c.Author.Email}, nil
 }
+
+// Commit is one commit with the paths it changed.
+type Commit struct {
+	LogEntry
+
+	// Paths are the paths the commit added, changed or deleted against its
+	// first parent (every path, for a root commit), relative to the
+	// repository's root in slash form.
+	Paths []string
+}
+
+// WalkCommits hands visit the newest commits at or before the head, newest
+// first by commit time, each with the paths it changed, until visit returns
+// false or max commits were read.
+func (r *Repo) WalkCommits(ctx context.Context, maxCommits int, visit func(Commit) bool) error {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	return WalkCommits(ctx, r.repo, r.head, maxCommits, visit)
+}
+
+// WalkCommits is Repo.WalkCommits on any go-git repository, from the commit
+// from.
+func WalkCommits(
+	ctx context.Context, repo *git.Repository, from plumbing.Hash, maxCommits int, visit func(Commit) bool,
+) error {
+	if from.IsZero() || maxCommits <= 0 {
+		return nil
+	}
+
+	//nolint:exhaustruct_v5 // no date range or path: the whole history from one commit
+	iter, err := repo.Log(&git.LogOptions{From: from, Order: git.LogOrderCommitterTime})
+	if err != nil {
+		return fmt.Errorf("reading the history: %w", err)
+	}
+	defer iter.Close()
+
+	read := 0
+
+	err = iter.ForEach(func(c *object.Commit) error {
+		if read >= maxCommits {
+			return storer.ErrStop
+		}
+
+		err := ctx.Err()
+		if err != nil {
+			return fmt.Errorf("reading the history: %w", err)
+		}
+
+		read++
+
+		paths, err := changedPaths(ctx, c)
+		if err != nil {
+			return err
+		}
+
+		subject, _, _ := strings.Cut(c.Message, "\n")
+		entry := LogEntry{
+			SHA: c.Hash.String(), Author: c.Author.Name, Email: c.Author.Email, When: c.Author.When, Subject: subject,
+		}
+
+		if !visit(Commit{LogEntry: entry, Paths: paths}) {
+			return storer.ErrStop
+		}
+
+		return nil
+	})
+	if err != nil && !errors.Is(err, storer.ErrStop) {
+		return fmt.Errorf("reading the history: %w", err)
+	}
+
+	return nil
+}
+
+// changedPaths lists the paths c changed against its first parent, or every
+// path of a root commit.
+func changedPaths(ctx context.Context, c *object.Commit) ([]string, error) {
+	tree, err := c.Tree()
+	if err != nil {
+		return nil, fmt.Errorf("reading the tree of %s: %w", c.Hash, err)
+	}
+
+	var parent *object.Tree
+
+	if c.NumParents() > 0 {
+		p, err := c.Parent(0)
+		if err != nil {
+			return nil, fmt.Errorf("reading the parent of %s: %w", c.Hash, err)
+		}
+
+		parent, err = p.Tree()
+		if err != nil {
+			return nil, fmt.Errorf("reading the tree of %s: %w", p.Hash, err)
+		}
+	}
+
+	changes, err := object.DiffTreeContext(ctx, parent, tree)
+	if err != nil {
+		return nil, fmt.Errorf("comparing %s with its parent: %w", c.Hash, err)
+	}
+
+	paths := make([]string, 0, len(changes))
+
+	for _, ch := range changes {
+		name := ch.To.Name
+		if name == "" {
+			name = ch.From.Name
+		}
+
+		paths = append(paths, name)
+	}
+
+	return paths, nil
+}

@@ -40,6 +40,7 @@ wpfleet logs blog -e production --follow --errors
 wpfleet status blog -e production         # pods, memory against limits, recent warnings
 wpfleet restart blog -e production        # restart it and wait until it answers
 wpfleet copy blog --from production --to staging
+wpfleet activity --site blog                # who changed blog, from the fleet's Git history
 ```
 
 ![wpfleet lists a fleet, promotes a site from development to staging, deploys it and makes a login link](docs/images/demo.gif)

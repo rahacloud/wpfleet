@@ -20,8 +20,8 @@ import (
 // secretMask is what a rollback's diff prints in place of a secret value.
 const secretMask = "(secret)"
 
-// ErrNoRepository is returned by PlanRollback when the fleet directory is
-// not in a Git repository, so there is no earlier version to go back to.
+// ErrNoRepository is returned by PlanRollback and Activity when the fleet
+// directory is not in a Git repository, so there is no history to read.
 var ErrNoRepository = errors.New("the fleet is not in a Git repository")
 
 // RevisionFiles reads a fleet file as an earlier commit holds it.
