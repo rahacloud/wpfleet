@@ -13,6 +13,8 @@ const (
 	yes        = "true"
 	halfGi     = "512Mi"
 	rwo        = "ReadWriteOnce"
+	shopHost   = "shop.example.com"
+	leastMi    = "64Mi"
 	accessMode = "uploads.accessMode"
 )
 
@@ -22,6 +24,22 @@ type mapReader map[string]string
 func (m mapReader) String(path string) string { return m[path] }
 
 func (m mapReader) Bool(path string) bool { return m[path] == yes }
+
+func (m mapReader) StringSlice(path string) []string {
+	if m[path] == "" {
+		return nil
+	}
+
+	return strings.Split(m[path], ",")
+}
+
+// withDomain adds a domain to m, so Check has no reason to refuse the site
+// for lacking one.
+func withDomain(m mapReader) mapReader {
+	m[settings.PathDomains] = shopHost
+
+	return m
+}
 
 func TestKeysHoldNoSecret(t *testing.T) {
 	t.Parallel()
@@ -70,13 +88,15 @@ func TestFind(t *testing.T) {
 	}
 }
 
-func TestParse(t *testing.T) {
-	t.Parallel()
+// parseCase is a setting's text and what Parse makes of it.
+type parseCase struct {
+	path, text, want string
+	err              error
+}
 
-	tests := []struct {
-		path, text, want string
-		err              error
-	}{
+// parseCases are the cases of TestParse.
+func parseCases() []parseCase {
+	return []parseCase{
 		{settings.PathDebug, "on", yes, nil},
 		{settings.PathDebug, " FALSE ", "false", nil},
 		{settings.PathDebug, "maybe", "", settings.ErrNotBool},
@@ -102,11 +122,25 @@ func TestParse(t *testing.T) {
 		{settings.PathMemoryLimit, halfGi, halfGi, nil},
 		{settings.PathMemoryLimit, "1G", "1G", nil},
 		{settings.PathMemoryLimit, "512MB", "", settings.ErrBadMemory},
+		{settings.PathMemoryLimit, "512", "", settings.ErrBadMemory},
+		{settings.PathMemoryLimit, "32Mi", "", settings.ErrTooSmall},
+		{settings.PathMemoryRequest, leastMi, leastMi, nil},
 		{settings.PathPHPMemoryLimit, "-1", "-1", nil},
 		{settings.PathPHPMemoryLimit, "256M", "256M", nil},
+		{settings.PathPHPMemoryLimit, "256", "", settings.ErrBadPHPSize},
+		{settings.PathPHPMemoryLimit, "16M", "", settings.ErrTooSmall},
+		{settings.PathPHPMemoryLimit, "1g", "1g", nil},
+		{settings.PathPHPUploadMax, "1M", "1M", nil},
+		{settings.PathPHPUploadMax, "512K", "", settings.ErrTooSmall},
 		{settings.PathPHPUploadMax, "-1", "", settings.ErrBadPHPSize},
 		{settings.PathPHPUploadMax, "64MB", "", settings.ErrBadPHPSize},
 	}
+}
+
+func TestParse(t *testing.T) {
+	t.Parallel()
+
+	tests := parseCases()
 
 	for _, tt := range tests {
 		k, err := settings.Find(tt.path)
@@ -133,13 +167,12 @@ func TestParse(t *testing.T) {
 func TestCurrentAndEqual(t *testing.T) {
 	t.Parallel()
 
-	r := mapReader{settings.PathReplicas: "1", settings.PathDebug: yes}
-	lists := func(string) []string { return []string{"shop.example.com"} }
+	r := mapReader{settings.PathReplicas: "1", settings.PathDebug: yes, settings.PathDomains: shopHost}
 
 	for _, tt := range []struct{ path, text string }{
 		{settings.PathReplicas, "1"},
 		{settings.PathDebug, yes},
-		{settings.PathDomains, "shop.example.com"},
+		{settings.PathDomains, shopHost},
 	} {
 		k, _ := settings.Find(tt.path)
 
@@ -148,8 +181,8 @@ func TestCurrentAndEqual(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		if !k.Current(r, lists).Equal(parsed) {
-			t.Errorf("%s: Current = %q, want %q", tt.path, k.Current(r, lists), parsed)
+		if !k.Current(r).Equal(parsed) {
+			t.Errorf("%s: Current = %q, want %q", tt.path, k.Current(r), parsed)
 		}
 	}
 }
@@ -162,32 +195,38 @@ func TestCheck(t *testing.T) {
 		want   []error
 	}{
 		"one replica": {
-			values: mapReader{settings.PathReplicas: "1", accessMode: rwo},
+			values: withDomain(mapReader{settings.PathReplicas: "1", accessMode: rwo}),
 			want:   nil,
 		},
 		"two replicas on ReadWriteOnce": {
-			values: mapReader{settings.PathReplicas: "2", accessMode: rwo},
+			values: withDomain(mapReader{settings.PathReplicas: "2", accessMode: rwo}),
 			want:   []error{settings.ErrNeedsSharedStorage},
 		},
 		"autoscaling on ReadWriteOnce": {
-			values: mapReader{settings.PathReplicas: "1", "autoscaling.enabled": yes, accessMode: rwo},
+			values: withDomain(mapReader{settings.PathReplicas: "1", "autoscaling.enabled": yes, accessMode: rwo}),
 			want:   []error{settings.ErrNeedsSharedStorage},
 		},
 		"two replicas on ReadWriteMany": {
-			values: mapReader{settings.PathReplicas: "2", accessMode: "ReadWriteMany"},
+			values: withDomain(mapReader{settings.PathReplicas: "2", accessMode: "ReadWriteMany"}),
 			want:   nil,
 		},
 		"limit below request": {
-			values: mapReader{settings.PathReplicas: "1", settings.PathMemoryRequest: "1Gi", settings.PathMemoryLimit: halfGi},
-			want:   []error{settings.ErrLimitBelowRequest},
+			values: withDomain(mapReader{
+				settings.PathReplicas: "1", settings.PathMemoryRequest: "1Gi", settings.PathMemoryLimit: halfGi,
+			}),
+			want: []error{settings.ErrLimitBelowRequest},
 		},
 		"limit equal to request in other units": {
-			values: mapReader{settings.PathReplicas: "1", settings.PathMemoryRequest: "1024Mi", settings.PathMemoryLimit: "1Gi"},
-			want:   nil,
+			values: withDomain(mapReader{
+				settings.PathReplicas: "1", settings.PathMemoryRequest: "1024Mi", settings.PathMemoryLimit: "1Gi",
+			}),
+			want: nil,
 		},
 		"both": {
-			values: mapReader{settings.PathReplicas: "3", settings.PathMemoryRequest: "2G", settings.PathMemoryLimit: "1G"},
-			want:   []error{settings.ErrNeedsSharedStorage, settings.ErrLimitBelowRequest},
+			values: withDomain(mapReader{
+				settings.PathReplicas: "3", settings.PathMemoryRequest: "2G", settings.PathMemoryLimit: "1G",
+			}),
+			want: []error{settings.ErrNeedsSharedStorage, settings.ErrLimitBelowRequest},
 		},
 	}
 
@@ -204,5 +243,75 @@ func TestCheck(t *testing.T) {
 				t.Errorf("%s: error %d = %v, want %v", name, i, got[i], want)
 			}
 		}
+	}
+}
+
+func TestUntouched(t *testing.T) {
+	t.Parallel()
+
+	r := mapReader{settings.PathDomains: "Shop.example.com,www.example.com", settings.PathMemoryLimit: "512"}
+
+	tests := []struct {
+		path, text string
+		want       bool
+	}{
+		{settings.PathDomains, "Shop.example.com\nwww.example.com", true},
+		{settings.PathDomains, "Shop.example.com, www.example.com\n", true},
+		{settings.PathDomains, "shop.example.com\nwww.example.com", false},
+		{settings.PathMemoryLimit, " 512 ", true},
+		{settings.PathMemoryLimit, "512Mi", false},
+	}
+
+	for _, tt := range tests {
+		k, _ := settings.Find(tt.path)
+		if got := k.Untouched(k.Current(r), tt.text); got != tt.want {
+			t.Errorf("%s=%q: Untouched = %v, want %v", tt.path, tt.text, got, tt.want)
+		}
+	}
+}
+
+func TestIgnored(t *testing.T) {
+	t.Parallel()
+
+	hour, _ := settings.Find(settings.PathBackupHour)
+	keep, _ := settings.Find(settings.PathBackupEnabled)
+
+	scheduled := mapReader{"backup.schedule": "0 3 * * *"}
+	if !hour.Ignored(scheduled) {
+		t.Error("the backup hour is not ignored while backup.schedule is set")
+	}
+
+	if hour.Ignored(mapReader{}) || keep.Ignored(scheduled) {
+		t.Error("a setting is ignored without a reason")
+	}
+}
+
+func TestLeast(t *testing.T) {
+	t.Parallel()
+
+	for path, want := range map[string]string{
+		settings.PathMemoryLimit:    leastMi,
+		settings.PathPHPMemoryLimit: "32M",
+		settings.PathPHPUploadMax:   "1M",
+		settings.PathReplicas:       "",
+	} {
+		k, _ := settings.Find(path)
+		if got := k.Least(); got != want {
+			t.Errorf("%s: Least = %q, want %q", path, got, want)
+		}
+	}
+}
+
+func TestCheckNeedsADomainOrASuffix(t *testing.T) {
+	t.Parallel()
+
+	got := settings.FieldErrors(settings.Check(mapReader{settings.PathReplicas: "1"}))
+	if len(got) != 1 || !errors.Is(got[0], settings.ErrNoDomain) || got[0].Path != settings.PathDomains {
+		t.Errorf("no domain and no suffix: got %v, want %v", got, settings.ErrNoDomain)
+	}
+
+	err := settings.Check(mapReader{settings.PathReplicas: "1", "domainSuffix": "example.com"})
+	if err != nil {
+		t.Errorf("no domain but a suffix: %v", err)
 	}
 }

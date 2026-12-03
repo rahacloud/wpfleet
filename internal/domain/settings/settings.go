@@ -31,10 +31,11 @@ const (
 	HostPatterns Kind = "host-patterns"
 	// CPU is a Kubernetes CPU quantity: cores (0.5) or millicores (250m).
 	CPU Kind = "cpu"
-	// Memory is a Kubernetes memory quantity, such as 256Mi or 1Gi.
+	// Memory is a Kubernetes memory quantity with a unit, such as 256Mi or
+	// 1Gi, at least Key.Least.
 	Memory Kind = "memory"
-	// PHPSize is a size in PHP's shorthand, such as 64M; -1 when
-	// Key.Unlimited allows it.
+	// PHPSize is a size in PHP's shorthand with a unit, such as 64M, at
+	// least Key.Least; -1 when Key.Unlimited allows it.
 	PHPSize Kind = "php-size"
 )
 
@@ -82,9 +83,11 @@ const (
 
 // Values the constraints read that are not settings themselves.
 const (
-	pathAccessMode  = "uploads.accessMode"
-	pathAutoscaling = "autoscaling.enabled"
-	readWriteMany   = "ReadWriteMany"
+	pathAccessMode     = "uploads.accessMode"
+	pathAutoscaling    = "autoscaling.enabled"
+	pathDomainSuffix   = "domainSuffix"
+	pathBackupSchedule = "backup.schedule"
+	readWriteMany      = "ReadWriteMany"
 )
 
 // Bounds of the numeric settings.
@@ -100,6 +103,15 @@ const (
 	binaryStep      = 1024
 	decimalStep     = 1000
 	unlimitedPHPMem = "-1"
+)
+
+// The least amounts the quantities accept: below them the pod or PHP cannot
+// run WordPress at all, so a value under them is a typo such as 512 for
+// 512Mi, not a choice.
+const (
+	leastMemory    = "64Mi"
+	leastPHPMemory = "32M"
+	leastPHPSize   = "1M"
 )
 
 // The errors a setting's text or the settings together can be refused with.
@@ -128,6 +140,15 @@ var (
 	ErrBadMemory = errors.New("must be an amount of memory, such as 256Mi or 1Gi")
 	// ErrBadPHPSize is not a size in PHP's shorthand.
 	ErrBadPHPSize = errors.New("must be a size such as 64M or 1G")
+	// ErrTooSmall is a memory amount or a PHP size below Key.Least.
+	ErrTooSmall = errors.New("is below the least the site can run with")
+	// ErrNoDomain is an empty list of domains in an environment without a
+	// domainSuffix, which leaves the site no host; the chart refuses to
+	// render it.
+	ErrNoDomain = errors.New("needs at least one domain, since the environment has no domainSuffix")
+	// ErrScheduleSet is a backup hour changed where backup.schedule is set,
+	// which the chart uses instead of the hour.
+	ErrScheduleSet = errors.New("has no effect while backup.schedule is set")
 	// ErrNeedsSharedStorage is more than one replica, or autoscaling, on an
 	// uploads volume only one pod can mount; the chart refuses to render it.
 	ErrNeedsSharedStorage = errors.New("more than one replica needs uploads.accessMode ReadWriteMany")
@@ -282,8 +303,8 @@ func (v Value) Equal(o Value) bool {
 // The formats of the quantities.
 var (
 	cpuPattern     = regexp.MustCompile(`^(?:[1-9][0-9]*m|[0-9]+(?:\.[0-9]{1,3})?)$`)
-	memoryPattern  = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(Ki|Mi|Gi|Ti|k|M|G|T)?$`)
-	phpSizePattern = regexp.MustCompile(`^[1-9][0-9]*[KMG]?$`)
+	memoryPattern  = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)(Ki|Mi|Gi|Ti|k|M|G|T)$`)
+	phpSizePattern = regexp.MustCompile(`^[1-9][0-9]*[KMGkmg]$`)
 	labelPattern   = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$`)
 )
 
@@ -326,12 +347,18 @@ func parseBool(text string) (bool, error) {
 	}
 }
 
+// listItems splits the text of a list at commas, spaces and line breaks,
+// dropping empty items.
+func listItems(text string) []string {
+	return strings.FieldsFunc(text, func(r rune) bool {
+		return r == ',' || r == ' ' || r == '\n' || r == '\r' || r == '\t'
+	})
+}
+
 // parseHosts reads a list of host names; with patterns, the first label may
 // be "*".
 func parseHosts(text string, patterns bool) ([]string, error) {
-	fields := strings.FieldsFunc(text, func(r rune) bool {
-		return r == ',' || r == ' ' || r == '\n' || r == '\r' || r == '\t'
-	})
+	fields := listItems(text)
 
 	list := make([]string, 0, len(fields))
 
@@ -391,6 +418,19 @@ func cpuMillis(text string) float64 {
 	return f * millisPerCore
 }
 
+// phpBytes is a size in PHP's shorthand in bytes, a K, M or G being a power
+// of 1024 in either case; 0 for text that is not one.
+func phpBytes(text string) float64 {
+	if !phpSizePattern.MatchString(text) {
+		return 0
+	}
+
+	n, _ := strconv.ParseFloat(text[:len(text)-1], 64)
+	i := strings.Index("kmg", strings.ToLower(text[len(text)-1:]))
+
+	return n * math.Pow(binaryStep, float64(i+1))
+}
+
 // memoryBytes is a memory quantity in bytes; 0 for text that is not one.
 func memoryBytes(text string) float64 {
 	m := memoryPattern.FindStringSubmatch(text)
@@ -419,12 +459,13 @@ type Reader interface {
 	String(path string) string
 	// Bool returns the boolean at path, or false.
 	Bool(path string) bool
+	// StringSlice returns the list at path with every item as text, or nil.
+	StringSlice(path string) []string
 }
 
 // Current reads the setting from a site's values, without checking it: a
 // value the file holds that the form would refuse is still shown as it is.
-// lists reads a list setting, which Reader does not.
-func (k Key) Current(r Reader, lists func(path string) []string) Value {
+func (k Key) Current(r Reader) Value {
 	v := Value{kind: k.Kind, text: "", num: 0, flag: false, list: nil}
 
 	switch k.Kind {
@@ -433,12 +474,46 @@ func (k Key) Current(r Reader, lists func(path string) []string) Value {
 	case Int:
 		v.num, _ = strconv.Atoi(r.String(k.Path))
 	case Hosts, HostPatterns:
-		v.list = slices.Clone(lists(k.Path))
+		v.list = slices.Clone(r.StringSlice(k.Path))
 	case CPU, Memory, PHPSize:
 		v.text = r.String(k.Path)
 	}
 
 	return v
+}
+
+// Untouched reports whether text is current as a form shows it, so a field
+// the person left alone is not parsed again: a value the file holds that
+// Parse would refuse or rewrite, such as a mixed-case host, stays as it is.
+// A list matches item by item, whatever separates the items.
+func (k Key) Untouched(current Value, text string) bool {
+	if current.IsList() {
+		return slices.Equal(listItems(text), current.list)
+	}
+
+	return strings.TrimSpace(text) == current.String()
+}
+
+// Ignored reports whether the chart ignores the setting given the rest of r:
+// the backup hour while backup.schedule is set. A form shows such a setting
+// read-only, and a change to it is refused with ErrScheduleSet.
+func (k Key) Ignored(r Reader) bool {
+	return k.Path == PathBackupHour && r.String(pathBackupSchedule) != ""
+}
+
+// Least is the smallest value a memory amount or a PHP size accepts, as
+// text; "" for the other kinds.
+func (k Key) Least() string {
+	switch {
+	case k.Kind == Memory:
+		return leastMemory
+	case k.Path == PathPHPMemoryLimit:
+		return leastPHPMemory
+	case k.Kind == PHPSize:
+		return leastPHPSize
+	default:
+		return ""
+	}
 }
 
 // parseInt reads a whole number within the key's bounds.
@@ -463,25 +538,41 @@ func (k Key) parseQuantity(text string) (string, error) {
 			return "", ErrBadCPU
 		}
 	case k.Kind == Memory:
-		if memoryBytes(text) <= 0 {
-			return "", ErrBadMemory
-		}
+		return k.atLeast(text, memoryPattern, memoryBytes, ErrBadMemory)
 	case k.Unlimited && text == unlimitedPHPMem:
 	default:
-		if !phpSizePattern.MatchString(text) {
-			return "", ErrBadPHPSize
-		}
+		return k.atLeast(text, phpSizePattern, phpBytes, ErrBadPHPSize)
+	}
+
+	return text, nil
+}
+
+// atLeast reads an amount in the format of pattern, refusing one that does
+// not match with bad and one below Key.Least, measured by size, with
+// ErrTooSmall.
+func (k Key) atLeast(text string, pattern *regexp.Regexp, size func(string) float64, bad error) (string, error) {
+	if !pattern.MatchString(text) {
+		return "", bad
+	}
+
+	if size(text) < size(k.Least()) {
+		return "", fmt.Errorf("%w: at least %s", ErrTooSmall, k.Least())
 	}
 
 	return text, nil
 }
 
 // Check applies the chart's rules between settings to a site's values with
-// the changes applied: more than one replica, or autoscaling, needs a
-// ReadWriteMany uploads volume, and the memory limit may not be lower than
-// the memory request. It returns every refusal as a *FieldError, joined.
+// the changes applied: a site needs domains or the environment's
+// domainSuffix, more than one replica, or autoscaling, needs a ReadWriteMany
+// uploads volume, and the memory limit may not be lower than the memory
+// request. It returns every refusal as a *FieldError, joined.
 func Check(r Reader) error {
 	var errs []error
+
+	if len(r.StringSlice(PathDomains)) == 0 && r.String(pathDomainSuffix) == "" {
+		errs = append(errs, &FieldError{Path: PathDomains, Err: ErrNoDomain})
+	}
 
 	replicas, _ := strconv.Atoi(r.String(PathReplicas))
 	if r.String(pathAccessMode) != readWriteMany && (replicas > 1 || r.Bool(pathAutoscaling)) {

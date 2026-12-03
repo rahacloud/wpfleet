@@ -69,7 +69,7 @@ func TestReadSettings(t *testing.T) {
 	testutil.NoError(t, err)
 
 	testutil.Equal(t, "fields", len(s.Fields), len(settings.Keys()))
-	testutil.Equal(t, "hash", s.Hash, ops.FileHash([]byte(shopFile)))
+	testutil.True(t, "hash", s.Hash != "")
 
 	memory := field(t, s, settings.PathPHPMemoryLimit)
 	testutil.Equal(t, "php.memoryLimit", memory.Value.String(), "256M")
@@ -94,12 +94,15 @@ func TestPlanAndApplySettings(t *testing.T) {
 
 	f, site := settingsFleet(t)
 
+	read, err := ops.ReadSettings(f, site)
+	testutil.NoError(t, err)
+
 	p, err := ops.PlanSettings(f, site, map[string]string{
 		settings.PathPHPMemoryLimit: "512M",
 		settings.PathBackupEnabled:  "true", // already on through _shared.yaml: no change
 		settings.PathBackupHour:     "4",
 		settings.PathDomains:        "shop.example.com\nwww.shop.example.com",
-	}, ops.SettingsOptions{Hash: ops.FileHash([]byte(shopFile))})
+	}, ops.SettingsOptions{Hash: read.Hash})
 	testutil.NoError(t, err)
 
 	testutil.DeepEqual(t, "summary", p.Summary(), []string{
@@ -158,11 +161,80 @@ func TestPlanSettingsRefusals(t *testing.T) {
 func TestPlanSettingsRefusesAStaleHash(t *testing.T) {
 	t.Parallel()
 
+	for name, change := range map[string]func(fleet.Site){
+		"the site file": func(site fleet.Site) {
+			testutil.WriteFile(t, site.Env.ValuesDir, "shop.yaml", shopFile+"# edited\n")
+		},
+		// An inherited value the form showed moved, so saving the form
+		// would pin the old one in the site file.
+		"the shared file": func(site fleet.Site) {
+			testutil.WriteFile(t, site.Env.ValuesDir, "_shared.yaml", "backup:\n  enabled: false\n")
+		},
+	} {
+		f, site := settingsFleet(t)
+
+		read, err := ops.ReadSettings(f, site)
+		testutil.NoError(t, err)
+
+		change(site)
+
+		_, err = ops.PlanSettings(f, site, map[string]string{settings.PathDebug: debugOn},
+			ops.SettingsOptions{Hash: read.Hash})
+		if !errors.Is(err, ops.ErrSettingsChanged) {
+			t.Errorf("%s changed: err = %v, want %v", name, err, ops.ErrSettingsChanged)
+		}
+	}
+}
+
+func TestSettingsHashIgnoresTheDirectory(t *testing.T) {
+	t.Parallel()
+
+	f1, site1 := settingsFleet(t)
+	f2, site2 := settingsFleet(t)
+
+	a, err := ops.ReadSettings(f1, site1)
+	testutil.NoError(t, err)
+
+	b, err := ops.ReadSettings(f2, site2)
+	testutil.NoError(t, err)
+
+	testutil.Equal(t, "hash of two clones", a.Hash, b.Hash)
+}
+
+func TestPlanSettingsLeavesUntouchedValuesAlone(t *testing.T) {
+	t.Parallel()
+
 	f, site := settingsFleet(t)
 
-	_, err := ops.PlanSettings(f, site, map[string]string{settings.PathDebug: debugOn},
-		ops.SettingsOptions{Hash: ops.FileHash([]byte("site: shop\n"))})
-	testutil.ErrorIs(t, err, ops.ErrSettingsChanged)
+	// A host the form would lowercase stays as the file has it while the
+	// person leaves the field alone.
+	mixed := strings.Replace(shopFile, "[shop.example.com]", "[Shop.example.com]", 1)
+	testutil.WriteFile(t, site.Env.ValuesDir, "shop.yaml", mixed)
+
+	p, err := ops.PlanSettings(f, site, map[string]string{
+		settings.PathDomains: "Shop.example.com\n",
+		settings.PathDebug:   debugOn,
+	}, ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+
+	testutil.DeepEqual(t, "summary", p.Summary(), []string{"wordpress.debug: false -> true"})
+}
+
+func TestPlanSettingsRefusesAnIgnoredSetting(t *testing.T) {
+	t.Parallel()
+
+	f, site := settingsFleet(t)
+	testutil.WriteFile(t, site.Env.ValuesDir, "_shared.yaml", "backup:\n  enabled: true\n  schedule: \"0 2 * * *\"\n")
+
+	s, err := ops.ReadSettings(f, site)
+	testutil.NoError(t, err)
+	testutil.True(t, "backup.hour is ignored", field(t, s, settings.PathBackupHour).Ignored)
+
+	_, err = ops.PlanSettings(f, site, map[string]string{settings.PathBackupHour: "3"}, ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+
+	_, err = ops.PlanSettings(f, site, map[string]string{settings.PathBackupHour: "5"}, ops.SettingsOptions{Hash: ""})
+	testutil.ErrorIs(t, err, settings.ErrScheduleSet)
 }
 
 func TestApplySettingsRefusesAFileChangedAfterThePlan(t *testing.T) {

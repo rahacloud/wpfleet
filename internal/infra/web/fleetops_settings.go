@@ -8,7 +8,7 @@ import (
 // Interface check.
 var _ SettingsEditor = FleetOps{Dir: nil, Getenv: nil, Authors: nil}
 
-// ReadSettings reads a site's settings and the hash of its file.
+// ReadSettings reads a site's settings and the hash of its values.
 func (o FleetOps) ReadSettings(env, site string) (ops.SiteSettings, error) {
 	f, s, err := fleetSite(o.Dir(), env, site)
 	if err != nil {
@@ -18,8 +18,8 @@ func (o FleetOps) ReadSettings(env, site string) (ops.SiteSettings, error) {
 	return ops.ReadSettings(f, s)
 }
 
-// PlanSettings says what saving input changes, refusing a site file whose
-// hash is no longer hash.
+// PlanSettings says what saving input changes, refusing a site whose values
+// no longer have hash.
 func (o FleetOps) PlanSettings(env, site string, input map[string]string, hash string) (ops.SettingsPlan, error) {
 	f, s, err := fleetSite(o.Dir(), env, site)
 	if err != nil {

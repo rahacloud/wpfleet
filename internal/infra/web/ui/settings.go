@@ -25,8 +25,9 @@ type SettingsView struct {
 	Live bool
 	// CSRF is the session's token.
 	CSRF string
-	// Hash is the hash of the site file the form was filled from; a save
-	// whose file no longer has it is refused.
+	// Hash is the hash of the site's values the form was filled from: its
+	// values files and the chart's defaults. A save whose values no longer
+	// have it, or that does not send it, is refused.
 	Hash string
 	// Engineering shows each setting's key in the values, for people with
 	// deploy.
@@ -62,8 +63,14 @@ type SettingsField struct {
 	Value string
 	// Min and Max bound a number.
 	Min, Max int
+	// Least is the smallest amount a quantity accepts, such as 64Mi; empty
+	// for the other inputs.
+	Least string
 	// Inherited says the site file does not set it itself.
 	Inherited bool
+	// Ignored says the chart ignores the setting given the others, so the
+	// page shows it read-only.
+	Ignored bool
 	// Error says why the value was refused; empty when it was not.
 	Error string
 }

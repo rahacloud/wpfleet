@@ -12,7 +12,6 @@ import (
 	"github.com/rahacloud/wpfleet/internal/domain/audit"
 	"github.com/rahacloud/wpfleet/internal/infra/gitrepo"
 	"github.com/rahacloud/wpfleet/internal/infra/web"
-	"github.com/rahacloud/wpfleet/internal/ops"
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
 
@@ -59,11 +58,22 @@ func settingsHarness(t *testing.T) (*harness, string) {
 	return h, dir
 }
 
-// settingsForm is a save of blog's settings as the page would send it, with
-// the given pairs over the page's own values.
-func settingsForm(csrf string, pairs ...string) url.Values {
+// settingsHash is the hash of blog's values in the fleet at dir as the
+// settings page puts it in the form.
+func settingsHash(t *testing.T, dir string) string {
+	t.Helper()
+
+	s, err := web.FleetOps{Dir: func() string { return dir }, Getenv: nil, Authors: nil}.ReadSettings(envStaging, siteBlog)
+	testutil.NoError(t, err)
+
+	return s.Hash
+}
+
+// settingsForm is a save of blog's settings as the page would send it, filled
+// from values with hash, with the given pairs over the page's own values.
+func settingsForm(csrf, hash string, pairs ...string) url.Values {
 	base := slices.Concat([]string{
-		"hash", ops.FileHash([]byte(blogSettingsFile)),
+		"hash", hash,
 		"domains", "blog.example.com",
 		"php.memoryLimit", "256M",
 		"replicas", "1",
@@ -76,7 +86,7 @@ func settingsForm(csrf string, pairs ...string) url.Values {
 func TestSettingsPageShowsTheSettings(t *testing.T) {
 	t.Parallel()
 
-	h, _ := settingsHarness(t)
+	h, dir := settingsHarness(t)
 	cookie, _ := h.as(platform(), "")
 
 	w := h.request(http.MethodGet, settingsPath, nil, cookie)
@@ -85,7 +95,7 @@ func TestSettingsPageShowsTheSettings(t *testing.T) {
 	body := w.Body.String()
 	testutil.Contains(t, "page", body,
 		"Settings of blog", `name="php.memoryLimit"`, `value="256M"`, "blog.example.com",
-		`name="hash" value="`+ops.FileHash([]byte(blogSettingsFile))+`"`,
+		`name="hash" value="`+settingsHash(t, dir)+`"`,
 		"Nightly backup", "Debug mode", "From the environment&#39;s shared settings or the default")
 	testutil.NotContains(t, "no secret", body, "abcdefghijklmnop1234")
 	testutil.NotContains(t, "no secret key", body, "database")
@@ -142,7 +152,7 @@ func TestSaveSettingsCommitsAsThePersonAndDeploys(t *testing.T) {
 	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
-	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf,
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
 		"php.memoryLimit", "512M",
 		"backup.enabled", "true",
 		"database.password", "stolenstolenstolen1234",
@@ -182,7 +192,7 @@ func TestSaveSettingsRefusesInvalidValues(t *testing.T) {
 	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
-	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf,
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
 		"php.memoryLimit", "lots",
 		"replicas", "3",
 	), cookie)
@@ -209,12 +219,13 @@ func TestSaveSettingsRefusesAChangedFile(t *testing.T) {
 	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
-	changed := blogSettingsFile + "# edited in Git\n"
-	testutil.WriteFile(t, dir, stagingBlogFile, changed)
+	hash := settingsHash(t, dir)
+	testutil.WriteFile(t, dir, stagingBlogFile, blogSettingsFile+"# edited in Git\n")
 
-	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, "wordpress.debug", "true"), cookie)
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, hash, "wordpress.debug", "true"), cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusConflict)
-	testutil.Contains(t, "page", w.Body.String(), "Someone changed this site", ops.FileHash([]byte(changed)))
+	testutil.Contains(t, "page", w.Body.String(),
+		"Someone changed this site", `name="hash" value="`+settingsHash(t, dir)+`"`)
 
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
 	testutil.Equal(t, "result", h.audit.only(t).Result, audit.ResultDenied)
@@ -229,7 +240,7 @@ func TestSaveSettingsRefusesAFileChangedWhileSaving(t *testing.T) {
 	h.repo.onSync = func() { testutil.WriteFile(t, dir, stagingBlogFile, blogSettingsFile+"# pushed meanwhile\n") }
 	cookie, csrf := h.as(platform(), "")
 
-	h.request(http.MethodPost, settingsPath, settingsForm(csrf, "wordpress.debug", "true"), cookie)
+	h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir), "wordpress.debug", "true"), cookie)
 	h.wait()
 
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
@@ -243,10 +254,10 @@ func TestSaveSettingsRefusesAFileChangedWhileSaving(t *testing.T) {
 func TestSaveSettingsWithoutChange(t *testing.T) {
 	t.Parallel()
 
-	h, _ := settingsHarness(t)
+	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
-	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf), cookie)
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir)), cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusOK)
 	testutil.Contains(t, "page", w.Body.String(), "Nothing was changed, so nothing was saved.")
 
@@ -261,7 +272,7 @@ func TestSaveSettingsWithoutChange(t *testing.T) {
 func TestSaveSettingsIsRefusedWhileBusy(t *testing.T) {
 	t.Parallel()
 
-	h, _ := settingsHarness(t)
+	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
 	release, err := h.locks.TryLock(envStaging, siteBlog, "restore")
@@ -269,7 +280,50 @@ func TestSaveSettingsIsRefusedWhileBusy(t *testing.T) {
 
 	defer release()
 
-	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, "wordpress.debug", "true"), cookie)
+	save := settingsForm(csrf, settingsHash(t, dir), "wordpress.debug", "true")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusConflict)
 	testutil.Equal(t, "result", h.audit.only(t).Result, audit.ResultBusy)
+}
+
+func TestSaveSettingsRefusesAFormWithoutHash(t *testing.T) {
+	t.Parallel()
+
+	h, _ := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, "", "wordpress.debug", "true"), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "The form did not say which settings it was opened with")
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "result", h.audit.only(t).Result, audit.ResultDenied)
+}
+
+func TestSaveSettingsRefusesTooLittleMemory(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	save := settingsForm(csrf, settingsHash(t, dir), "php.memoryLimit", "16M")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "Write at least 32M.", "At least 32M.")
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+}
+
+func TestSettingsPageShowsAnIgnoredHourReadOnly(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	testutil.WriteFile(t, dir, "environments/staging/_shared.yaml", "backup:\n  schedule: \"0 2 * * *\"\n")
+	cookie, csrf := h.as(platform(), "")
+
+	body := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
+	testutil.Contains(t, "page", body, "this hour has no effect")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir), "backup.hour", "5"), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "the hour cannot be changed")
 }

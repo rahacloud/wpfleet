@@ -22,13 +22,13 @@ import (
 // SettingsEditor reads and saves the settings of a site from the allow-list
 // of the settings package. FleetOps implements it; tests pass a fake.
 type SettingsEditor interface {
-	// ReadSettings reads a site's settings and the hash of its file, from
-	// the fleet as it is now.
+	// ReadSettings reads a site's settings and the hash of the values they
+	// come from, from the fleet as it is now.
 	ReadSettings(env, site string) (ops.SiteSettings, error)
 	// PlanSettings checks input, a value as text by key, against the site
 	// and says what saving it changes, without writing. A hash other than
-	// the site file's is ops.ErrSettingsChanged; a refused value is
-	// ops.ErrInvalidSettings.
+	// that of the site's values is ops.ErrSettingsChanged; a refused value
+	// is ops.ErrInvalidSettings.
 	PlanSettings(env, site string, input map[string]string, hash string) (ops.SettingsPlan, error)
 	// ApplySettings plans input again in the fleet at dir, which is the
 	// clone Repo.Commit hands its edit, writes it and returns the plan and
@@ -41,7 +41,8 @@ type SettingsEditor interface {
 // did.
 var errSettingsMoved = errors.New("the settings changed while saving; try again")
 
-// hashField is the form field that carries the site file's hash.
+// hashField is the form field that carries the hash of the site's values
+// the form was filled from.
 const hashField = "hash"
 
 // settingsPage shows a site's settings, for people with configure.
@@ -69,9 +70,10 @@ func (s *Server) settingsPage(c *echo.Context) error {
 }
 
 // saveSettings checks the form, commits the changed settings under the
-// person's name and deploys the site as a task. A refused value, a site file
-// that changed since the form was filled, or a form that changes nothing
-// brings the page back instead, and nothing is written.
+// person's name and deploys the site as a task. A refused value, values that
+// changed since the form was filled (or a form that does not say which it
+// was filled from), or a form that changes nothing brings the page back
+// instead, and nothing is written.
 func (s *Server) saveSettings(c *echo.Context) error {
 	if s.deps.Settings == nil {
 		return echo.ErrNotFound
@@ -87,6 +89,16 @@ func (s *Server) saveSettings(c *echo.Context) error {
 	hash := c.FormValue(hashField)
 	input := settingsInput(c)
 
+	// Without the hash nothing says the values the person saw are still the
+	// site's, and an empty one would turn the check off.
+	if hash == "" {
+		s.auditTarget(ctx, t, audit.ResultDenied, "the form did not say which values it was filled from")
+
+		return s.settingsAgain(c, t, http.StatusBadRequest, func(v *ui.SettingsView) {
+			v.Error = l.T(i18n.SettingsNoHash)
+		})
+	}
+
 	plan, err := s.deps.Settings.PlanSettings(t.env, t.site, input, hash)
 
 	switch {
@@ -99,7 +111,7 @@ func (s *Server) saveSettings(c *echo.Context) error {
 			keepTyped(v, input, refused, l)
 		})
 	case errors.Is(err, ops.ErrSettingsChanged):
-		s.auditTarget(ctx, t, audit.ResultDenied, "the site file changed since the form was loaded")
+		s.auditTarget(ctx, t, audit.ResultDenied, "the site's values changed since the form was loaded")
 
 		return s.settingsAgain(c, t, http.StatusConflict, func(v *ui.SettingsView) {
 			v.Error = l.T(i18n.SettingsStale)
@@ -269,7 +281,7 @@ func keepTyped(v *ui.SettingsView, input map[string]string, refused []*settings.
 
 			i := slices.IndexFunc(refused, func(e *settings.FieldError) bool { return e.Path == f.Path })
 			if i >= 0 {
-				f.Error = settingError(l, f.Min, f.Max, refused[i].Err)
+				f.Error = settingError(l, f.Min, f.Max, f.Least, refused[i].Err)
 			}
 		}
 	}
@@ -290,7 +302,7 @@ func settingsField(l i18n.Lang, f ops.SettingField) ui.SettingsField {
 	label, help := settingTexts(f.Path)
 	field := ui.SettingsField{
 		Path: f.Path, Label: l.T(label), Help: l.T(help), Input: ui.InputText, Value: f.Value.String(),
-		Min: f.Min, Max: f.Max, Inherited: !f.InFile, Error: "",
+		Min: f.Min, Max: f.Max, Least: f.Least(), Inherited: !f.InFile, Ignored: f.Ignored, Error: "",
 	}
 
 	switch f.Kind {
@@ -306,8 +318,9 @@ func settingsField(l i18n.Lang, f ops.SettingField) ui.SettingsField {
 	return field
 }
 
-// settingError says in l why a value was refused.
-func settingError(l i18n.Lang, lowest, highest int, err error) string {
+// settingError says in l why a value was refused; lowest and highest bound a
+// number, least a quantity.
+func settingError(l i18n.Lang, lowest, highest int, least string, err error) string {
 	texts := []struct {
 		err error
 		key i18n.Key
@@ -321,10 +334,16 @@ func settingError(l i18n.Lang, lowest, highest int, err error) string {
 		{settings.ErrBadPHPSize, i18n.SettingErrPHPSize},
 		{settings.ErrNeedsSharedStorage, i18n.SettingErrSharedStorage},
 		{settings.ErrLimitBelowRequest, i18n.SettingErrLimit},
+		{settings.ErrNoDomain, i18n.SettingErrNoDomain},
+		{settings.ErrScheduleSet, i18n.SettingErrScheduleSet},
 	}
 
 	if errors.Is(err, settings.ErrOutOfRange) {
 		return l.T(i18n.SettingErrRange, l.Int(lowest), l.Int(highest))
+	}
+
+	if errors.Is(err, settings.ErrTooSmall) {
+		return l.T(i18n.SettingErrTooSmall, least)
 	}
 
 	for _, t := range texts {

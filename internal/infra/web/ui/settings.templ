@@ -77,6 +77,7 @@ templ settingField(l i18n.Lang, f SettingsField, engineering bool) {
 					inputmode="numeric"
 					dir="ltr"
 					required
+					readonly?={ f.Ignored }
 					aria-describedby={ f.describedBy() }
 					if f.Error != "" {
 						aria-invalid="true"
@@ -119,8 +120,14 @@ templ settingField(l i18n.Lang, f SettingsField, engineering bool) {
 		}
 		<p id={ f.ID() + "-help" } class="wf-help">
 			{ f.Help }
+			if f.Least != "" {
+				{ l.T(i18n.SettingLeast, f.Least) }
+			}
 			if f.Inherited {
 				{ l.T(i18n.SettingsInherited) }
+			}
+			if f.Ignored {
+				{ l.T(i18n.SettingsIgnored) }
 			}
 		</p>
 	</div>

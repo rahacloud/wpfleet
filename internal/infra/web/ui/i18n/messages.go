@@ -559,6 +559,18 @@ const (
 	SettingErrLimit
 	// SettingErrInvalid says a value cannot be used.
 	SettingErrInvalid
+	// SettingsNoHash says the form did not say which settings it was filled from.
+	SettingsNoHash
+	// SettingsIgnored says a setting has no effect given another, so it cannot be changed here.
+	SettingsIgnored
+	// SettingLeast says the smallest amount a setting accepts (%s: the amount).
+	SettingLeast
+	// SettingErrTooSmall says an amount is below the smallest one accepted (%s: the amount).
+	SettingErrTooSmall
+	// SettingErrNoDomain says the site needs at least one address.
+	SettingErrNoDomain
+	// SettingErrScheduleSet says the backup hour has no effect while a schedule is set.
+	SettingErrScheduleSet
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -839,6 +851,12 @@ var english = [keyCount]string{
 	SettingErrSharedStorage:    "More than one copy needs shared storage (ReadWriteMany), which this site does not have.",
 	SettingErrLimit:            "The memory limit cannot be lower than the reserved memory.",
 	SettingErrInvalid:          "This value cannot be used.",
+	SettingsNoHash:             "The form did not say which settings it was opened with, so nothing was saved. The page now shows the current settings; make your change again.",
+	SettingsIgnored:            "The backup runs on its own schedule in this environment, so this hour has no effect and cannot be changed here.",
+	SettingLeast:               "At least %s.",
+	SettingErrTooSmall:         "Write at least %s.",
+	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
+	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
 }
 
 // persian is the Persian catalogue.
@@ -1116,4 +1134,10 @@ var persian = [keyCount]string{
 	SettingErrSharedStorage:    "بیش از یک نسخه به فضای ذخیره‌سازی مشترک (ReadWriteMany) نیاز دارد که این سایت ندارد.",
 	SettingErrLimit:            "سقف حافظه نمی‌تواند از حافظهٔ رزروشده کمتر باشد.",
 	SettingErrInvalid:          "این مقدار قابل استفاده نیست.",
+	SettingsNoHash:             "فرم نگفت با کدام تنظیمات باز شده بود، پس چیزی ذخیره نشد. صفحه اکنون تنظیمات فعلی را نشان می‌دهد؛ تغییر خود را دوباره انجام دهید.",
+	SettingsIgnored:            "پشتیبان‌گیری در این محیط زمان‌بندی خودش را دارد، پس این ساعت اثری ندارد و اینجا تغییر نمی‌کند.",
+	SettingLeast:               "دست‌کم %s.",
+	SettingErrTooSmall:         "دست‌کم %s بنویسید.",
+	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
+	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
 }

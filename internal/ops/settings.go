@@ -2,9 +2,12 @@ package ops
 
 import (
 	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"maps"
 	"os"
 	"slices"
@@ -20,9 +23,11 @@ import (
 // lists them.
 var ErrInvalidSettings = errors.New("invalid settings")
 
-// ErrSettingsChanged is returned when the site file changed since the
-// settings were read, so a save would overwrite a change nobody saw.
-var ErrSettingsChanged = errors.New("the site file changed since its settings were read")
+// ErrSettingsChanged is returned when a values file of the site, or the
+// chart's defaults, changed since the settings were read, so a save would
+// overwrite a change nobody saw or pin an inherited value that is no longer
+// the one shown.
+var ErrSettingsChanged = errors.New("the site's values changed since its settings were read")
 
 // SettingField is one setting of a site as a form shows it.
 type SettingField struct {
@@ -33,16 +38,21 @@ type SettingField struct {
 	Value settings.Value
 	// InFile says the site file sets it itself.
 	InFile bool
+	// Ignored says the chart ignores it given the other values, so it is
+	// shown but cannot be changed; see settings.Key.Ignored.
+	Ignored bool
 }
 
 // SiteSettings are the settings of one site in one environment, and the
-// hash of its file that a save must still match.
+// hash of the values they come from that a save must still match.
 type SiteSettings struct {
 	// Site and Env name the site.
 	Site, Env string
 	// File is the site file.
 	File string
-	// Hash is FileHash of the site file as it was read.
+	// Hash covers every values file of the site, _shared.yaml with the site
+	// file, and the chart's defaults, as they were read: an inherited value
+	// the form showed is only current while they are.
 	Hash string
 	// Fields are the settings, in the order of settings.Keys.
 	Fields []SettingField
@@ -67,7 +77,8 @@ type SettingsPlan struct {
 	Env  string `json:"env"`
 	// File is the site file.
 	File string `json:"-"`
-	// Hash is FileHash of the site file the plan was made on.
+	// Hash is the hash of the site's values the plan was made on, as
+	// SiteSettings.Hash.
 	Hash string `json:"-"`
 	// Changes are the settings that change, in the order of settings.Keys.
 	Changes []SettingChange `json:"changes"`
@@ -119,13 +130,6 @@ func (p SettingsPlan) Assignments() map[string]string {
 	return out
 }
 
-// FileHash is the hash of a site file's bytes that a save compares, as hex.
-func FileHash(data []byte) string {
-	sum := sha256.Sum256(data)
-
-	return hex.EncodeToString(sum[:])
-}
-
 // SettingsSite finds site in the environment env of the fleet without
 // making a kube client, since reading and writing settings only touches the
 // site file.
@@ -149,22 +153,25 @@ func SettingsSite(f *Fleet, env, site string) (fleet.Site, error) {
 }
 
 // ReadSettings reads the settings of a site from its values over the chart's
-// defaults, with the hash of its file. Secrets are never among them.
+// defaults, with the hash of the values they come from. Secrets are never
+// among them.
 func ReadSettings(f *Fleet, site fleet.Site) (SiteSettings, error) {
-	data, merged, own, err := readSite(f, site)
+	digest, merged, own, err := readSite(f, site)
 	if err != nil {
 		return SiteSettings{}, err
 	}
 
 	keys := settings.Keys()
 	out := SiteSettings{
-		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: FileHash(data),
+		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: digest,
 		Fields: make([]SettingField, 0, len(keys)),
 	}
 
 	for _, k := range keys {
 		_, inFile := own.Lookup(k.Path)
-		out.Fields = append(out.Fields, SettingField{Key: k, Value: k.Current(merged, merged.StringSlice), InFile: inFile})
+		out.Fields = append(out.Fields, SettingField{
+			Key: k, Value: k.Current(merged), InFile: inFile, Ignored: k.Ignored(merged),
+		})
 	}
 
 	return out, nil
@@ -172,25 +179,26 @@ func ReadSettings(f *Fleet, site fleet.Site) (SiteSettings, error) {
 
 // SettingsOptions are the options of PlanSettings.
 type SettingsOptions struct {
-	// Hash, when set, must be FileHash of the site file, or the plan is
-	// refused with ErrSettingsChanged.
+	// Hash, when set, must be SiteSettings.Hash of the site as it is now, or
+	// the plan is refused with ErrSettingsChanged. The CLI, which reads and
+	// writes in one step, leaves it empty.
 	Hash string
 }
 
 // PlanSettings plans setting the site's values from input, a value as text
 // by key. It refuses every key off the allow-list, a secret among them, and
 // every value that breaks its key's type, format or bounds or the chart's
-// rules between keys, all at once, wrapped in ErrInvalidSettings. Only values
-// that differ from what the release sees now are planned; the edit keeps the
-// site file's comments and order. It writes nothing.
+// rules between keys, all at once, wrapped in ErrInvalidSettings. A value
+// given as the release sees it now is left alone without being parsed, and
+// only values that differ are planned; the edit keeps the site file's
+// comments and order. It writes nothing.
 func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts SettingsOptions) (SettingsPlan, error) {
-	data, merged, _, err := readSite(f, site)
+	digest, merged, _, err := readSite(f, site)
 	if err != nil {
 		return SettingsPlan{}, err
 	}
 
-	hash := FileHash(data)
-	if opts.Hash != "" && opts.Hash != hash {
+	if opts.Hash != "" && opts.Hash != digest {
 		return SettingsPlan{}, fmt.Errorf("%s: %w", site.File(), ErrSettingsChanged)
 	}
 
@@ -219,7 +227,7 @@ func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts Setti
 	}
 
 	return SettingsPlan{
-		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: hash, Changes: changes, edit: edit,
+		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: digest, Changes: changes, edit: edit,
 	}, nil
 }
 
@@ -233,37 +241,74 @@ func ApplySettings(p SettingsPlan) error {
 	return p.edit.Write()
 }
 
-// readSite reads a site file's bytes, the site's values over the chart's
-// defaults and the site file's own values.
-func readSite(f *Fleet, site fleet.Site) ([]byte, values.Values, values.Values, error) {
+// readSite reads the hash of the site's values, the site's values over the
+// chart's defaults and the site file's own values.
+func readSite(f *Fleet, site fleet.Site) (string, values.Values, values.Values, error) {
 	var none values.Values
-
-	data, err := os.ReadFile(site.File())
-	if err != nil {
-		return nil, none, none, fmt.Errorf("reading site file: %w", err)
-	}
 
 	defaults, err := chartDefaults(f)
 	if err != nil {
-		return nil, none, none, err
+		return "", none, none, err
+	}
+
+	digest, err := valuesHash(defaults, site.ValuesFiles)
+	if err != nil {
+		return "", none, none, err
 	}
 
 	files, err := values.Load(site.ValuesFiles...)
 	if err != nil {
-		return nil, none, none, err
+		return "", none, none, err
 	}
 
 	own, err := values.Load(site.File())
 	if err != nil {
-		return nil, none, none, err
+		return "", none, none, err
 	}
 
-	return data, values.New(values.Merge(defaults, files.Tree())), own, nil
+	return digest, values.New(values.Merge(defaults, files.Tree())), own, nil
+}
+
+// valuesHash is the hash, as hex, of everything a site's settings come
+// from: the chart's defaults and each values file's bytes, in order. File
+// names are left out, so a clone of the fleet in another directory hashes
+// the same.
+func valuesHash(defaults values.Tree, files []string) (string, error) {
+	h := sha256.New()
+
+	encoded, err := json.Marshal(defaults)
+	if err != nil {
+		return "", fmt.Errorf("encoding the chart's defaults: %w", err)
+	}
+
+	writeFramed(h, encoded)
+
+	for _, file := range files {
+		data, err := os.ReadFile(file) //nolint:gosec // a values file of the fleet
+		if err != nil {
+			return "", fmt.Errorf("reading values file: %w", err)
+		}
+
+		writeFramed(h, data)
+	}
+
+	return hex.EncodeToString(h.Sum(nil)), nil
+}
+
+// writeFramed writes data to h after its length, so two inputs cannot run
+// into each other.
+func writeFramed(h hash.Hash, data []byte) {
+	var size [8]byte
+
+	binary.BigEndian.PutUint64(size[:], uint64(len(data)))
+	_, _ = h.Write(size[:]) // a hash.Hash never fails to write
+	_, _ = h.Write(data)
 }
 
 // parseInput parses every value of input, keys off the allow-list first in
 // name order, then the allowed ones in the allow-list's order, and returns
-// the ones that change what merged holds.
+// the ones that change what merged holds. A value given as merged holds it
+// is not parsed, and a change to a setting the chart ignores is refused.
 func parseInput(merged values.Values, input map[string]string) ([]SettingChange, []error) {
 	var errs []error
 
@@ -282,6 +327,11 @@ func parseInput(merged values.Values, input map[string]string) ([]SettingChange,
 			continue
 		}
 
+		current := k.Current(merged)
+		if k.Untouched(current, text) {
+			continue
+		}
+
 		v, err := k.Parse(text)
 		if err != nil {
 			errs = append(errs, err)
@@ -289,10 +339,17 @@ func parseInput(merged values.Values, input map[string]string) ([]SettingChange,
 			continue
 		}
 
-		current := k.Current(merged, merged.StringSlice)
-		if !current.Equal(v) {
-			changes = append(changes, SettingChange{Key: k.Path, Old: current.String(), New: v.String(), value: v})
+		if current.Equal(v) {
+			continue
 		}
+
+		if k.Ignored(merged) {
+			errs = append(errs, &settings.FieldError{Path: k.Path, Err: settings.ErrScheduleSet})
+
+			continue
+		}
+
+		changes = append(changes, SettingChange{Key: k.Path, Old: current.String(), New: v.String(), value: v})
 	}
 
 	return changes, errs
