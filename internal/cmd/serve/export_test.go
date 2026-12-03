@@ -63,6 +63,9 @@ func NewClone(repo *gitrepo.Repo, root string, log *slog.Logger, now func() time
 	return c, nil
 }
 
+// Operations are the server's operations on the clone c.
+func Operations(c *Clone) web.FleetOps { return operations(c, nil) }
+
 // Write writes one record.
 func (a *auditor) Write(ctx context.Context, r audit.Record) { a.write(ctx, r) }
 

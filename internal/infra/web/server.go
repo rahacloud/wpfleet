@@ -195,6 +195,7 @@ func (s *Server) routes() {
 	g.GET("/envs/:env/new", s.newSitePage)
 	g.POST("/envs/:env/new", s.newSite)
 
+	s.activityRoutes(g)
 	s.siteRoutes(g.Group("/sites/:env/:site"))
 }
 

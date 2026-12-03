@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/rahacloud/wpfleet/internal/domain/access"
+	"github.com/rahacloud/wpfleet/internal/domain/activity"
 	"github.com/rahacloud/wpfleet/internal/domain/audit"
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
 	"github.com/rahacloud/wpfleet/internal/infra/gitrepo"
@@ -115,6 +116,17 @@ type Operations interface {
 	FleetSwitches
 	RollbackPlanner
 	FleetSites
+	ActivityReader
+}
+
+// ActivityReader reads who changed what in the fleet from its Git history.
+type ActivityReader interface {
+	// Activity returns the newest commits of the fleet that filter and
+	// visible keep, at most limit, newest first, each with the environments
+	// and sites it touched.
+	Activity(
+		ctx context.Context, filter activity.Filter, visible func(activity.Touch) bool, limit int,
+	) ([]activity.Commit, error)
 }
 
 // FleetReader reads the fleet and its clusters without changing anything.

@@ -1,0 +1,144 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// ActivityPage shows who did what on the sites a person may see: the
+// actions on the server, running and recently ended, which reload every few
+// seconds, and the newest commits in Git with the sites each one changed.
+// It says that the actions live only in the server's memory.
+templ ActivityPage(p Page, v ActivityView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.ActivityTitle) }</h1>
+		<p>{ p.L.T(i18n.ActivityIntro) }</p>
+		@activityFilter(p.L, v)
+		<section class="wf-card wf-stack" aria-labelledby="activity-tasks">
+			<h2 id="activity-tasks">{ p.L.T(i18n.ActivityTasksTitle) }</h2>
+			<p class="wf-help">{ p.L.T(i18n.ActivityTasksMemory, p.L.Int(v.Tasks.Kept)) }</p>
+			@ActivityTasksFragment(p.L, v.Tasks)
+		</section>
+		<section class="wf-card wf-stack" aria-labelledby="activity-commits">
+			<h2 id="activity-commits">{ p.L.T(i18n.ActivityCommitsTitle) }</h2>
+			<p class="wf-help">{ p.L.T(i18n.ActivityCommitsIntro, p.L.Int(v.CommitLimit)) }</p>
+			@activityCommits(p.L, v)
+		</section>
+	}
+}
+
+// activityFilter narrows the page to one environment, one site or both. It
+// is a plain GET form, so a filtered page can be shared.
+templ activityFilter(l i18n.Lang, v ActivityView) {
+	<form class="wf-card wf-row wf-page-activity-filter" method="get" action={ templ.SafeURL(ActivityPath) } aria-label={ l.T(i18n.ActivityFilterLabel) }>
+		<div class="wf-stack">
+			<label for="activity-env">{ l.T(i18n.ActivityEnvLabel) }</label>
+			<select id="activity-env" name="env">
+				<option value="" selected?={ v.Env == "" }>{ l.T(i18n.ActivityAll) }</option>
+				for _, e := range v.Envs {
+					<option value={ e.Value } selected?={ v.Env == e.Value }>{ e.Label }</option>
+				}
+			</select>
+		</div>
+		<div class="wf-stack">
+			<label for="activity-site">{ l.T(i18n.SiteColumn) }</label>
+			<select id="activity-site" name="site" dir="ltr">
+				<option value="" selected?={ v.Site == "" }>{ l.T(i18n.ActivityAll) }</option>
+				for _, s := range v.Sites {
+					<option value={ s } selected?={ v.Site == s }>{ s }</option>
+				}
+			</select>
+		</div>
+		<button type="submit" class="wf-btn wf-btn-secondary">{ l.T(i18n.ActivityFilterButton) }</button>
+	</form>
+}
+
+// ActivityTasksFragment lists the actions the server holds and loads itself
+// again every five seconds, so a running action's duration and its end show
+// without a reload. It replaces itself, polling attributes included.
+templ ActivityTasksFragment(l i18n.Lang, t ActivityTasks) {
+	<div hx-get={ t.URL } hx-trigger="every 5s" hx-swap="outerHTML">
+		if len(t.Rows) == 0 {
+			<p class="wf-muted">{ l.T(i18n.ActivityNoTasks) }</p>
+		} else {
+			<div class="wf-page-table">
+				<table>
+					<thead>
+						<tr>
+							<th scope="col">{ l.T(i18n.ActivityPerson) }</th>
+							<th scope="col">{ l.T(i18n.ActivityAction) }</th>
+							<th scope="col">{ l.T(i18n.ActivityEnvLabel) }</th>
+							<th scope="col">{ l.T(i18n.SiteColumn) }</th>
+							<th scope="col">{ l.T(i18n.ActivityStarted) }</th>
+							<th scope="col">{ l.T(i18n.ActivityDuration) }</th>
+							<th scope="col">{ l.T(i18n.ActivityResult) }</th>
+							<th scope="col"><span class="wf-visually-hidden">{ l.T(i18n.ActivityDetails) }</span></th>
+						</tr>
+					</thead>
+					<tbody>
+						for _, r := range t.Rows {
+							<tr>
+								<td><span title={ r.Email }>{ r.Person }</span></td>
+								<td>{ r.Action }</td>
+								<td>{ r.EnvLabel }</td>
+								<td><a href={ templ.SafeURL(r.SiteURL) }>{ r.Site }</a></td>
+								<td>{ r.Started }</td>
+								<td>{ r.Duration }</td>
+								<td><span class={ r.State.badge() }>{ r.State.text(l) }</span></td>
+								<td><a href={ templ.SafeURL(r.URL) }>{ l.T(i18n.ActivityDetails) }</a></td>
+							</tr>
+						}
+					</tbody>
+				</table>
+			</div>
+		}
+	</div>
+}
+
+// activityCommits lists the newest commits with the sites each one changed;
+// the short commit shows only to people with deploy on what it changed.
+templ activityCommits(l i18n.Lang, v ActivityView) {
+	if v.CommitsFailed {
+		<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.HistoryUnavailable) }</span></p>
+	} else if len(v.Commits) == 0 {
+		<p class="wf-muted">{ l.T(i18n.ActivityNoCommits) }</p>
+	} else {
+		<div class="wf-page-table">
+			<table>
+				<thead>
+					<tr>
+						<th scope="col">{ l.T(i18n.WhenLabel) }</th>
+						<th scope="col">{ l.T(i18n.AuthorLabel) }</th>
+						<th scope="col">{ l.T(i18n.ActivitySites) }</th>
+						<th scope="col">{ l.T(i18n.ChangeLabel) }</th>
+						<th scope="col">{ l.T(i18n.CommitLabel) }</th>
+					</tr>
+				</thead>
+				<tbody>
+					for _, c := range v.Commits {
+						<tr>
+							<td>{ c.When }</td>
+							<td><span title={ c.Email }>{ c.Author }</span></td>
+							<td>
+								<ul class="wf-page-activity-touches">
+									for _, t := range c.Touches {
+										<li>
+											if t.URL != "" {
+												<a href={ templ.SafeURL(t.URL) }>{ t.Text }</a>
+											} else {
+												{ t.Text }
+											}
+										</li>
+									}
+								</ul>
+							</td>
+							<td>{ c.Subject }</td>
+							<td>
+								if c.SHA != "" {
+									<code>{ c.SHA }</code>
+								}
+							</td>
+						</tr>
+					}
+				</tbody>
+			</table>
+		</div>
+	}
+}

@@ -313,6 +313,7 @@ type fakeOps struct {
 	switches   *fakeSwitches
 	rollback   fakeRollback
 	siteOps    fakeSiteOps
+	activity   fakeActivity
 }
 
 // fakeRelease is the release ShowSite reports.
@@ -380,7 +381,7 @@ func newFakeOps() *fakeOps {
 			Current: fleet.ImageRef{Repository: "registry.example.com/sites/blog", Tag: tagOld, Digest: ""},
 			Target:  fleet.ImageRef{Repository: "registry.example.com/sites/blog", Tag: tagNew, Digest: ""},
 		},
-		rollback: newFakeRollback(),
+		rollback: newFakeRollback(), activity: fakeActivity{commits: nil, err: nil},
 	}
 }
 

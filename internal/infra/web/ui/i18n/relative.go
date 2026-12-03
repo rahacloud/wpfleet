@@ -62,6 +62,29 @@ func (l Lang) Date(t time.Time) string {
 	return l.Int(d) + " " + persianMonths()[m-1] + " " + l.Int(y)
 }
 
+// minutesPerHour and secondsPerMinute split a duration into its units.
+const (
+	minutesPerHour   = 60
+	secondsPerMinute = 60
+)
+
+// Duration writes how long something took in whole seconds, minutes and
+// hours, in the language's digits: "42 sec", "3 min 5 sec", "1 h 20 min".
+// A negative duration, from a clock that moved back, is no time at all.
+func (l Lang) Duration(d time.Duration) string {
+	d = max(d, 0)
+	h, m, sec := int(d/time.Hour), int(d/time.Minute)%minutesPerHour, int(d/time.Second)%secondsPerMinute
+
+	switch {
+	case h > 0:
+		return l.T(DurationHours, l.Int(h), l.Int(m))
+	case m > 0:
+		return l.T(DurationMinutes, l.Int(m), l.Int(sec))
+	default:
+		return l.T(DurationSeconds, l.Int(sec))
+	}
+}
+
 // Count writes a number of things with the right form of the noun: one is
 // the message for exactly one, many for every other number.
 func (l Lang) Count(n int, one, many Key) string {

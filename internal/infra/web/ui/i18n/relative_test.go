@@ -94,3 +94,26 @@ func TestCount(t *testing.T) {
 		t.Errorf("Count(12) = %q", got)
 	}
 }
+
+func TestDuration(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		lang i18n.Lang
+		d    time.Duration
+		want string
+	}{
+		{i18n.English, 0, "0 sec"},
+		{i18n.English, -time.Second, "0 sec"},
+		{i18n.English, 42*time.Second + 900*time.Millisecond, "42 sec"},
+		{i18n.English, 3*time.Minute + 5*time.Second, "3 min 5 sec"},
+		{i18n.English, 80*time.Minute + 30*time.Second, "1 h 20 min"},
+		{i18n.Persian, 3*time.Minute + 5*time.Second, "۳ دقیقه و ۵ ثانیه"},
+	}
+
+	for _, tt := range tests {
+		if got := tt.lang.Duration(tt.d); got != tt.want {
+			t.Errorf("%s Duration(%s) = %q, want %q", tt.lang, tt.d, got, tt.want)
+		}
+	}
+}

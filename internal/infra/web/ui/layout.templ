@@ -38,8 +38,8 @@ templ Layout(p Page) {
 	</html>
 }
 
-// header shows the brand, and for a signed-in person their name, the
-// language switch and sign-out; before sign-in it shows the same switch as
+// header shows the brand, and for a signed-in person the link to the
+// activity page, their name, the language switch and sign-out; before sign-in it shows the same switch as
 // links to the page in the other languages. A logo that already shows the name (a wordmark)
 // stands alone, with the name kept for screen readers, so it is not read
 // or seen twice.
@@ -60,6 +60,7 @@ templ header(p Page) {
 				<a class="wf-header-link" href={ templ.SafeURL(p.Brand.SupportURL) }>{ p.L.T(i18n.NeedHelp) }</a>
 			}
 			if p.User != "" {
+				<a class="wf-header-link" href={ templ.SafeURL(ActivityPath) }>{ p.L.T(i18n.ActivityLink) }</a>
 				@langForm(p)
 				<span class="wf-user" title={ p.UserEmail }>{ p.User }</span>
 				<form class="wf-inline-form" method="post" action="/auth/logout">

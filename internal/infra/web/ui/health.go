@@ -6,15 +6,6 @@ import (
 	"github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
 )
 
-// The badge classes of the health section's states; the text beside each
-// always says the state too.
-const (
-	badgeOK    = "wf-badge wf-badge-ok"
-	badgeWarn  = "wf-badge wf-badge-warn"
-	badgeBad   = "wf-badge wf-badge-bad"
-	badgePlain = "wf-badge"
-)
-
 // The states of a site as a whole, as its health section says them. The zero
 // value is unknown, so a state the view was not told never reads as running.
 const (

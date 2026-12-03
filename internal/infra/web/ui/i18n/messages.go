@@ -1040,6 +1040,65 @@ const (
 	// back in time.
 	FailedRestart
 
+	// ActivityLink is the header's link to the activity page.
+	ActivityLink
+	// ActivityTitle heads the activity page.
+	ActivityTitle
+	// ActivityIntro says what the activity page shows.
+	ActivityIntro
+	// ActivityFilterLabel labels the activity page's filter.
+	ActivityFilterLabel
+	// ActivityEnvLabel labels the environment of an activity.
+	ActivityEnvLabel
+	// ActivityAll is the choice of every environment or every site.
+	ActivityAll
+	// ActivityFilterButton applies the activity page's filter.
+	ActivityFilterButton
+	// ActivityTasksTitle heads the actions the server holds.
+	ActivityTasksTitle
+	// ActivityTasksMemory says the actions are kept in memory only (%s: how many finished ones).
+	ActivityTasksMemory
+	// ActivityNoTasks says no action is held.
+	ActivityNoTasks
+	// ActivityPerson heads the column of who started an action.
+	ActivityPerson
+	// ActivityAction heads the column of the action.
+	ActivityAction
+	// ActivityStarted heads the column of when an action started.
+	ActivityStarted
+	// ActivityDuration heads the column of how long an action ran.
+	ActivityDuration
+	// ActivityResult heads the column of how an action ended.
+	ActivityResult
+	// ActivityRunning marks an action still running.
+	ActivityRunning
+	// ActivitySucceeded marks an action that succeeded.
+	ActivitySucceeded
+	// ActivityFailed marks an action that failed.
+	ActivityFailed
+	// ActivityDetails links an action's own page.
+	ActivityDetails
+	// ActivityCommitsTitle heads the changes in Git.
+	ActivityCommitsTitle
+	// ActivityCommitsIntro says which commits the page lists (%s: how many at most).
+	ActivityCommitsIntro
+	// ActivityNoCommits says no change is shown.
+	ActivityNoCommits
+	// ActivitySites heads the column of what a change touched.
+	ActivitySites
+	// ActivitySiteIn names a site in an environment (%s: the site, %s: the environment).
+	ActivitySiteIn
+	// ActivityEverySite names the shared settings of an environment (%s: the environment).
+	ActivityEverySite
+	// ActivityPlatform names a change outside every environment's sites.
+	ActivityPlatform
+	// DurationSeconds is a duration under a minute (%s: seconds).
+	DurationSeconds
+	// DurationMinutes is a duration under an hour (%s: minutes, %s: seconds).
+	DurationMinutes
+	// DurationHours is a duration of an hour or more (%s: hours, %s: minutes).
+	DurationHours
+
 	// keyCount is the number of messages; it stays last.
 	keyCount
 )
@@ -1560,6 +1619,35 @@ var english = [keyCount]string{
 	SiteRestarted:         "The site is restarted and answering again.",
 	SiteRestartedNoPods:   "The restart is done, but the site runs no copies.",
 	FailedRestart:         "The restart did not finish. The site's health section shows what each copy is doing.",
+	ActivityLink:          "Activity",
+	ActivityTitle:         "Activity",
+	ActivityIntro:         "Who did what on the sites you can see: the actions on this server, then the changes saved in Git.",
+	ActivityFilterLabel:   "Show the activity of",
+	ActivityEnvLabel:      "Environment",
+	ActivityAll:           "All",
+	ActivityFilterButton:  "Show",
+	ActivityTasksTitle:    "Actions on this server",
+	ActivityTasksMemory:   "The server keeps these in its memory: the actions running now and, for an hour after they end, the last %s that ended. A restart of the server forgets them; the audit log keeps every action.",
+	ActivityNoTasks:       "No actions in the last hour.",
+	ActivityPerson:        "Person",
+	ActivityAction:        "Action",
+	ActivityStarted:       "Started",
+	ActivityDuration:      "Duration",
+	ActivityResult:        "Result",
+	ActivityRunning:       "Running",
+	ActivitySucceeded:     "Done",
+	ActivityFailed:        "Failed",
+	ActivityDetails:       "Details",
+	ActivityCommitsTitle:  "Changes saved in Git",
+	ActivityCommitsIntro:  "The latest %s changes to the sites you can see, newest first. A change made on this server names the person who made it.",
+	ActivityNoCommits:     "No changes to show.",
+	ActivitySites:         "Sites",
+	ActivitySiteIn:        "%s in %s",
+	ActivityEverySite:     "Every site in %s",
+	ActivityPlatform:      "Platform settings",
+	DurationSeconds:       "%s sec",
+	DurationMinutes:       "%s min %s sec",
+	DurationHours:         "%s h %s min",
 }
 
 // persian is the Persian catalogue.
@@ -2078,4 +2166,33 @@ var persian = [keyCount]string{
 	SiteRestarted:         "سایت دوباره راه‌اندازی شد و پاسخ می‌دهد.",
 	SiteRestartedNoPods:   "راه‌اندازی دوباره انجام شد، اما هیچ نسخه‌ای از سایت اجرا نمی‌شود.",
 	FailedRestart:         "راه‌اندازی دوباره کامل نشد. بخش سلامت سایت نشان می‌دهد هر نسخه چه می‌کند.",
+	ActivityLink:          "فعالیت‌ها",
+	ActivityTitle:         "فعالیت‌ها",
+	ActivityIntro:         "چه کسی روی سایت‌هایی که می‌بینید چه کرد: کارهای این سرور، سپس تغییرهایی که در Git ثبت شده است.",
+	ActivityFilterLabel:   "نمایش فعالیت‌های",
+	ActivityEnvLabel:      "محیط",
+	ActivityAll:           "همه",
+	ActivityFilterButton:  "نمایش",
+	ActivityTasksTitle:    "کارهای این سرور",
+	ActivityTasksMemory:   "سرور این‌ها را در حافظهٔ خود نگه می‌دارد: کارهایی که اکنون در حال اجراست و آخرین %s کار پایان‌یافته را تا یک ساعت پس از پایانشان. با راه‌اندازی دوبارهٔ سرور این فهرست پاک می‌شود؛ گزارش ممیزی همهٔ کارها را نگه می‌دارد.",
+	ActivityNoTasks:       "در یک ساعت گذشته کاری انجام نشده است.",
+	ActivityPerson:        "شخص",
+	ActivityAction:        "کار",
+	ActivityStarted:       "شروع",
+	ActivityDuration:      "مدت",
+	ActivityResult:        "نتیجه",
+	ActivityRunning:       "در حال اجرا",
+	ActivitySucceeded:     "انجام شد",
+	ActivityFailed:        "ناموفق",
+	ActivityDetails:       "جزئیات",
+	ActivityCommitsTitle:  "تغییرهای ثبت‌شده در Git",
+	ActivityCommitsIntro:  "آخرین %s تغییر سایت‌هایی که می‌بینید، تازه‌ترین در بالا. تغییری که روی این سرور انجام شده، نام کسی را دارد که آن را انجام داده است.",
+	ActivityNoCommits:     "تغییری برای نمایش نیست.",
+	ActivitySites:         "سایت‌ها",
+	ActivitySiteIn:        "%s در %s",
+	ActivityEverySite:     "همهٔ سایت‌های %s",
+	ActivityPlatform:      "تنظیمات سامانه",
+	DurationSeconds:       "%s ثانیه",
+	DurationMinutes:       "%s دقیقه و %s ثانیه",
+	DurationHours:         "%s ساعت و %s دقیقه",
 }

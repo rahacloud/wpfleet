@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/rahacloud/wpfleet/internal/cmd/serve"
+	"github.com/rahacloud/wpfleet/internal/domain/activity"
 	"github.com/rahacloud/wpfleet/internal/infra/gitrepo"
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
@@ -139,6 +140,26 @@ func TestCommitSnapshotsWhatItPushed(t *testing.T) {
 	log, err := c.FileLog(t.Context(), blogFile, 1)
 	testutil.NoError(t, err)
 	testutil.Equal(t, "history", log[0].SHA, sha)
+}
+
+// The activity page reads the history from the clone, since a snapshot has
+// no .git, with the layout of the fleet in the snapshot.
+func TestOperationsReadTheActivityFromTheClone(t *testing.T) {
+	t.Parallel()
+
+	c, _ := newTestClone(t, remote(t, fleetFiles()), time.Now)
+
+	sha, err := c.Commit(t.Context(), "Change blog", bot, func(dir string) ([]string, error) {
+		return []string{blogFile},
+			os.WriteFile(filepath.Join(dir, blogFile), []byte("site: blog\n# changed\n"), 0o600)
+	})
+	testutil.NoError(t, err)
+
+	commits, err := serve.Operations(c).Activity(t.Context(), activity.Filter{Env: "", Site: "blog"}, nil, 1)
+	testutil.NoError(t, err)
+	testutil.Equal(t, "commits", len(commits), 1)
+	testutil.Equal(t, "the newest", commits[0].SHA, sha)
+	testutil.DeepEqual(t, "touches", commits[0].Touches, []activity.Touch{{Env: "staging", Site: "blog"}})
 }
 
 func TestNewCloneRemovesStaleSnapshots(t *testing.T) {

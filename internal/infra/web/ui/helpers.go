@@ -51,14 +51,24 @@ func backupText(l i18n.Lang, unknown, enabled bool, last *time.Time, now time.Ti
 	}
 }
 
+// The badge classes: a state that is well, one that needs a look, one that
+// is wrong, and one that is none of these, such as an unknown state. The text
+// always says the state as well.
+const (
+	badgeOK    = "wf-badge wf-badge-ok"
+	badgeWarn  = "wf-badge wf-badge-warn"
+	badgeBad   = "wf-badge wf-badge-bad"
+	badgePlain = "wf-badge"
+)
+
 // backupBadge is the badge class of a site's backup state: a site never
 // backed up while backups are on is a warning.
 func backupBadge(unknown, enabled bool, last *time.Time) string {
 	if !unknown && enabled && last == nil {
-		return "wf-badge wf-badge-warn"
+		return badgeWarn
 	}
 
-	return "wf-badge"
+	return badgePlain
 }
 
 // healthText names a health in l.
@@ -81,11 +91,11 @@ func healthText(l i18n.Lang, h Health) string {
 func healthBadge(h Health) string {
 	switch h {
 	case HealthOnline:
-		return "wf-badge wf-badge-ok"
+		return badgeOK
 	case HealthStarting:
-		return "wf-badge wf-badge-warn"
+		return badgeWarn
 	case HealthDown:
-		return "wf-badge wf-badge-bad"
+		return badgeBad
 	case HealthUnknown:
 	}
 

@@ -116,6 +116,10 @@ After you press **Publish now**, **Back up now**, **Restore the site** or a main
 
 When it ends, the page says what happened and what to do next: check the website, or try again and whom to ask. If it failed, it says what failed, for example "The backup failed."
 
+## Who did what
+
+**Activity** in the header shows who did what on the websites you can see. The first list is the actions on the server: who started each one, what it was, on which website and copy, when it started, how long it took and how it ended, with **Details** to its steps. The list keeps itself up to date while the page is open. The server keeps it in its memory only, for an hour after each action ends and for the last 100 of them, so it is empty again after the server restarts. The second list is the changes saved in Git, newest first: when, who, which websites each one changed, and what it was. A change to the settings every website of a copy shares shows as "Every site in …". You can show one copy, one website, or both.
+
 ## Things to know
 
 - **Plugin and theme updates do not happen in the dashboard.** The dashboard says that updates are turned off, and that is on purpose. The platform team tests each update on the copies before the live site first (Draft and Preview, in this guide's names), and it reaches the live website with **Publish**. This keeps the live website from breaking because of an untested update.

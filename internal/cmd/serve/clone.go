@@ -125,6 +125,12 @@ func (c *clone) CommitAuthor(ctx context.Context, sha string) (gitrepo.Signature
 	return c.repo.CommitAuthor(ctx, sha)
 }
 
+// WalkCommits walks the clone's history for the activity page; snapshots
+// have no .git to look in.
+func (c *clone) WalkCommits(ctx context.Context, maxCommits int, visit func(gitrepo.Commit) bool) error {
+	return c.repo.WalkCommits(ctx, maxCommits, visit)
+}
+
 // FileAt reads a fleet file at an earlier commit the clone has, for a
 // rollback's plan; snapshots have no .git to look in.
 func (c *clone) FileAt(ctx context.Context, rev, path string) (gitrepo.FileVersion, error) {

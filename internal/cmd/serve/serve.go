@@ -171,7 +171,7 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		Sessions:      sessions,
 		Access:        policy,
 		Repo:          fleetClone,
-		Ops:           web.FleetOps{Dir: fleetClone.Dir, Getenv: o.getenv, Authors: fleetClone, Revisions: fleetClone},
+		Ops:           operations(fleetClone, o.getenv),
 		Locks:         &ops.Locks{Beside: web.Beside},
 		Audit:         auditor.write,
 		Logger:        log,
@@ -181,13 +181,20 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		Now:           nil,
 		Branding:      branding(srv.Branding, fleetClone.Dir),
 		Version:       o.version,
-		Settings:      web.FleetOps{Dir: fleetClone.Dir, Getenv: o.getenv, Authors: fleetClone, Revisions: fleetClone},
+		Settings:      operations(fleetClone, o.getenv),
 	})
 	if err != nil {
 		return err
 	}
 
 	return serve(ctx, log, o, srv, handler, auditor)
+}
+
+// operations runs the operations on the newest snapshot of the clone, and
+// reads the history, the authors and earlier versions of a file from the
+// clone itself, since a snapshot has no .git.
+func operations(c *clone, getenv func(string) string) web.FleetOps {
+	return web.FleetOps{Dir: c.Dir, Getenv: getenv, Authors: c, Revisions: c, Commits: c}
 }
 
 // openClone clones the fleet repository under data, snapshots it and checks
