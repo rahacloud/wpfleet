@@ -29,6 +29,10 @@ const (
 	// Restore allows backup restore, which overwrites the site's database and,
 	// if asked, its uploads.
 	Restore Permission = "restore"
+	// Logs allows reading the site's web server and PHP logs, which can hold
+	// paths, queries and personal data; it is meant for operators, not for
+	// editors.
+	Logs Permission = "logs"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -40,7 +44,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore}
+	return []Permission{View, Deploy, Login, Backup, Restore, Logs}
 }
 
 // Known reports whether p is one of the permissions above.

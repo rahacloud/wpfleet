@@ -425,6 +425,35 @@ const (
 	// NothingToPublish says the target already has the source's version (%s: to, %s: from).
 	NothingToPublish
 
+	// ActionLogs names reading a site's logs.
+	ActionLogs
+	// ReadLogs leads to a site's logs.
+	ReadLogs
+	// ReadLogsHelp explains the logs link.
+	ReadLogsHelp
+	// LogsTitle heads the logs page (%s: site, %s: environment).
+	LogsTitle
+	// LogsIntro says what the logs page shows (%s: how many lines of each pod).
+	LogsIntro
+	// LogsPrivate warns that log lines can hold personal data.
+	LogsPrivate
+	// LogsFilterLabel labels the choice of which lines to show.
+	LogsFilterLabel
+	// LogsAll shows every line.
+	LogsAll
+	// LogsErrorsOnly shows only the errors.
+	LogsErrorsOnly
+	// LogsWaiting stands in for the lines until the first one comes.
+	LogsWaiting
+	// LogsNoPods says the site has no started pod, so there is no log.
+	LogsNoPods
+	// LogsUnavailable says the logs could not be read.
+	LogsUnavailable
+	// LogsEnded says the log stopped and how to follow it again.
+	LogsEnded
+	// LogsStopped marks the log as no longer followed.
+	LogsStopped
+
 	// keyCount is the number of messages; it stays last.
 	keyCount
 )
@@ -635,6 +664,20 @@ var english = [keyCount]string{
 	PublishConfirmLive:  "%s is the live site: visitors see the new version as soon as it is done.",
 	PublishNow:          "Publish now",
 	NothingToPublish:    "%s already has the same version as %s; there is nothing new to publish.",
+	ActionLogs:          "Logs",
+	ReadLogs:            "Read the logs",
+	ReadLogsHelp:        "See what the web server and PHP write as it happens, to find an error.",
+	LogsTitle:           "Logs of %s in %s",
+	LogsIntro:           "The lines the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
+	LogsPrivate:         "These lines can hold visitors' addresses, what they searched for and other personal data. Do not paste them into a ticket or a chat as they are.",
+	LogsFilterLabel:     "Show",
+	LogsAll:             "All lines",
+	LogsErrorsOnly:      "Errors only",
+	LogsWaiting:         "Following new lines as they come…",
+	LogsNoPods:          "The site has no running pod, so there is no log to read. Check the site's state and try again in a minute.",
+	LogsUnavailable:     "The logs could not be read right now. Try again in a minute.",
+	LogsEnded:           "The log stopped, perhaps because the site restarted. Reload the page to follow it again.",
+	LogsStopped:         "Stopped",
 }
 
 // persian is the Persian catalogue.
@@ -843,4 +886,18 @@ var persian = [keyCount]string{
 	PublishConfirmLive:  "%s سایت اصلی است: بازدیدکنندگان نسخهٔ تازه را به محض پایان کار می‌بینند.",
 	PublishNow:          "همین حالا منتشر شود",
 	NothingToPublish:    "%s همان نسخهٔ %s را دارد؛ چیز تازه‌ای برای انتشار نیست.",
+	ActionLogs:          "گزارش‌ها",
+	ReadLogs:            "خواندن گزارش‌ها",
+	ReadLogsHelp:        "آنچه وب‌سرور و PHP همین حالا می‌نویسند را ببینید تا خطا را پیدا کنید.",
+	LogsTitle:           "گزارش‌های %s در %s",
+	LogsIntro:           "سطرهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s سطر آخر هر پاد، و سپس سطرهای تازه به محض رسیدن.",
+	LogsPrivate:         "این سطرها ممکن است نشانی بازدیدکنندگان، آنچه جست‌وجو کرده‌اند و دیگر داده‌های شخصی را در خود داشته باشند. آن‌ها را همان‌طور که هستند در تیکت یا گفت‌وگو نگذارید.",
+	LogsFilterLabel:     "نمایش",
+	LogsAll:             "همهٔ سطرها",
+	LogsErrorsOnly:      "فقط خطاها",
+	LogsWaiting:         "در حال دنبال کردن سطرهای تازه…",
+	LogsNoPods:          "این سایت هیچ پاد در حال اجرایی ندارد، پس گزارشی برای خواندن نیست. وضعیت سایت را بررسی کنید و یک دقیقهٔ دیگر دوباره امتحان کنید.",
+	LogsUnavailable:     "گزارش‌ها الان خوانده نشد. یک دقیقهٔ دیگر دوباره امتحان کنید.",
+	LogsEnded:           "گزارش متوقف شد، شاید چون سایت دوباره راه‌اندازی شد. برای دنبال کردن دوباره، صفحه را تازه کنید.",
+	LogsStopped:         "متوقف شد",
 }

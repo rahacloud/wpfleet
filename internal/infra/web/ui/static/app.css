@@ -830,3 +830,33 @@ th {
   border-color: var(--wf-bad);
   border-width: 2px;
 }
+
+/* The logs page: the server's own lines, left to right in either language,
+ * scrolling inside their card; an error is bold as well as colored. */
+.wf-page-logs-private {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 4px solid var(--wf-warn);
+  border-radius: var(--wf-radius-small);
+  background: var(--wf-warn-bg);
+  color: var(--wf-text);
+}
+
+.wf-page-logs-filter {
+  gap: 1rem;
+}
+
+.wf-page-logs {
+  min-height: 12rem;
+  max-height: 70vh;
+  margin: 0;
+  overflow: auto;
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.wf-page-log-error {
+  color: var(--wf-bad);
+}

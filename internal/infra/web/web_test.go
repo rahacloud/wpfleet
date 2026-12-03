@@ -111,6 +111,9 @@ func newHarnessWith(t *testing.T, change func(*web.Deps)) *harness {
 	rules := fakeAccess{
 		"shop-team":   {envStaging: {access.View, access.Login}},
 		groupPlatform: {envDev: everything, envStaging: everything, envProd: everything},
+
+		// Only logs, which no other group here has.
+		groupOperators: {envStaging: {access.Logs}},
 	}
 
 	deps := web.Deps{

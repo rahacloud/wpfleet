@@ -95,6 +95,10 @@ const (
 	ActionBackup Action = "backup"
 	// ActionRestore restores a backup.
 	ActionRestore Action = "restore"
+	// ActionLogs reads a site's logs. It changes nothing and takes no lock;
+	// it is an action for the audit log, since the lines can hold personal
+	// data.
+	ActionLogs Action = "logs"
 )
 
 // Label names the action in l.
@@ -110,6 +114,8 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionBackup)
 	case ActionRestore:
 		return l.T(i18n.ActionRestore)
+	case ActionLogs:
+		return l.T(i18n.ActionLogs)
 	default:
 		return string(a)
 	}
@@ -126,6 +132,8 @@ type Perms struct {
 	Backup bool
 	// Restore allows restoring a backup.
 	Restore bool
+	// Logs allows reading the site's logs.
+	Logs bool
 }
 
 // Pod is one pod of a site.

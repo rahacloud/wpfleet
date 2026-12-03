@@ -38,6 +38,7 @@ rules:
   - apiGroups: [""]
     resources: [pods/exec]
     verbs: [create, get]
+  # The backup and restore Jobs' logs, and a site pod's log on the logs page.
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]

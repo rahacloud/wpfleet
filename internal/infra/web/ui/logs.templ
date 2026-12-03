@@ -1,0 +1,59 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// LogsPage follows a site's web server and PHP log over server-sent events:
+// the last lines of each pod, then the new ones as they come. It warns that
+// the lines can hold personal data, and lets the person keep only the
+// errors. The lines are left to right whatever the page's language, since
+// they are the server's own text.
+templ LogsPage(p Page, v LogsView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.LogsTitle, v.Site, v.EnvLabel) }</h1>
+		<section class="wf-card wf-stack">
+			<p>{ p.L.T(i18n.LogsIntro, p.L.Int(v.Tail)) }</p>
+			<p class="wf-page-logs-private">{ p.L.T(i18n.LogsPrivate) }</p>
+		</section>
+		<nav class="wf-row wf-page-logs-filter" aria-label={ p.L.T(i18n.LogsFilterLabel) }>
+			<span class="wf-muted">{ p.L.T(i18n.LogsFilterLabel) }</span>
+			if v.ErrorsOnly {
+				<a href={ templ.SafeURL(v.AllURL) }>{ p.L.T(i18n.LogsAll) }</a>
+				<span aria-current="page"><strong>{ p.L.T(i18n.LogsErrorsOnly) }</strong></span>
+			} else {
+				<span aria-current="page"><strong>{ p.L.T(i18n.LogsAll) }</strong></span>
+				<a href={ templ.SafeURL(v.ErrorsURL) }>{ p.L.T(i18n.LogsErrorsOnly) }</a>
+			}
+		</nav>
+		<div class="wf-stack" hx-ext="sse" sse-connect={ v.StreamURL } sse-close="end">
+			<pre id="logs" class="wf-card wf-page-logs" sse-swap="line" hx-swap="beforeend" tabindex="0" aria-label={ p.L.T(i18n.ActionLogs) }></pre>
+			<div id="logs-status" sse-swap="end" aria-live="polite">
+				<p class="wf-muted">{ p.L.T(i18n.LogsWaiting) }</p>
+			</div>
+		</div>
+		<p><a href={ templ.SafeURL(SitePath(v.Env, v.Site)) }>{ p.L.T(i18n.Back) }</a></p>
+	}
+}
+
+// LogLine is one line of the log, appended as it comes. An error is bold as
+// well as colored, so it does not rest on color alone. The line end is
+// inside the element: the event stream would drop one after it.
+templ LogLine(text string, isError bool) {
+	if isError {
+		<strong class="wf-page-log-error">{ text + "\n" }</strong>
+	} else {
+		<span>{ text + "\n" }</span>
+	}
+}
+
+// LogsEnd says why the log stopped and what to do.
+templ LogsEnd(l i18n.Lang, text string, bad bool) {
+	<p role="status">
+		if bad {
+			<span class="wf-badge wf-badge-bad">{ l.T(i18n.LogsStopped) }</span>
+		} else {
+			<span class="wf-badge wf-badge-warn">{ l.T(i18n.LogsStopped) }</span>
+		}
+		{ " " }
+		{ text }
+	</p>
+}

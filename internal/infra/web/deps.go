@@ -106,6 +106,7 @@ func (e Environment) In(l i18n.Lang) string {
 type Operations interface {
 	FleetReader
 	FleetRunner
+	LogReader
 }
 
 // FleetReader reads the fleet and its clusters without changing anything.

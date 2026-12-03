@@ -129,6 +129,12 @@ templ siteActions(l i18n.Lang, s SiteView) {
 				<p id="help-restore" class="wf-help">{ l.T(i18n.RestoreBackupHelp) }</p>
 			</div>
 		}
+		if s.Perms.Logs {
+			<div class="wf-card wf-stack">
+				<a class="wf-btn wf-btn-secondary" href={ templ.SafeURL(ActionPath(s.Env, s.Site, "logs")) } data-action="logs" aria-describedby="help-logs">{ l.T(i18n.ReadLogs) }</a>
+				<p id="help-logs" class="wf-help">{ l.T(i18n.ReadLogsHelp) }</p>
+			</div>
+		}
 	</section>
 }
 

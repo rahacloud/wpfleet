@@ -20,6 +20,7 @@ import (
 	"github.com/rahacloud/wpfleet/internal/cmd/cmdutil"
 	copycmd "github.com/rahacloud/wpfleet/internal/cmd/copy"
 	"github.com/rahacloud/wpfleet/internal/cmd/deploy"
+	"github.com/rahacloud/wpfleet/internal/cmd/logs"
 	"github.com/rahacloud/wpfleet/internal/cmd/promote"
 	"github.com/rahacloud/wpfleet/internal/cmd/serve"
 	"github.com/rahacloud/wpfleet/internal/cmd/sites"
@@ -51,6 +52,7 @@ func New() *cli.Command {
 			backup.Command(),
 			copycmd.Command(),
 			serve.Command(),
+			logs.Command(),
 		},
 	}
 

@@ -36,6 +36,7 @@ func (s *Server) perms(sess session.Session, env, site string) ui.Perms {
 		Login:   slices.Contains(granted, access.Login),
 		Backup:  slices.Contains(granted, access.Backup),
 		Restore: slices.Contains(granted, access.Restore),
+		Logs:    slices.Contains(granted, access.Logs),
 	}
 }
 

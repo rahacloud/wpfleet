@@ -12,3 +12,6 @@ func Normalize(manifests ...string) []string {
 
 	return out
 }
+
+// MaxLogLine is the longest line SiteLogs passes on whole.
+const MaxLogLine = maxLogLine

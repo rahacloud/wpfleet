@@ -1,9 +1,9 @@
 // Package ops holds wpfleet's operations, shared by the CLI and the server:
 // deploy, diff, promote, the one-time admin login, the sites list and detail,
-// and backup run, list and restore. Each takes an environment (or the fleet),
-// the sites and an options struct, returns typed results, and reports
-// progress through a Progress callback instead of writing to a terminal, so
-// the CLI prints it and the server streams it. Printing, flags and
+// backup run, list and restore, and a site's logs. Each takes an environment
+// (or the fleet), the sites and an options struct, returns typed results, and
+// reports progress through a Progress callback instead of writing to a
+// terminal, so the CLI prints it and the server streams it. Printing, flags and
 // confirmation questions stay with the callers.
 package ops
 

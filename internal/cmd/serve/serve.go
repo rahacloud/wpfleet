@@ -257,6 +257,10 @@ func serve(
 		return err
 	}
 
+	// A followed log never ends by itself; without this every stop would
+	// wait the whole shutdown timeout for an open logs page.
+	ui.server.RegisterOnShutdown(handler.EndLogStreams)
+
 	if o.ready != nil {
 		o.ready(ui.addr, metrics.addr)
 	}

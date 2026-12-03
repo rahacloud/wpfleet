@@ -35,6 +35,8 @@ func eventAction(action string) bool {
 	switch ui.Action(action) {
 	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore:
 		return true
+	case ui.ActionLogs: // reading logs changes nothing on the site
+		return false
 	default:
 		return false
 	}

@@ -20,6 +20,7 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 - **Admin without a password.** `wpfleet admin` gives a one-time link into a site's dashboard. Nobody shares or resets a password.
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
 - **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. Every action is in an audit log.
+- **Logs for operators.** `wpfleet logs` and a page in the web UI show a site's web server and PHP log, followed live, with a filter for errors only. Only people given the `logs` permission see them.
 
 ## A quick look
 
@@ -30,6 +31,7 @@ wpfleet deploy blog -e development
 wpfleet promote blog --to staging && wpfleet deploy blog -e staging
 wpfleet admin blog -e staging --open      # one-time login link
 wpfleet backup run blog -e production
+wpfleet logs blog -e production --follow --errors
 wpfleet copy blog --from production --to staging
 ```
 

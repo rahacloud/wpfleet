@@ -18,7 +18,7 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 
 **A safety backup before every overwrite.** `backup restore` and `copy` back up the target first and print the stamp, so a mistaken restore is one command away from undone. (S)
 
-**`wpfleet logs`.** Stream a site's web server and PHP logs for operators and developers. (S)
+**`wpfleet logs`.** Stream a site's web server and PHP logs for operators and developers. Done: `wpfleet logs <site> --env <env> [--follow] [--since 10m] [--tail 200] [--errors]`, and a logs page in the server for people with the `logs` permission. (S)
 
 ## Next
 
@@ -52,7 +52,7 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 
 **Its own vulnerability database.** Wordfence, Patchstack and WPScan maintain the data; wpfleet matches against them.
 
-**Logs for editors.** PHP errors can contain paths, queries and personal data, and an editor cannot act on them. Editors see a site's state in words; operators use `wpfleet logs`.
+**Logs for editors.** PHP errors can contain paths, queries and personal data, and an editor cannot act on them. Editors see a site's state in words; operators use `wpfleet logs` or the server's logs page, which needs the `logs` permission and is never part of an editor's grant.
 
 **Managing WordPress users and roles across the fleet.** The one-time admin login already maps the signed-in person to their WordPress account, and an OpenID Connect plugin in the image is the right way to centralize accounts. Offboarding is the exception, under Later.
 

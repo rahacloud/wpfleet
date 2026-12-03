@@ -58,6 +58,10 @@ type Server struct {
 	base   context.Context //nolint:containedctx // the actions outlive their requests and end with the server
 	cancel context.CancelFunc
 	wg     sync.WaitGroup
+
+	// logStreams ends with EndLogStreams, which stops every followed log.
+	logStreams    context.Context //nolint:containedctx // the log streams end with the server, not with a request
+	endLogStreams context.CancelFunc
 }
 
 // New builds the server from its dependencies.
@@ -83,6 +87,7 @@ func New(d Deps) (*Server, error) {
 	}
 
 	base, cancel := context.WithCancel(context.Background())
+	logStreams, endLogStreams := context.WithCancel(context.Background())
 	m := newMetrics()
 
 	s := &Server{
@@ -97,6 +102,9 @@ func New(d Deps) (*Server, error) {
 		base:    base,
 		cancel:  cancel,
 		wg:      sync.WaitGroup{},
+
+		logStreams:    logStreams,
+		endLogStreams: endLogStreams,
 	}
 	s.syncer = newSyncer(d.Repo, log, m, &s.wg)
 	s.routes()
@@ -187,6 +195,8 @@ func (s *Server) routes() {
 	site.GET("/backups", s.backupsFragment)
 	site.GET("/restore", s.restorePage)
 	site.GET("/promote", s.publishPage)
+	site.GET("/logs", s.logsPage)
+	site.GET("/logs/stream", s.logsStream)
 	site.POST("/deploy", s.deploy)
 	site.POST("/promote", s.promote)
 	site.POST("/admin", s.admin)
