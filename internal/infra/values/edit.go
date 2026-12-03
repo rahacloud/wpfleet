@@ -54,7 +54,7 @@ func SetImage(path, repository, tag string) error {
 
 // ImageEdit is the edit SetImage makes to one site file, computed but not yet
 // written, so that a caller editing several files can refuse them all before
-// it writes any.
+// it writes any. PlanContent makes the same kind of edit for a rollback.
 type ImageEdit struct {
 	// Path is the site file.
 	Path string

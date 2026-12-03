@@ -100,14 +100,15 @@ func TestCommandsRegistered(t *testing.T) {
 	root := cmd.New()
 
 	for name, subcommands := range map[string][]string{
-		"sites":   {"list", "show"},
-		"deploy":  nil,
-		"diff":    nil,
-		"build":   nil,
-		"promote": nil,
-		"admin":   nil,
-		"backup":  {"run", "list", "restore"},
-		"copy":    nil,
+		"sites":    {"list", "show"},
+		"deploy":   nil,
+		"diff":     nil,
+		"build":    nil,
+		"promote":  nil,
+		"admin":    nil,
+		"backup":   {"run", "list", "restore"},
+		"copy":     nil,
+		"rollback": nil,
 	} {
 		command := root.Command(name)
 		testutil.True(t, name+" is registered", command != nil)
@@ -119,7 +120,8 @@ func TestCommandsRegistered(t *testing.T) {
 
 	code, out, _ := run(t, nil, "--help")
 	testutil.Equal(t, "--help exit code", code, 0)
-	testutil.Contains(t, "commands", out, "sites", "deploy", "diff", "build", "promote", "admin", "backup", "copy")
+	testutil.Contains(t, "commands", out, "sites", "deploy", "diff", "build", "promote", "admin", "backup", "copy",
+		"rollback")
 
 	code, out, _ = run(t, nil, "backup", "--help")
 	testutil.Equal(t, "backup --help exit code", code, 0)
