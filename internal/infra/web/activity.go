@@ -213,7 +213,8 @@ func (s *Server) activityCommitRows(
 
 	for _, c := range commits {
 		row := ui.ActivityCommit{
-			When: l.Day(c.When, now), Author: c.Author, Email: c.Email, Subject: c.Subject, SHA: "",
+			When: l.Day(c.When, now), Author: c.Author, Email: c.Email, Subject: c.Subject, Withheld: c.Withheld,
+			SHA: "",
 			Touches: make([]ui.ActivityTouch, 0, len(c.Touches)),
 		}
 		engineering := false

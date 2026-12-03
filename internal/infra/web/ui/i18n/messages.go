@@ -1092,6 +1092,9 @@ const (
 	ActivityEverySite
 	// ActivityPlatform names a change outside every environment's sites.
 	ActivityPlatform
+	// ActivityWithheld stands for the subject of a change that also touched
+	// sites the person cannot see.
+	ActivityWithheld
 	// DurationSeconds is a duration under a minute (%s: seconds).
 	DurationSeconds
 	// DurationMinutes is a duration under an hour (%s: minutes, %s: seconds).
@@ -1648,6 +1651,7 @@ var english = [keyCount]string{
 	DurationSeconds:       "%s sec",
 	DurationMinutes:       "%s min %s sec",
 	DurationHours:         "%s h %s min",
+	ActivityWithheld:      "It also changed sites you cannot see, so its description is not shown.",
 }
 
 // persian is the Persian catalogue.
@@ -2195,4 +2199,5 @@ var persian = [keyCount]string{
 	DurationSeconds:       "%s ثانیه",
 	DurationMinutes:       "%s دقیقه و %s ثانیه",
 	DurationHours:         "%s ساعت و %s دقیقه",
+	ActivityWithheld:      "این تغییر سایت‌هایی را هم در بر می‌گیرد که شما نمی‌بینید، برای همین شرح آن نمایش داده نمی‌شود.",
 }

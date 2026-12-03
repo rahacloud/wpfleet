@@ -74,7 +74,7 @@ func Activity(ctx context.Context, f *Fleet, opts ActivityOptions) ([]activity.C
 
 		kept, ok := opts.Filter.Keep(activity.Commit{
 			SHA: c.SHA, Author: c.Author, Email: c.Email, When: c.When, Subject: c.Subject,
-			Touches: layout.Touches(paths),
+			Touches: layout.Touches(paths), Withheld: false,
 		}, opts.Visible)
 		if ok {
 			commits = append(commits, kept)

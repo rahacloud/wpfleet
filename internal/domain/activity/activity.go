@@ -48,11 +48,14 @@ type Commit struct {
 	Email  string `json:"email"`
 	// When is the author's time.
 	When time.Time `json:"time"`
-	// Subject is the first line of the message.
+	// Subject is the first line of the message, empty when Withheld.
 	Subject string `json:"subject"`
 	// Touches are what the commit changed, in the order Layout.Touches
 	// gives them.
 	Touches []Touch `json:"touches"`
+	// Withheld says the commit also changed parts of the fleet the person
+	// may not see, so its subject, which may name them, is not shown.
+	Withheld bool `json:"withheld,omitempty"`
 }
 
 // Layout maps the values directory of each environment, relative to the
@@ -148,22 +151,37 @@ type Filter struct {
 
 // Keep returns c with only the touches the filter keeps and visible allows,
 // and false when none is left: the commit then says nothing the person may
-// see, or nothing about what they asked for. A nil visible allows every
-// touch.
+// see, or nothing about what they asked for. A kept commit that also
+// touched what visible does not allow is Withheld, its subject emptied,
+// since a hand-written subject can name a site the person may not see. A
+// nil visible allows every touch.
 func (f Filter) Keep(c Commit, visible func(Touch) bool) (Commit, bool) {
 	kept := make([]Touch, 0, len(c.Touches))
+	withheld := false
 
 	for _, t := range c.Touches {
-		if f.keeps(t) && (visible == nil || visible(t)) {
+		if visible != nil && !visible(t) {
+			withheld = true
+
+			continue
+		}
+
+		if f.keeps(t) {
 			kept = append(kept, t)
 		}
 	}
 
 	if len(kept) == 0 {
-		return Commit{SHA: "", Author: "", Email: "", When: time.Time{}, Subject: "", Touches: nil}, false
+		return Commit{
+			SHA: "", Author: "", Email: "", When: time.Time{}, Subject: "", Touches: nil, Withheld: false,
+		}, false
 	}
 
 	c.Touches = kept
+
+	if withheld {
+		c.Subject, c.Withheld = "", true
+	}
 
 	return c, true
 }

@@ -53,6 +53,7 @@ const (
 	stagShopSHA  = "2222222222222222222222222222222222222222"
 	sharedSHA    = "3333333333333333333333333333333333333333"
 	platformSHA  = "4444444444444444444444444444444444444444"
+	bothSHA      = "5555555555555555555555555555555555555555"
 	commitAuthor = "Sara Editor"
 )
 
@@ -61,12 +62,15 @@ func fleetCommit(sha, subject string, touches ...activity.Touch) activity.Commit
 	return activity.Commit{
 		SHA: sha, Author: commitAuthor, Email: "sara@example.com",
 		When: time.Date(2026, 11, 27, 9, 30, 0, 0, time.UTC), Subject: subject, Touches: touches,
+		Withheld: false,
 	}
 }
 
 // withCommits gives the harness's fleet a commit of each kind, newest first.
 func withCommits(h *harness) {
 	h.ops.activity.commits = []activity.Commit{
+		fleetCommit(bothSHA, "Raise the PHP memory of blog and shop",
+			activity.Touch{Env: envDev, Site: siteBlog}, activity.Touch{Env: envStaging, Site: siteShop}),
 		fleetCommit(platformSHA, "Change the brand", activity.Touch{Env: "", Site: ""}),
 		fleetCommit(sharedSHA, "Share staging's PHP limits", activity.Touch{Env: envStaging, Site: ""}),
 		fleetCommit(stagShopSHA, "Publish shop to staging", activity.Touch{Env: envStaging, Site: siteShop}),
@@ -127,12 +131,16 @@ func TestActivityShowsOnlyWhatThePersonMayView(t *testing.T) {
 	testutil.NotContains(t, "no development commit", page, "Change the settings of blog")
 	testutil.NotContains(t, "no platform commit", page, "Change the brand")
 	testutil.NotContains(t, "no commit hash for an editor", page, stagShopSHA[:8])
+	testutil.Contains(t, "a commit with a hidden site", page, "It also changed sites you cannot see")
+	testutil.NotContains(t, "its subject withheld", page, "Raise the PHP memory of blog and shop")
 	testutil.NotContains(t, "no development choice", page, `<option value="development"`)
 
 	// The platform team sees all of it, with the short commits.
 	cookie, _ = h.as(platform(), "")
 	page = h.request(http.MethodGet, "/activity", nil, cookie).Body.String()
+	testutil.NotContains(t, "nothing withheld from the platform team", page, "It also changed sites you cannot see")
 	testutil.Contains(t, "platform's page", page, devTask, stagingTask, "Platform settings",
+		"Raise the PHP memory of blog and shop",
 		"blog in development", platformSHA[:8], devBlogSHA[:8], `<option value="development"`)
 }
 

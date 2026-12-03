@@ -96,11 +96,13 @@ func TestTouches(t *testing.T) {
 func TestFilterKeep(t *testing.T) {
 	t.Parallel()
 
+	const many = "Many things"
+
 	blogDev, shopDev, blogStaging := at(development, blog), at(development, shop), at(staging, blog)
 	sharedStaging, whole := at(staging, ""), at("", "")
 	c := activity.Commit{
-		SHA: "c1", Author: "Sara", Email: "sara@example.com", When: time.Time{}, Subject: "Many things",
-		Touches: []activity.Touch{blogDev, shopDev, blogStaging, sharedStaging, whole},
+		SHA: "c1", Author: "Sara", Email: "sara@example.com", When: time.Time{}, Subject: many,
+		Touches: []activity.Touch{blogDev, shopDev, blogStaging, sharedStaging, whole}, Withheld: false,
 	}
 
 	notShop := func(t activity.Touch) bool { return t.Site != shop }
@@ -111,20 +113,25 @@ func TestFilterKeep(t *testing.T) {
 		filter  activity.Filter
 		visible func(activity.Touch) bool
 		want    []activity.Touch
+		subject string
 	}{
-		{"everything", activity.Filter{Env: "", Site: ""}, nil, c.Touches},
+		{"everything", activity.Filter{Env: "", Site: ""}, nil, c.Touches, many},
 		{
-			"hidden site", activity.Filter{Env: "", Site: ""}, notShop,
-			[]activity.Touch{blogDev, blogStaging, sharedStaging, whole},
+			"hidden site withholds the subject", activity.Filter{Env: "", Site: ""}, notShop,
+			[]activity.Touch{blogDev, blogStaging, sharedStaging, whole}, "",
 		},
-		{"env", activity.Filter{Env: staging, Site: ""}, nil, []activity.Touch{blogStaging, sharedStaging}},
+		{
+			"hidden site outside the filter withholds it too", activity.Filter{Env: staging, Site: ""}, notShop,
+			[]activity.Touch{blogStaging, sharedStaging}, "",
+		},
+		{"env", activity.Filter{Env: staging, Site: ""}, nil, []activity.Touch{blogStaging, sharedStaging}, many},
 		{
 			"site keeps the shared values", activity.Filter{Env: "", Site: blog}, nil,
-			[]activity.Touch{blogDev, blogStaging, sharedStaging},
+			[]activity.Touch{blogDev, blogStaging, sharedStaging}, many,
 		},
-		{"env and site", activity.Filter{Env: development, Site: blog}, nil, []activity.Touch{blogDev}},
-		{"other site", activity.Filter{Env: development, Site: "news"}, nil, nil},
-		{"nothing visible", activity.Filter{Env: "", Site: ""}, none, nil},
+		{"env and site", activity.Filter{Env: development, Site: blog}, nil, []activity.Touch{blogDev}, many},
+		{"other site", activity.Filter{Env: development, Site: "news"}, nil, nil, ""},
+		{"nothing visible", activity.Filter{Env: "", Site: ""}, none, nil, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -135,6 +142,8 @@ func TestFilterKeep(t *testing.T) {
 			if ok {
 				testutil.DeepEqual(t, "touches", got.Touches, tc.want)
 				testutil.Equal(t, "sha", got.SHA, "c1")
+				testutil.Equal(t, "subject", got.Subject, tc.subject)
+				testutil.Equal(t, "withheld", got.Withheld, tc.subject == "")
 			}
 		})
 	}

@@ -129,7 +129,13 @@ templ activityCommits(l i18n.Lang, v ActivityView) {
 									}
 								</ul>
 							</td>
-							<td>{ c.Subject }</td>
+							<td>
+								if c.Withheld {
+									<span class="wf-muted">{ l.T(i18n.ActivityWithheld) }</span>
+								} else {
+									{ c.Subject }
+								}
+							</td>
 							<td>
 								if c.SHA != "" {
 									<code>{ c.SHA }</code>

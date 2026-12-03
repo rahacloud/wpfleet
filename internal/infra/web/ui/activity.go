@@ -129,8 +129,11 @@ type ActivityCommit struct {
 	When string
 	// Author names who made it, and Email is their address.
 	Author, Email string
-	// Subject is the first line of its message.
+	// Subject is the first line of its message, empty when Withheld.
 	Subject string
+	// Withheld says it also changed sites the person cannot see, so its
+	// subject, which may name them, is not shown.
+	Withheld bool
 	// SHA is the short commit, only for people with deploy on what it
 	// touched; empty otherwise.
 	SHA string
