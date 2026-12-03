@@ -17,8 +17,10 @@ import (
 
 // Names the tests of adding a site use again and again.
 const (
-	siteNews  = "news"
-	fieldName = "name"
+	siteNews     = "news"
+	fieldName    = "name"
+	fieldDomains = "domains"
+	hostBlog     = "blog.example.com"
 )
 
 // fakeSiteOps is how the fake adds and removes sites: each error, when set,
@@ -129,7 +131,7 @@ func TestNewSiteCommitsAsThePersonAndDeploys(t *testing.T) {
 	h := newSitesHarness(t)
 	cookie, csrf := h.as(creator(), "")
 
-	f := form(csrf, fieldName, " News ", "domains", "news.example.com\nwww.news.example.com", "tag", tagNew)
+	f := form(csrf, fieldName, " News ", fieldDomains, "news.example.com\nwww.news.example.com", "tag", tagNew)
 	w := h.request(http.MethodPost, "/envs/staging/new", f, cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
 
@@ -172,9 +174,9 @@ func TestNewSiteKeepsWhatWasTypedOnAnError(t *testing.T) {
 	}{
 		{"name not a label", []string{fieldName, "my_site"}, "Use only lowercase letters, digits and hyphens"},
 		{"name taken", []string{fieldName, siteBlog}, "already has a site called blog"},
-		{"bad domain", []string{fieldName, siteNews, "domains", "news"}, "Write each address once"},
+		{"bad domain", []string{fieldName, siteNews, fieldDomains, "news"}, "Write each address once"},
 		{
-			"repeated domain", []string{fieldName, siteNews, "domains", "a.example.com, a.example.com"},
+			"repeated domain", []string{fieldName, siteNews, fieldDomains, "a.example.com, a.example.com"},
 			"Write each address once",
 		},
 		{"bad tag", []string{fieldName, siteNews, "tag", "-latest"}, "not starting with a dot or a hyphen"},
@@ -246,17 +248,17 @@ func TestNewSiteRefusesAnAddressAnotherSiteServes(t *testing.T) {
 	t.Parallel()
 
 	h := newSitesHarness(t)
-	h.ops.siteOps.hostsErr = &ops.HostTakenError{Host: "blog.example.com", Site: siteBlog, Env: envProd}
+	h.ops.siteOps.hostsErr = &ops.HostTakenError{Host: hostBlog, Site: siteBlog, Env: envProd}
 	cookie, csrf := h.as(creator(), "")
 
-	body := form(csrf, fieldName, siteNews, "domains", "blog.example.com")
+	body := form(csrf, fieldName, siteNews, fieldDomains, hostBlog)
 	w := h.request(http.MethodPost, "/envs/staging/new", body, cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
 	testutil.Contains(t, "page", w.Body.String(), "Another site already uses the address blog.example.com.")
 	testutil.NotContains(t, "page", w.Body.String(), envProd)
 	checked := h.ops.called("CheckNewSiteHosts")
 	testutil.Equal(t, "checked", len(checked), 1)
-	testutil.DeepEqual(t, "addresses", checked[0].args, []string{"blog.example.com"})
+	testutil.DeepEqual(t, "addresses", checked[0].args, []string{hostBlog})
 	testutil.Equal(t, "nothing added", len(h.ops.called("NewSite")), 0)
 
 	rec := h.audit.only(t)

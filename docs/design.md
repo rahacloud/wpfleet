@@ -286,7 +286,7 @@ The logic of each command moves from `internal/cmd/<verb>` into `internal/ops`, 
 ```text
 internal/cmd/serve/        the serve command: flags, wiring, graceful shutdown
 internal/ops/              deploy, diff, promote, rollback, admin, backup run/list/restore, logs, maintenance,
-                           as functions
+                           sites new, uninstall, as functions
 internal/domain/access/    rules, permissions and their evaluation (pure)
 internal/domain/audit/     the audit record (pure)
 internal/domain/settings/  the settings a person may change from the UI, and their checks (pure)
@@ -330,6 +330,10 @@ server:
       environments: [development, staging]
       sites: [shop]
       allow: [view, login]
+    - group: platform
+      environments: [development, staging]
+      sites: ["*"]
+      allow: [create, remove]
   branding:                                 # see "Branding"
     name: wpfleet
     logo: ""                                # a PNG, SVG or WebP file in the fleet repository

@@ -28,7 +28,7 @@ func list(names ...string) []string { return names }
 // its own.
 func designPolicy() access.Policy {
 	return access.Policy{Rules: []access.Rule{
-		rule("platform", list("*"), list("*"), access.All()...),
+		rule("platform", list("*"), list("*"), platformPerms()...),
 		rule("shop-team", list(dev, staging), list(shop), access.View, access.Login),
 		rule("viewers", list(staging), list(blog), access.View),
 		rule("deployers", list(staging), list(blog), access.Deploy),
@@ -39,6 +39,15 @@ func designPolicy() access.Policy {
 		rule("maintainers", list(staging), list(blog), access.Maintain),
 		rule("configurers", list(staging), list(blog), access.Configure),
 	}}
+}
+
+// platformPerms are the permissions the design's platform rule names: all
+// but create and remove, which the example gives in a rule of their own.
+func platformPerms() []access.Permission {
+	return []access.Permission{
+		access.View, access.Deploy, access.Login, access.Backup, access.Restore,
+		access.Logs, access.Maintain, access.Configure,
+	}
 }
 
 // allowsCase is one decision of TestAllows.
@@ -212,8 +221,7 @@ func TestPermissions(t *testing.T) {
 		want   []access.Permission
 	}{
 		{
-			"everything the rule names", list("platform"), prod, shop,
-			[]access.Permission{access.View, access.Deploy, access.Login, access.Backup, access.Restore},
+			"everything the rule names", list("platform"), prod, shop, platformPerms(),
 		},
 		{"view and login", list("shop-team"), staging, shop, []access.Permission{access.View, access.Login}},
 		{"login implies view", list("editors"), staging, blog, []access.Permission{access.View, access.Login}},

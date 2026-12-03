@@ -85,7 +85,7 @@ func settingsHash(t *testing.T, dir string) string {
 func settingsForm(csrf, hash string, pairs ...string) url.Values {
 	base := slices.Concat([]string{
 		"hash", hash,
-		"domains", "blog.example.com",
+		fieldDomains, hostBlog,
 		"php.memoryLimit", "256M",
 		"replicas", "1",
 		"backup.enabled", "false",
@@ -105,7 +105,7 @@ func TestSettingsPageShowsTheSettings(t *testing.T) {
 
 	body := w.Body.String()
 	testutil.Contains(t, "page", body,
-		"Settings of blog", `name="php.memoryLimit"`, `value="256M"`, "blog.example.com",
+		"Settings of blog", `name="php.memoryLimit"`, `value="256M"`, hostBlog,
 		`name="hash" value="`+settingsHash(t, dir)+`"`,
 		"Nightly backup", "Debug mode", "From the environment&#39;s shared settings or the default")
 	testutil.NotContains(t, "no secret", body, "abcdefghijklmnop1234")
@@ -345,7 +345,7 @@ func TestSaveSettingsRefusesAChangeOfTheMainHost(t *testing.T) {
 	h, dir := settingsHarness(t)
 	cookie, csrf := h.as(platform(), "")
 
-	save := settingsForm(csrf, settingsHash(t, dir), "domains", "www.example.com\nblog.example.com")
+	save := settingsForm(csrf, settingsHash(t, dir), fieldDomains, "www.example.com\nblog.example.com")
 	w := h.request(http.MethodPost, settingsPath, save, cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
 	testutil.Contains(t, "page", w.Body.String(), "The first address is the site&#39;s main address.")

@@ -22,3 +22,7 @@ config:
         environments: ["*"]
         sites: ["*"]
         allow: [view, deploy, login, backup, restore, logs, maintain, configure]
+      - group: platform
+        environments: [staging]
+        sites: ["*"]
+        allow: [create, remove]
