@@ -60,3 +60,14 @@ func (o FleetOps) DeleteSite(_ context.Context, dir, env, site string) (string, 
 
 	return relativeTo(dir, file)
 }
+
+// CheckNewSiteHosts refuses a new site in env whose addresses a site of the
+// fleet in the server's clone already serves.
+func (o FleetOps) CheckNewSiteHosts(_ context.Context, env, site string, domains []string) error {
+	f, err := o.load()
+	if err != nil {
+		return err
+	}
+
+	return ops.CheckNewSiteHosts(f, env, site, domains)
+}

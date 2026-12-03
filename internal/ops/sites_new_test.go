@@ -3,6 +3,7 @@ package ops_test
 import (
 	"bytes"
 	"crypto/rand"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
@@ -117,6 +118,7 @@ func TestNewSiteRefuses(t *testing.T) {
 		{"a name that is no DNS label", stagingEnv, "My_Site", nil, fleet.ErrInvalidSiteName},
 		{"a domain that is no host name", stagingEnv, newsSite, []string{"http://news.example.com"}, fleet.ErrInvalidDomain},
 		{"an unknown environment", "production", newsSite, nil, fleet.ErrUnknownEnvironment},
+		{"a name too long for its database user", stagingEnv, strings.Repeat("a", 30), nil, fleet.ErrSiteNameTooLong},
 	}
 
 	for _, tt := range tests {
@@ -249,4 +251,73 @@ func TestNewSiteTagWithoutRegistry(t *testing.T) {
 
 	_, err := ops.NewSite(f, stagingEnv, newsSite, ops.NewSiteOptions{Domains: nil, Tag: "1.0", Random: nil})
 	testutil.ErrorIs(t, err, ops.ErrNoRegistry)
+}
+
+// freeDomain is a host no site of hostsFleet serves.
+const freeDomain = "news.example.org"
+
+// hostsFleet writes a fleet whose development derives <site>-dev.example.com,
+// and whose staging has blog on blog.example.com and www.blog.example.com
+// and agenda, by mistake, on news-dev.example.com.
+func hostsFleet(t *testing.T) *ops.Fleet {
+	t.Helper()
+
+	f := newSiteFleet(t)
+	testutil.WriteFile(t, f.Dir, "environments/development/_shared.yaml",
+		"domainSuffix: example.com\nhostLabelSuffix: -dev\n")
+	testutil.WriteFile(t, f.Dir, "environments/staging/blog.yaml",
+		"site: blog\ndomains: [blog.example.com, www.blog.example.com]\n")
+	testutil.WriteFile(t, f.Dir, "environments/staging/agenda.yaml",
+		"site: agenda\ndomains: [news-dev.example.com]\n")
+
+	return f
+}
+
+// A new site may not serve a host that a site of another environment
+// serves, by its domains or by the host its environment derives: the
+// environments may share one ingress controller.
+func TestNewSiteRefusesAHostTaken(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		domains []string
+		host    string
+		owner   string
+	}{
+		{"a domain of another site", []string{freeDomain, "www.blog.example.com"}, "www.blog.example.com", historySite},
+		{"the derived host", nil, "news-dev.example.com", "agenda"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			f := hostsFleet(t)
+
+			_, err := ops.NewSite(f, "development", newsSite, ops.NewSiteOptions{Domains: tt.domains, Tag: "", Random: nil})
+			testutil.ErrorIs(t, err, ops.ErrHostTaken)
+
+			var taken *ops.HostTakenError
+			testutil.True(t, "names the host", errors.As(err, &taken))
+			testutil.Equal(t, "host", taken.Host, tt.host)
+			testutil.Equal(t, "site", taken.Site, tt.owner)
+			testutil.Equal(t, "env", taken.Env, stagingEnv)
+
+			_, err = os.Stat(filepath.Join(f.Dir, "environments", "development", newsSite+".yaml"))
+			testutil.True(t, "no file", os.IsNotExist(err))
+		})
+	}
+}
+
+// Hosts nobody serves are free, and a fleet with an environment that has
+// no values directory yet is read without error.
+func TestCheckNewSiteHostsFree(t *testing.T) {
+	t.Parallel()
+
+	f := hostsFleet(t)
+
+	testutil.NoError(t, ops.CheckNewSiteHosts(f, "development", "events", nil))
+	testutil.NoError(t, ops.CheckNewSiteHosts(f, stagingEnv, newsSite, []string{freeDomain}))
+	testutil.NoError(t, ops.CheckNewSiteHosts(newSiteFleet(t), stagingEnv, newsSite, []string{freeDomain}))
 }

@@ -178,3 +178,35 @@ func TestSiteFilePath(t *testing.T) {
 	}
 	testutil.Equal(t, "path", fleet.SiteFilePath(env, "news"), "/fleet/environments/staging/news.yaml")
 }
+
+// A new site's name must leave room for wp_ in its database user.
+func TestValidateNewSiteName(t *testing.T) {
+	t.Parallel()
+
+	testutil.NoError(t, fleet.ValidateNewSiteName(strings.Repeat("a", fleet.MaxNewSiteName)))
+	testutil.ErrorIs(t, fleet.ValidateNewSiteName(strings.Repeat("a", fleet.MaxNewSiteName+1)), fleet.ErrSiteNameTooLong)
+	testutil.ErrorIs(t, fleet.ValidateNewSiteName("My_Site"), fleet.ErrInvalidSiteName)
+
+	_, err := fleet.SiteFile(plainSite(strings.Repeat("a", fleet.MaxNewSiteName+1)), testSecrets())
+	testutil.ErrorIs(t, err, fleet.ErrSiteNameTooLong)
+}
+
+// Hosts gives every domain, else the one derived host.
+func TestHosts(t *testing.T) {
+	t.Parallel()
+
+	v := vals(fleet.ValueSite, news, fleet.ValueDomainSuffix, "example.com", fleet.ValueHostLabelSuffix, "-dev")
+
+	got, err := fleet.Hosts(v)
+	testutil.NoError(t, err)
+	testutil.DeepEqual(t, "derived", got, []string{"news-dev.example.com"})
+
+	v.lists[fleet.ValueDomains] = []string{"news.example.net", wwwExample}
+
+	got, err = fleet.Hosts(v)
+	testutil.NoError(t, err)
+	testutil.DeepEqual(t, "domains", got, []string{"news.example.net", wwwExample})
+
+	_, err = fleet.Hosts(vals(fleet.ValueSite, news))
+	testutil.ErrorIs(t, err, fleet.ErrNoHost)
+}

@@ -509,6 +509,10 @@ const (
 	ImageTagHelp
 	// ImageTagInvalid says the typed image tag cannot be a tag.
 	ImageTagInvalid
+	// DomainTaken says another site of the fleet already serves an address (%s: the address).
+	DomainTaken
+	// FailedRemovePartly says the site is offline but some of its parts may be left, so its settings are kept.
+	FailedRemovePartly
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -725,13 +729,13 @@ var english = [keyCount]string{
 	ActionRemove:         "Remove site",
 	AddSite:              "Add a site to %s",
 	AddSiteHelp:          "Start a new, empty WordPress site in this environment.",
-	NewSiteIntro:         "The new site starts empty, with its own database and settings. It is added to %s only; it reaches the next environment when it is published there.",
+	NewSiteIntro:         "The new site starts empty, with its own database and settings, unless a site of the same name was removed here before: then it comes back with that site's database and uploaded files. It is added to %s only; it reaches the next environment when it is published there.",
 	SiteNameLabel:        "Site name",
-	SiteNameHelp:         "Lowercase letters, digits and hyphens, for example news. The name cannot be changed later.",
+	SiteNameHelp:         "Lowercase letters, digits and hyphens, at most 29, for example news. The name cannot be changed later.",
 	DomainsLabel:         "Addresses (optional)",
 	DomainsHelp:          "One address per line, the main one first, for example news.example.com. Leave it empty to use the address this environment gives every site.",
 	AddSiteSubmit:        "Add the site",
-	SiteNameInvalid:      "Use only lowercase letters, digits and hyphens, at most 63, starting and ending with a letter or a digit.",
+	SiteNameInvalid:      "Use only lowercase letters, digits and hyphens, at most 29, starting and ending with a letter or a digit.",
 	SiteNameTaken:        "This environment already has a site called %s.",
 	DomainsInvalid:       "Write each address once, as a host name such as news.example.com.",
 	NotOnLive:            "Sites are not added to or removed from %s here, because visitors see it. Ask your support team.",
@@ -763,6 +767,8 @@ var english = [keyCount]string{
 	ImageTagLabel:        "Image tag (optional)",
 	ImageTagHelp:         "The tag of an image already built for this site, for example 2026-12-01. Leave it empty to start from the plain WordPress image this environment uses.",
 	ImageTagInvalid:      "Use only letters, digits, dots, hyphens and underscores, at most 128, not starting with a dot or a hyphen.",
+	DomainTaken:          "Another site already uses the address %s. Choose another address, or ask your support team.",
+	FailedRemovePartly:   "The site is offline, but some of its parts may not have been deleted, so its settings are kept. Ask your support team to delete what is left, then remove the site again.",
 }
 
 // persian is the Persian catalogue.
@@ -976,13 +982,13 @@ var persian = [keyCount]string{
 	ActionRemove:         "حذف سایت",
 	AddSite:              "افزودن سایت به %s",
 	AddSiteHelp:          "یک سایت وردپرس تازه و خالی در این محیط راه‌اندازی کنید.",
-	NewSiteIntro:         "سایت تازه خالی و با پایگاه داده و تنظیمات خودش شروع می‌شود. فقط به %s افزوده می‌شود و با انتشار به محیط بعدی می‌رسد.",
+	NewSiteIntro:         "سایت تازه خالی و با پایگاه داده و تنظیمات خودش شروع می‌شود، مگر آنکه سایتی با همین نام پیش‌تر از اینجا حذف شده باشد؛ آن‌وقت با پایگاه داده و فایل‌های بارگذاری‌شدهٔ همان سایت برمی‌گردد. فقط به %s افزوده می‌شود و با انتشار به محیط بعدی می‌رسد.",
 	SiteNameLabel:        "نام سایت",
-	SiteNameHelp:         "حرف‌های کوچک لاتین، رقم و خط تیره، مثلاً news. این نام بعداً تغییر نمی‌کند.",
+	SiteNameHelp:         "حرف‌های کوچک لاتین، رقم و خط تیره، حداکثر ۲۹ نویسه، مثلاً news. این نام بعداً تغییر نمی‌کند.",
 	DomainsLabel:         "نشانی‌ها (اختیاری)",
 	DomainsHelp:          "هر نشانی در یک خط، نشانی اصلی اول، مثلاً news.example.com. اگر خالی بماند، نشانی‌ای که این محیط به هر سایت می‌دهد به کار می‌رود.",
 	AddSiteSubmit:        "افزودن سایت",
-	SiteNameInvalid:      "فقط حرف‌های کوچک لاتین، رقم و خط تیره بنویسید، حداکثر ۶۳ نویسه، که با حرف یا رقم شروع شود و تمام شود.",
+	SiteNameInvalid:      "فقط حرف‌های کوچک لاتین، رقم و خط تیره بنویسید، حداکثر ۲۹ نویسه، که با حرف یا رقم شروع شود و تمام شود.",
 	SiteNameTaken:        "این محیط از پیش سایتی به نام %s دارد.",
 	DomainsInvalid:       "هر نشانی را یک بار و به شکل نام میزبان بنویسید، مثلاً news.example.com.",
 	NotOnLive:            "سایت‌ها از اینجا به %s افزوده یا از آن حذف نمی‌شوند، چون بازدیدکنندگان آن را می‌بینند. از تیم پشتیبانی بخواهید.",
@@ -1014,4 +1020,6 @@ var persian = [keyCount]string{
 	ImageTagLabel:        "برچسب ایمیج (اختیاری)",
 	ImageTagHelp:         "برچسب ایمیجی که از پیش برای این سایت ساخته شده، مثلاً 2026-12-01. اگر خالی بماند، سایت با ایمیج سادهٔ وردپرس این محیط شروع می‌شود.",
 	ImageTagInvalid:      "فقط حرف لاتین، رقم، نقطه، خط تیره و زیرخط بنویسید، حداکثر ۱۲۸ نویسه، که با نقطه یا خط تیره شروع نشود.",
+	DomainTaken:          "سایت دیگری از پیش نشانی %s را به کار می‌برد. نشانی دیگری انتخاب کنید یا از تیم پشتیبانی بپرسید.",
+	FailedRemovePartly:   "سایت از دسترس خارج شد، اما شاید بخشی از آن پاک نشده باشد، پس تنظیمات آن سر جایش ماند. از تیم پشتیبانی بخواهید آنچه مانده را پاک کند و سپس سایت را دوباره حذف کنید.",
 }

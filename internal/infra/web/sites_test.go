@@ -26,6 +26,7 @@ const (
 type fakeSiteOps struct {
 	newErr       error
 	uninstallErr error
+	hostsErr     error
 	notInstalled bool
 }
 
@@ -49,6 +50,12 @@ func (o *fakeOps) DeleteSite(_ context.Context, dir, env, site string) (string, 
 	o.record("DeleteSite", env, site, dir)
 
 	return "environments/" + env + "/" + site + ".yaml", nil
+}
+
+func (o *fakeOps) CheckNewSiteHosts(_ context.Context, env, site string, domains []string) error {
+	o.record("CheckNewSiteHosts", env, site, strings.Join(domains, ","))
+
+	return o.siteOps.hostsErr
 }
 
 func (a fakeAccess) AllowsSomeSite(groups []string, env string, perm access.Permission) bool {
@@ -171,6 +178,7 @@ func TestNewSiteKeepsWhatWasTypedOnAnError(t *testing.T) {
 			"Write each address once",
 		},
 		{"bad tag", []string{fieldName, siteNews, "tag", "-latest"}, "not starting with a dot or a hyphen"},
+		{"name too long", []string{fieldName, strings.Repeat("a", 30)}, "at most 29"},
 	}
 
 	for _, tt := range tests {
@@ -229,6 +237,31 @@ func TestNewSiteIsRefused(t *testing.T) {
 			testutil.Equal(t, "detail", rec.Detail, tt.detail)
 		})
 	}
+}
+
+// An address another site serves, in any environment, is refused under the
+// addresses with the address named and the other site not: the person may
+// not see it.
+func TestNewSiteRefusesAnAddressAnotherSiteServes(t *testing.T) {
+	t.Parallel()
+
+	h := newSitesHarness(t)
+	h.ops.siteOps.hostsErr = &ops.HostTakenError{Host: "blog.example.com", Site: siteBlog, Env: envProd}
+	cookie, csrf := h.as(creator(), "")
+
+	body := form(csrf, fieldName, siteNews, "domains", "blog.example.com")
+	w := h.request(http.MethodPost, "/envs/staging/new", body, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "Another site already uses the address blog.example.com.")
+	testutil.NotContains(t, "page", w.Body.String(), envProd)
+	checked := h.ops.called("CheckNewSiteHosts")
+	testutil.Equal(t, "checked", len(checked), 1)
+	testutil.DeepEqual(t, "addresses", checked[0].args, []string{"blog.example.com"})
+	testutil.Equal(t, "nothing added", len(h.ops.called("NewSite")), 0)
+
+	rec := h.audit.only(t)
+	testutil.Equal(t, "result", rec.Result, audit.ResultDenied)
+	testutil.Equal(t, "detail", rec.Detail, "blog.example.com is served by blog in production")
 }
 
 func TestNewSiteThatCannotBeCommittedIsNotDeployed(t *testing.T) {
@@ -361,6 +394,29 @@ func TestRemoveThatCannotUninstallKeepsTheFile(t *testing.T) {
 	testutil.Equal(t, "nothing deleted", len(h.ops.called("DeleteSite")), 0)
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
 	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultFailed)
+}
+
+// A release Helm purged with resources left keeps the site file, so the
+// site is still named in Git until someone has deleted what is left.
+func TestRemoveThatLeavesResourcesKeepsTheFile(t *testing.T) {
+	t.Parallel()
+
+	h := newSitesHarness(t)
+	h.ops.siteOps.uninstallErr = ops.ErrPartlyUninstalled
+	cookie, csrf := h.as(creator(), "")
+
+	w := h.request(http.MethodPost, "/sites/staging/blog/remove", form(csrf, "confirm", siteBlog), cookie)
+	events := h.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "events", events, "some of its parts may not have been deleted")
+
+	h.wait()
+
+	testutil.Equal(t, "nothing deleted", len(h.ops.called("DeleteSite")), 0)
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+
+	rec := h.audit.finished(t)
+	testutil.Equal(t, "result", rec.Result, audit.ResultFailed)
+	testutil.Contains(t, "detail", rec.Detail, "resources may be left")
 }
 
 func TestRemoveIsRefusedOnLive(t *testing.T) {

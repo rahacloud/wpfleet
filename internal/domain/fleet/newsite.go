@@ -25,6 +25,16 @@ const (
 	SaltLength     = 64
 )
 
+// MaxNewSiteName is the longest name a new site may have. The chart names
+// the site's database user wp_<site>, which MariaDB and the chart allow 32
+// characters, and a new site file never names the user itself.
+const MaxNewSiteName = 29
+
+// ErrSiteNameTooLong is returned for a new site whose name would make a
+// database user the chart refuses.
+var ErrSiteNameTooLong = errors.New("a new site's name must be at most 29 characters, " +
+	"so that its database user wp_<site> fits in 32")
+
 // minPassword is the shortest database password the chart accepts.
 const minPassword = 16
 
@@ -108,6 +118,22 @@ func ValidateDomain(d string) error {
 	return nil
 }
 
+// ValidateNewSiteName reports whether name can be the name of a new site:
+// a lowercase DNS label of at most MaxNewSiteName characters. A site that
+// exists may have a longer name when its file names its database user.
+func ValidateNewSiteName(name string) error {
+	err := ValidateSiteName(name)
+	if err != nil {
+		return err
+	}
+
+	if len(name) > MaxNewSiteName {
+		return fmt.Errorf("%q: %w", name, ErrSiteNameTooLong)
+	}
+
+	return nil
+}
+
 // ValidateImageTag reports whether tag can be an image tag.
 func ValidateImageTag(tag string) error {
 	if !imageTag.MatchString(tag) {
@@ -130,9 +156,10 @@ type NewSite struct {
 }
 
 // Validate checks the name, every domain and the image, and refuses a
-// repeated domain.
+// repeated domain. The name must be a DNS label of at most MaxNewSiteName
+// characters, so the chart can derive the site's database user from it.
 func (n NewSite) Validate() error {
-	err := ValidateSiteName(n.Name)
+	err := ValidateNewSiteName(n.Name)
 	if err != nil {
 		return err
 	}

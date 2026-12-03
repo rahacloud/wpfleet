@@ -44,7 +44,8 @@ func newCommand() *cli.Command {
 			"(canonical first; none serves it on the host _shared.yaml derives), the image <registry>/<site>:<tag> " +
 			"when --tag names one, and a new database password " +
 			"and salts, which it never prints. It refuses a site the environment already has, so the secrets " +
-			"of a running site are never replaced. It neither commits nor deploys: commit the file, then run deploy.",
+			"of a running site are never replaced, a name longer than 29 characters, and a host that a site of " +
+			"any environment already serves. It neither commits nor deploys: commit the file, then run deploy.",
 		Flags: []cli.Flag{
 			&cli.StringSliceFlag{
 				Name:  flagDomain,

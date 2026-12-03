@@ -7,7 +7,6 @@ import (
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
 
-
 // news is a site the rules do not name.
 const news = "news"
 

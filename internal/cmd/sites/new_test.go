@@ -11,7 +11,6 @@ import (
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
 
-
 // Names the tests of sites new use again and again.
 const (
 	newCmd   = "new"

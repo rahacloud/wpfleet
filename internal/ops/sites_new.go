@@ -12,6 +12,7 @@ import (
 	"slices"
 
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
+	"github.com/rahacloud/wpfleet/internal/infra/helm"
 )
 
 // ErrSiteExists is returned when a new site's name is already a site of
@@ -61,8 +62,9 @@ type NewSiteResult struct {
 // password and fresh salts, and nothing else, so the rest comes from
 // _shared.yaml and the chart. It makes the values directory when the
 // environment has none yet, and refuses a name the environment already has
-// (ErrSiteExists) rather than replace the secrets of a running site. It
-// does not deploy.
+// (ErrSiteExists) rather than replace the secrets of a running site, and a
+// host another site of the fleet serves in any environment
+// (*HostTakenError). It does not deploy.
 func NewSite(f *Fleet, env, name string, opts NewSiteOptions) (NewSiteResult, error) {
 	var none NewSiteResult
 
@@ -88,6 +90,11 @@ func NewSite(f *Fleet, env, name string, opts NewSiteOptions) (NewSiteResult, er
 
 	if slices.ContainsFunc(sites, func(s fleet.Site) bool { return s.Name == name }) {
 		return none, fmt.Errorf("%s in %s: %w", name, env, ErrSiteExists)
+	}
+
+	err = CheckNewSiteHosts(f, env, name, opts.Domains)
+	if err != nil {
+		return none, err
 	}
 
 	path, err := writeSiteFile(e, site, opts.Random)
@@ -220,10 +227,16 @@ func randomString(random io.Reader, alphabet string, n int) (string, error) {
 	return string(out), nil
 }
 
+// ErrPartlyUninstalled is returned when a site's release is gone but some
+// of its resources may be left in the cluster, such as a kind the
+// environment's credentials may not read. It is helm.ErrPartlyUninstalled.
+var ErrPartlyUninstalled = helm.ErrPartlyUninstalled
+
 // Uninstaller removes a site's release. *helm.Client implements it.
 type Uninstaller interface {
 	// Uninstall removes the release of site and its history; false when
-	// there was none.
+	// there was none, and true with ErrPartlyUninstalled when it is gone
+	// but resources may be left.
 	Uninstall(site, namespace string) (bool, error)
 }
 
@@ -237,7 +250,9 @@ type UninstallOptions struct {
 // with every resource it made except the uploads claim, which the chart
 // keeps. The database and the backups in the bucket stay too. It returns
 // false when the site had no release, so a removal that stopped halfway
-// can run again.
+// can run again, and true with ErrPartlyUninstalled when the release is
+// gone but some of its resources may be left, which a second run cannot
+// see.
 func Uninstall(ctx context.Context, env *Env, site fleet.Site, opts UninstallOptions) (bool, error) {
 	releases := opts.Releases
 	if releases == nil {
@@ -251,7 +266,7 @@ func Uninstall(ctx context.Context, env *Env, site fleet.Site, opts UninstallOpt
 
 	removed, err := releases.Uninstall(site.Name, env.Env.Namespace)
 	if err != nil {
-		return false, err
+		return removed, err
 	}
 
 	slog.DebugContext(ctx, "uninstalled", "site", site.Name, "env", env.Env.Name, "removed", removed)

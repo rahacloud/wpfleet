@@ -34,6 +34,10 @@ type FleetSites interface {
 	// DeleteSite deletes the site file of site in env of the fleet at dir
 	// and returns it relative to dir; fleet.ErrUnknownSite when it is gone.
 	DeleteSite(ctx context.Context, dir, env, site string) (string, error)
+	// CheckNewSiteHosts refuses a new site in env whose addresses, domains
+	// or the one derived from its name, a site of the fleet already serves
+	// in any environment, with an *ops.HostTakenError.
+	CheckNewSiteHosts(ctx context.Context, env, site string, domains []string) error
 }
 
 // homePath is the home page, where a task whose site is gone leads back to.
@@ -187,10 +191,10 @@ func (s *Server) checkNewSite(c *echo.Context, t target, view *ui.NewSiteView, o
 		return false, s.renderNewSite(c, http.StatusBadRequest, *view)
 	}
 
-	if fleet.ValidateSiteName(t.site) != nil {
+	if fleet.ValidateNewSiteName(t.site) != nil {
 		view.NameError = l.T(i18n.SiteNameInvalid)
 
-		return again("the site name is not a DNS label")
+		return again("the site name is not a DNS label of at most 29 characters")
 	}
 
 	// The name is checked against the rules before the fleet, so a person
@@ -226,6 +230,33 @@ func (s *Server) checkNewSite(c *echo.Context, t target, view *ui.NewSiteView, o
 		view.TagError = l.T(i18n.ImageTagInvalid)
 
 		return again("the image tag is not a tag")
+	}
+
+	return s.checkNewSiteHosts(c, t, view, opts.Domains, again)
+}
+
+// checkNewSiteHosts refuses a new site whose address another site of the
+// fleet serves, in any environment: environments often share one ingress
+// controller, so a person with create in one environment could otherwise
+// take the visitors of a site they have no permission on. The page names
+// only the address, never the site that has it, which the person may not
+// see. The task checks again on the synced clone before it commits.
+func (s *Server) checkNewSiteHosts(
+	c *echo.Context, t target, view *ui.NewSiteView, domains []string, again func(string) (bool, error),
+) (bool, error) {
+	err := s.deps.Ops.CheckNewSiteHosts(c.Request().Context(), t.env, t.site, domains)
+
+	var taken *ops.HostTakenError
+
+	switch {
+	case errors.As(err, &taken):
+		view.DomainsError = s.lang(c).T(i18n.DomainTaken, taken.Host)
+
+		return again(fmt.Sprintf("%s is served by %s in %s", taken.Host, taken.Site, taken.Env))
+	case err != nil:
+		s.auditTarget(c.Request().Context(), t, audit.ResultFailed, joinDetail("reading the fleet", err.Error()))
+
+		return false, err
 	}
 
 	return true, nil
@@ -411,7 +442,9 @@ func (s *Server) removeSite(c *echo.Context) error {
 }
 
 // dropSite uninstalls the site's release and commits the deletion of its
-// site file. A file someone else already deleted is no failure.
+// site file. A file someone else already deleted is no failure. When Helm
+// purged the release but may have left resources, the file is kept and the
+// task fails with a message that asks for them to be deleted first.
 func (s *Server) dropSite(ctx context.Context, tk *task, t target) outcome {
 	tk.lineFor(say(i18n.ReadingSettings), say(i18n.Syncing))
 
@@ -423,7 +456,14 @@ func (s *Server) dropSite(ctx context.Context, tk *task, t target) outcome {
 	tk.lineFor(say(i18n.TakingOffline), say(i18n.Uninstalling, names(t.site)...))
 
 	removed, err := s.deps.Ops.Uninstall(ctx, t.env, t.site)
-	if err != nil {
+
+	switch {
+	case errors.Is(err, ops.ErrPartlyUninstalled):
+		// The release is gone, so a second run would find nothing and
+		// delete the file: the file stays until someone has looked at
+		// what is left.
+		return failed(i18n.FailedRemovePartly, err, "", "release uninstalled; resources may be left")
+	case err != nil:
 		return failed(i18n.FailedRemove, err, "", "")
 	}
 
