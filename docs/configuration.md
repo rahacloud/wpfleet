@@ -111,7 +111,7 @@ Each rule in `server.access` has these keys:
 | `group` | string | The group, from the groups claim, that the rule applies to. |
 | `environments` | list of strings | The environments the rule covers, by name, or `*` for all. |
 | `sites` | list of strings | The sites the rule covers, by name, or `*` for all. |
-| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment and deploy there), `login` (the one-time admin login), `backup` (run a backup now) and `restore` (restore a backup over the site). Every permission includes `view`. |
+| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment and deploy there), `login` (the one-time admin login), `backup` (run a backup now), `restore` (restore a backup over the site) and `configure` (change the site's settings from the UI, which commits the site file and deploys the site). Every permission includes `view`. |
 
 A person's permissions are the union of every rule that matches one of their groups. For example:
 
@@ -129,7 +129,7 @@ server:
     - group: platform
       environments: ["*"]
       sites: ["*"]
-      allow: [view, deploy, login, backup, restore]
+      allow: [view, deploy, login, backup, restore, configure]
     - group: shop-team
       environments: [development, staging]
       sites: [shop]

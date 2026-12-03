@@ -20,6 +20,7 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 - **Admin without a password.** `wpfleet admin` gives a one-time link into a site's dashboard. Nobody shares or resets a password.
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
 - **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. Every action is in an audit log.
+- **Settings without a values file.** Operators change a site's domains, PHP limits, resources, debug mode and backup schedule on a form in the web UI, or with `wpfleet sites set`. Each value is checked against the chart before it is saved; the server commits the change under the operator's name and deploys the site.
 
 ## A quick look
 

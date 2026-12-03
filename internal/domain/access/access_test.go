@@ -28,13 +28,15 @@ func list(names ...string) []string { return names }
 // its own.
 func designPolicy() access.Policy {
 	return access.Policy{Rules: []access.Rule{
-		rule("platform", list("*"), list("*"), access.View, access.Deploy, access.Login, access.Backup, access.Restore),
+		rule("platform", list("*"), list("*"),
+			access.View, access.Deploy, access.Login, access.Backup, access.Restore, access.Configure),
 		rule("shop-team", list(dev, staging), list(shop), access.View, access.Login),
 		rule("viewers", list(staging), list(blog), access.View),
 		rule("deployers", list(staging), list(blog), access.Deploy),
 		rule("editors", list(staging), list(blog), access.Login),
 		rule("backups", list(staging), list(blog), access.Backup),
 		rule("restorers", list(staging), list(blog), access.Restore),
+		rule("configurers", list(staging), list(blog), access.Configure),
 	}}
 }
 
@@ -70,6 +72,11 @@ func allowsCases() []allowsCase {
 		{"restore allows restore", list("restorers"), staging, blog, access.Restore, true},
 		{"restore includes view", list("restorers"), staging, blog, access.View, true},
 		{"restore does not allow backup", list("restorers"), staging, blog, access.Backup, false},
+		{"view does not allow configure", list("viewers"), staging, blog, access.Configure, false},
+		{"deploy does not allow configure", list("deployers"), staging, blog, access.Configure, false},
+		{"configure allows configure", list("configurers"), staging, blog, access.Configure, true},
+		{"configure includes view", list("configurers"), staging, blog, access.View, true},
+		{"configure does not allow deploy", list("configurers"), staging, blog, access.Deploy, false},
 
 		// The design's example rules.
 		{"platform deploys anywhere", list("platform"), prod, blog, access.Deploy, true},

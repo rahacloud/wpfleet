@@ -1,0 +1,127 @@
+package ui
+
+import (
+	"strconv"
+
+	"github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+)
+
+// SettingsPage lets a person change a site's settings without editing a
+// file: the allowed settings in groups, each with what it does, the value
+// the site has now, and, after a refused save, the error under it. Saving
+// commits the change under the person's name and deploys the site.
+templ SettingsPage(p Page, v SettingsView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.SettingsTitle, v.Site) }</h1>
+		<section class="wf-card wf-stack">
+			<p>{ p.L.T(i18n.SettingsIntro, v.EnvLabel) }</p>
+			if v.Live {
+				<p class="wf-page-restore-warning">{ p.L.T(i18n.SettingsLive, v.EnvLabel) }</p>
+			}
+		</section>
+		if v.Error != "" {
+			<p id="settings-error" class="wf-page-restore-error" role="alert">{ v.Error }</p>
+		}
+		if v.Notice != "" {
+			<p class="wf-page-settings-notice" role="status">{ v.Notice }</p>
+		}
+		<form class="wf-stack wf-page-settings" method="post" action={ templ.SafeURL(ActionPath(v.Env, v.Site, "settings")) }>
+			<input type="hidden" name="csrf" value={ v.CSRF }/>
+			<input type="hidden" name="hash" value={ v.Hash }/>
+			for _, g := range v.Groups {
+				<fieldset class="wf-card wf-stack">
+					<legend>{ g.Title }</legend>
+					for _, f := range g.Fields {
+						@settingField(p.L, f, v.Engineering)
+					}
+				</fieldset>
+			}
+			<div class="wf-row">
+				<button type="submit" class="wf-btn wf-btn-primary" data-action="configure">{ p.L.T(i18n.SettingsSave) }</button>
+			</div>
+		</form>
+		<p><a href={ templ.SafeURL(SitePath(v.Env, v.Site)) }>{ p.L.T(i18n.Cancel) }</a></p>
+	}
+}
+
+// settingField is one setting: its label, its input, its error and its help.
+templ settingField(l i18n.Lang, f SettingsField, engineering bool) {
+	<div class="wf-stack wf-page-setting">
+		<label for={ f.ID() }>
+			{ f.Label }
+			if engineering {
+				<code class="wf-muted" dir="ltr">{ f.Path }</code>
+			}
+		</label>
+		switch f.Input {
+			case InputSwitch:
+				<select
+					id={ f.ID() }
+					name={ f.Path }
+					aria-describedby={ f.describedBy() }
+					if f.Error != "" {
+						aria-invalid="true"
+					}
+				>
+					<option value="true" selected?={ f.On() }>{ l.T(i18n.SettingOn) }</option>
+					<option value="false" selected?={ !f.On() }>{ l.T(i18n.SettingOff) }</option>
+				</select>
+			case InputNumber:
+				<input
+					id={ f.ID() }
+					type="number"
+					name={ f.Path }
+					value={ f.Value }
+					min={ strconv.Itoa(f.Min) }
+					max={ strconv.Itoa(f.Max) }
+					inputmode="numeric"
+					dir="ltr"
+					required
+					aria-describedby={ f.describedBy() }
+					if f.Error != "" {
+						aria-invalid="true"
+					}
+				/>
+			case InputList:
+				<textarea
+					id={ f.ID() }
+					name={ f.Path }
+					rows="3"
+					dir="ltr"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					aria-describedby={ f.describedBy() }
+					if f.Error != "" {
+						aria-invalid="true"
+					}
+				>{ f.Value }</textarea>
+			default:
+				<input
+					id={ f.ID() }
+					type="text"
+					name={ f.Path }
+					value={ f.Value }
+					dir="ltr"
+					required
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					aria-describedby={ f.describedBy() }
+					if f.Error != "" {
+						aria-invalid="true"
+					}
+				/>
+		}
+		if f.Error != "" {
+			<p id={ f.ID() + "-error" } class="wf-page-restore-error" role="alert">{ f.Error }</p>
+		}
+		<p id={ f.ID() + "-help" } class="wf-help">
+			{ f.Help }
+			if f.Inherited {
+				{ l.T(i18n.SettingsInherited) }
+			}
+		</p>
+	</div>
+}

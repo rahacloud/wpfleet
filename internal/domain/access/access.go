@@ -29,6 +29,9 @@ const (
 	// Restore allows backup restore, which overwrites the site's database and,
 	// if asked, its uploads.
 	Restore Permission = "restore"
+	// Configure allows changing a site's settings from the allow-list of the
+	// settings package, which commits the site file and deploys the site.
+	Configure Permission = "configure"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -40,7 +43,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore}
+	return []Permission{View, Deploy, Login, Backup, Restore, Configure}
 }
 
 // Known reports whether p is one of the permissions above.

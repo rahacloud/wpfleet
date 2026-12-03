@@ -36,6 +36,8 @@ func (s *Server) perms(sess session.Session, env, site string) ui.Perms {
 		Login:   slices.Contains(granted, access.Login),
 		Backup:  slices.Contains(granted, access.Backup),
 		Restore: slices.Contains(granted, access.Restore),
+		// The settings page exists only when the server was given an editor.
+		Configure: s.deps.Settings != nil && slices.Contains(granted, access.Configure),
 	}
 }
 

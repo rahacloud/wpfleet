@@ -1,5 +1,6 @@
 // Package sites holds wpfleet sites: list, which shows every site of one or
-// all environments, and show, which shows one site in detail.
+// all environments, show, which shows one site in detail, and set, which
+// changes a site's settings in its values file.
 package sites
 
 import (
@@ -32,7 +33,7 @@ func command(d deps) *cli.Command {
 	//nolint:exhaustruct_v5 // urfave/cli commands are configured by their set fields
 	return &cli.Command{
 		Name:     "sites",
-		Usage:    "list the sites of the fleet and show one in detail",
-		Commands: []*cli.Command{listCommand(d), showCommand(d)},
+		Usage:    "list the sites of the fleet, show one in detail, or change its settings",
+		Commands: []*cli.Command{listCommand(d), showCommand(d), setCommand()},
 	}
 }

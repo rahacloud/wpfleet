@@ -95,6 +95,8 @@ const (
 	ActionBackup Action = "backup"
 	// ActionRestore restores a backup.
 	ActionRestore Action = "restore"
+	// ActionConfigure saves a site's settings and deploys it.
+	ActionConfigure Action = "configure"
 )
 
 // Label names the action in l.
@@ -110,6 +112,8 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionBackup)
 	case ActionRestore:
 		return l.T(i18n.ActionRestore)
+	case ActionConfigure:
+		return l.T(i18n.ActionConfigure)
 	default:
 		return string(a)
 	}
@@ -126,6 +130,8 @@ type Perms struct {
 	Backup bool
 	// Restore allows restoring a backup.
 	Restore bool
+	// Configure allows changing the site's settings.
+	Configure bool
 }
 
 // Pod is one pod of a site.

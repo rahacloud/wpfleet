@@ -830,3 +830,45 @@ th {
   border-color: var(--wf-bad);
   border-width: 2px;
 }
+
+/* The settings page */
+
+.wf-page-settings input[type="number"] {
+  font: inherit;
+  min-height: 2.75rem;
+  max-width: 10rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--wf-muted);
+  border-radius: var(--wf-radius-small);
+  background: var(--wf-surface);
+  color: var(--wf-text);
+}
+
+.wf-page-settings input[type="text"],
+.wf-page-settings textarea {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.wf-page-settings fieldset {
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.wf-page-settings legend {
+  font-weight: 600;
+  padding-inline: 0.25rem;
+}
+
+.wf-page-settings [aria-invalid="true"] {
+  border-color: var(--wf-bad);
+  border-width: 2px;
+}
+
+.wf-page-settings-notice {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-inline-start: 4px solid var(--wf-primary);
+  border-radius: var(--wf-radius-small);
+  background: var(--wf-surface);
+}
