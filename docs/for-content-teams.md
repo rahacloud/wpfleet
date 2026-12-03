@@ -82,6 +82,12 @@ A restore replaces the website's posts, pages, users and plugin settings with th
 
 When you restore the uploaded files too, images and documents changed or deleted since the backup are put back as they were; files uploaded after the backup stay.
 
+## Health
+
+Every website's page has a **Health** section that refreshes itself every few seconds. It says whether the website is running normally, partly running or down, and for each running copy of it, in plain words, what it is doing: answering, starting, crashing, waiting for room on a server, or unable to download its image. It also shows how much processor time and memory each copy uses beside what it asked for, when one last ran out of memory, and the cluster's recent warnings. When you ask the platform team for help, the words in that section tell them where to look.
+
+If your team may maintain the website, **Restart the site** starts its copies again and waits until they answer. It helps when the website hangs or ran out of memory. Visitors may get an error for a short while.
+
 ## Maintenance
 
 If your team may maintain a website, its page has a **Maintenance** section, and the line of each copy on **Your sites** shows **Database update needed** when WordPress needs to bring the database up to date after a new version of the website. That line can be a few minutes behind; the website's page always shows the current state.

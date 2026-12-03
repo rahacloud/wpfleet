@@ -16,9 +16,9 @@ import (
 // serverChart is the chart that runs wpfleet serve.
 const serverChart = "../../../deployments/helm/wpfleet"
 
-// siteRoles renders the server chart with its lint values and returns the
-// Roles it makes in the site namespaces.
-func siteRoles(t *testing.T) []rbacv1.Role {
+// siteRoles renders the server chart with its lint values, and the files of
+// extra after them, and returns the Roles it makes in the site namespaces.
+func siteRoles(t *testing.T, extra ...string) []rbacv1.Role {
 	t.Helper()
 
 	ch, err := helm.LoadChart(serverChart)
@@ -26,7 +26,7 @@ func siteRoles(t *testing.T) []rbacv1.Role {
 
 	client := helm.New(ch, kube.Target{Kubeconfig: "", Context: "", Namespace: "wpfleet"})
 	manifest, err := client.Render(t.Context(), "wpfleet", "wpfleet",
-		[]string{filepath.Join(serverChart, "ci", "test-values.yaml")})
+		append([]string{filepath.Join(serverChart, "ci", "test-values.yaml")}, extra...))
 	testutil.NoError(t, err)
 
 	var roles []rbacv1.Role
@@ -107,5 +107,22 @@ func TestChartRoleLetsHelmWait(t *testing.T) {
 			testutil.True(t, role.Namespace+": replicasets are read-only, not "+verb,
 				!allows(role, "apps", "replicasets", verb))
 		}
+	}
+}
+
+// The health section reads a site's Warning events and its pods' usage
+// whatever rbac.events says: that flag is about writing the server's own
+// Events, which some tenants cannot.
+func TestChartRoleReadsHealth(t *testing.T) {
+	t.Parallel()
+
+	noEvents := testutil.WriteFile(t, t.TempDir(), "values.yaml", "rbac:\n  events: false\n")
+
+	for _, role := range siteRoles(t, noEvents) {
+		testutil.True(t, role.Namespace+": no Events written", !allows(role, "events.k8s.io", "events", "create"))
+
+		// SiteHealth lists both.
+		testutil.True(t, role.Namespace+": list events", allows(role, "", "events", "list"))
+		testutil.True(t, role.Namespace+": list pod metrics", allows(role, "metrics.k8s.io", "pods", "list"))
 	}
 }

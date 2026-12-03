@@ -137,12 +137,13 @@ rbac:
   # A tenant can grant only what it holds, and some namespace-admin roles
   # cannot create events.k8s.io Events: turn it off there. The audit log
   # keeps every action either way; the server then logs a warning instead of
-  # each Event.
+  # each Event. Reading the core Events a site's health section shows is
+  # granted either way.
   events: true
   # Rules added to every site namespace's Role, beyond what Helm and the
   # operations touch there (Secrets, ConfigMaps, Services,
   # PersistentVolumeClaims, Deployments, Ingresses, CronJobs, Jobs, Pods with
-  # exec and log, ReplicaSets to read, and Events). A fleet whose own chart makes other kinds
+  # exec and log, ReplicaSets to read, Events, and pods.metrics.k8s.io to read). A fleet whose own chart makes other kinds
   # needs them here, with every verb Helm uses (get, list, watch, create, update, patch,
   # delete), for example NetworkPolicies in networking.k8s.io. Without them a deploy fails
   # on that kind, and removing a site from the UI leaves it in the cluster.

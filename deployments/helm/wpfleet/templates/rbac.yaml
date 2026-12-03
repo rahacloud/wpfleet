@@ -42,10 +42,21 @@ rules:
   - apiGroups: [""]
     resources: [pods/log]
     verbs: [get]
+  # The site's recent Warning events in its health section. Reading them does
+  # not depend on rbac.events, which is about writing the server's own.
+  - apiGroups: [""]
+    resources: [events]
+    verbs: [get, list, watch]
+  # The current CPU and memory of a site's pods, from metrics-server or
+  # another metrics.k8s.io adapter; without one the health section says the
+  # usage is unavailable.
+  - apiGroups: [metrics.k8s.io]
+    resources: [pods]
+    verbs: [get, list]
   {{- if $.Values.rbac.events }}
   # An Event on the site's Deployment for deploy, promote, rollback, a change
-  # of settings, a new site, login, backup, restore and the maintenance
-  # actions.
+  # of settings, a new site, login, backup, restore, a restart and the
+  # maintenance actions.
   - apiGroups: ["", events.k8s.io]
     resources: [events]
     verbs: [get, list, watch, create, patch]
