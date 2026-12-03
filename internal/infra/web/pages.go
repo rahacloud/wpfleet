@@ -32,11 +32,12 @@ func (s *Server) perms(sess session.Session, env, site string) ui.Perms {
 	granted := s.deps.Access.Permissions(sess.Identity.Groups, env, site)
 
 	return ui.Perms{
-		Deploy:  slices.Contains(granted, access.Deploy),
-		Login:   slices.Contains(granted, access.Login),
-		Backup:  slices.Contains(granted, access.Backup),
-		Restore: slices.Contains(granted, access.Restore),
-		Logs:    slices.Contains(granted, access.Logs),
+		Deploy:   slices.Contains(granted, access.Deploy),
+		Login:    slices.Contains(granted, access.Login),
+		Backup:   slices.Contains(granted, access.Backup),
+		Restore:  slices.Contains(granted, access.Restore),
+		Logs:     slices.Contains(granted, access.Logs),
+		Maintain: slices.Contains(granted, access.Maintain),
 	}
 }
 

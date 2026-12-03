@@ -1,0 +1,141 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// maintenanceSection is where the site page loads the maintenance fragment,
+// for people with maintain: reading it runs wp-cli in the site's pod, so it
+// comes after the page.
+templ maintenanceSection(l i18n.Lang, s SiteView) {
+	<h2>{ l.T(i18n.MaintenanceTitle) }</h2>
+	<div hx-get={ ActionPath(s.Env, s.Site, "maintenance") } hx-trigger="load" hx-swap="outerHTML" class="wf-muted">{ l.T(i18n.Loading) }</div>
+}
+
+// MaintenanceFragment is the maintenance section of a site's page: the
+// database's state with "Update database", which backs the site up first
+// unless the box is cleared, "Clear cache and refresh permalinks", and the
+// installed plugins with a button to turn each on or off.
+templ MaintenanceFragment(l i18n.Lang, m MaintenanceView) {
+	<div class="wf-stack wf-page-maintenance">
+		<section class="wf-grid wf-page-actions">
+			<div class="wf-card wf-stack">
+				switch m.Database {
+					case DatabaseOutdated:
+						<p><span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.T(i18n.DatabaseNeedsUpdate) }</span></p>
+						<p class="wf-help">{ l.T(i18n.DatabaseNeedsUpdateHelp) }</p>
+					case DatabaseCurrent:
+						<p><span class="wf-badge wf-badge-ok"><span aria-hidden="true">✓</span> { l.T(i18n.DatabaseUpToDate) }</span></p>
+					default:
+						<p><span class="wf-badge"><span aria-hidden="true">?</span> { l.T(i18n.DatabaseUnknown) }</span></p>
+				}
+				<form method="post" action={ templ.SafeURL(ActionPath(m.Env, m.Site, "update-db")) } class="wf-stack">
+					<input type="hidden" name="csrf" value={ m.CSRF }/>
+					if m.CanBackUp {
+						<label class="wf-row">
+							<input type="checkbox" name="backup" value="1" checked aria-describedby="help-safety-backup"/>
+							{ l.T(i18n.SafetyBackup) }
+						</label>
+						<p id="help-safety-backup" class="wf-help">{ l.T(i18n.SafetyBackupHelp) }</p>
+					}
+					if m.Database == DatabaseOutdated {
+						<button type="submit" class="wf-btn wf-btn-primary" data-action="updatedb" aria-describedby="help-updatedb">{ l.T(i18n.UpdateDatabase) }</button>
+					} else {
+						<button type="submit" class="wf-btn wf-btn-secondary" data-action="updatedb" aria-describedby="help-updatedb">{ l.T(i18n.UpdateDatabase) }</button>
+					}
+				</form>
+				<p id="help-updatedb" class="wf-help">{ l.T(i18n.UpdateDatabaseHelp) }</p>
+			</div>
+			<div class="wf-card wf-stack">
+				<form method="post" action={ templ.SafeURL(ActionPath(m.Env, m.Site, "flush")) }>
+					<input type="hidden" name="csrf" value={ m.CSRF }/>
+					<button type="submit" class="wf-btn wf-btn-secondary" data-action="flush" aria-describedby="help-flush">{ l.T(i18n.FlushCache) }</button>
+				</form>
+				<p id="help-flush" class="wf-help">{ l.T(i18n.FlushCacheHelp) }</p>
+			</div>
+		</section>
+		<section class="wf-card wf-stack" aria-labelledby="plugins-title">
+			<h3 id="plugins-title">{ l.T(i18n.PluginsTitle) }</h3>
+			<p class="wf-help">{ l.T(i18n.PluginsHelp) }</p>
+			if m.PluginsFailed {
+				<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.PluginsUnavailable) }</span></p>
+			} else if len(m.Plugins) == 0 {
+				<p class="wf-muted">{ l.T(i18n.NoPlugins) }</p>
+			} else {
+				@pluginTable(l, m)
+			}
+		</section>
+	</div>
+}
+
+// pluginTable is the installed plugins, each with its state in words and a
+// button to turn it on or off; a must-use plugin or a drop-in has none.
+templ pluginTable(l i18n.Lang, m MaintenanceView) {
+	<div class="wf-page-table">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">{ l.T(i18n.PluginLabel) }</th>
+					<th scope="col">{ l.T(i18n.VersionLabel) }</th>
+					<th scope="col">{ l.T(i18n.StateLabel) }</th>
+					<th scope="col"><span class="wf-visually-hidden">{ l.T(i18n.ChangeLabel) }</span></th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, p := range m.Plugins {
+					<tr>
+						<td>
+							<span dir="auto">{ p.Label() }</span>
+							if p.Title != "" && p.Title != p.Name {
+								{ " " }
+								<code class="wf-muted" dir="ltr">{ p.Name }</code>
+							}
+						</td>
+						<td><span dir="ltr">{ p.Version }</span></td>
+						<td>
+							@pluginState(l, p)
+						</td>
+						<td>
+							if !p.Fixed {
+								<form method="post" action={ templ.SafeURL(ActionPath(m.Env, m.Site, "plugin")) }>
+									<input type="hidden" name="csrf" value={ m.CSRF }/>
+									<input type="hidden" name="plugin" value={ p.Name }/>
+									if p.Active {
+										<input type="hidden" name="state" value="off"/>
+										<button type="submit" class="wf-btn wf-btn-secondary" data-action="plugin" aria-label={ l.T(i18n.TurnOffPlugin, p.Label()) }>{ l.T(i18n.TurnOff) }</button>
+									} else {
+										<input type="hidden" name="state" value="on"/>
+										<button type="submit" class="wf-btn wf-btn-secondary" data-action="plugin" aria-label={ l.T(i18n.TurnOnPlugin, p.Label()) }>{ l.T(i18n.TurnOn) }</button>
+									}
+								</form>
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+// pluginState says in words whether a plugin runs.
+templ pluginState(l i18n.Lang, p PluginRow) {
+	switch  {
+		case p.Fixed:
+			<span class="wf-badge">{ l.T(i18n.PluginAlwaysOn) }</span>
+		case p.Network:
+			<span class="wf-badge wf-badge-ok">{ l.T(i18n.PluginNetwork) }</span>
+		case p.Active:
+			<span class="wf-badge wf-badge-ok">{ l.T(i18n.PluginOn) }</span>
+		default:
+			<span class="wf-badge">{ l.T(i18n.PluginOff) }</span>
+	}
+}
+
+// DatabaseBadge is loaded into a card's environment for people with
+// maintain: a warning when the site's database needs an update, and nothing
+// otherwise, also when it could not be read, since the site's page says so.
+templ DatabaseBadge(l i18n.Lang, state DatabaseState) {
+	if state == DatabaseOutdated {
+		<span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.T(i18n.DatabaseNeedsUpdate) }</span>
+	} else {
+		<span></span>
+	}
+}

@@ -461,6 +461,98 @@ const (
 	// LogsFull says the log stopped because the page holds as many lines
 	// as it keeps (%s: how many lines).
 	LogsFull
+	// ActionUpdateDB names the database update action.
+	ActionUpdateDB
+	// ActionFlush names flushing the cache and the rewrite rules.
+	ActionFlush
+	// ActionPlugin names turning a plugin on or off.
+	ActionPlugin
+	// TaskHeadingUpdateDB heads a database update's progress (%s: site, %s: env).
+	TaskHeadingUpdateDB
+	// TaskHeadingFlush heads a cache refresh's progress (%s: site, %s: env).
+	TaskHeadingFlush
+	// TaskHeadingPlugin heads a plugin change's progress (%s: site, %s: env).
+	TaskHeadingPlugin
+	// MaintenanceTitle heads the maintenance section of a site's page.
+	MaintenanceTitle
+	// DatabaseNeedsUpdate marks a site whose database is older than its code.
+	DatabaseNeedsUpdate
+	// DatabaseNeedsUpdateHelp says what a database older than the code means.
+	DatabaseNeedsUpdateHelp
+	// DatabaseUpToDate says the database matches the code.
+	DatabaseUpToDate
+	// DatabaseUnknown says the database version could not be read.
+	DatabaseUnknown
+	// UpdateDatabase is the button that runs the database update.
+	UpdateDatabase
+	// UpdateDatabaseHelp explains the database update button.
+	UpdateDatabaseHelp
+	// SafetyBackup labels the choice to back up before the database update.
+	SafetyBackup
+	// SafetyBackupHelp explains the backup before the database update.
+	SafetyBackupHelp
+	// FlushCache is the button that flushes the cache and the rewrite rules.
+	FlushCache
+	// FlushCacheHelp explains the flush button.
+	FlushCacheHelp
+	// PluginsTitle heads the list of a site's plugins.
+	PluginsTitle
+	// PluginsHelp says what the plugin list can and cannot do.
+	PluginsHelp
+	// PluginsUnavailable says the plugins could not be listed.
+	PluginsUnavailable
+	// NoPlugins says the site has no plugins.
+	NoPlugins
+	// PluginLabel heads the plugin column.
+	PluginLabel
+	// PluginOn says a plugin is on.
+	PluginOn
+	// PluginOff says a plugin is off.
+	PluginOff
+	// PluginNetwork says a plugin is on for a whole multisite network.
+	PluginNetwork
+	// PluginAlwaysOn says a must-use plugin or a drop-in cannot be turned off.
+	PluginAlwaysOn
+	// TurnOnPlugin is the button that turns a plugin on (%s: the plugin, for screen readers).
+	TurnOnPlugin
+	// TurnOffPlugin is the button that turns a plugin off (%s: the plugin, for screen readers).
+	TurnOffPlugin
+	// TurnOn is the visible text of the button that turns a plugin on.
+	TurnOn
+	// TurnOff is the visible text of the button that turns a plugin off.
+	TurnOff
+	// BadPlugin refuses a plugin name that cannot be one.
+	BadPlugin
+	// UpdatingDatabase says the database update runs, in plain words.
+	UpdatingDatabase
+	// FlushingCache says the cache is being cleared, in plain words.
+	FlushingCache
+	// TurningPluginOn says a plugin is being turned on (%s: the plugin).
+	TurningPluginOn
+	// TurningPluginOff says a plugin is being turned off (%s: the plugin).
+	TurningPluginOff
+	// DatabaseUpdated says the database update finished.
+	DatabaseUpdated
+	// DatabaseAlreadyCurrent says the database needed no update.
+	DatabaseAlreadyCurrent
+	// CacheFlushed says the cache and the rewrite rules were flushed.
+	CacheFlushed
+	// PluginTurnedOn says a plugin is on now (%s: the plugin).
+	PluginTurnedOn
+	// PluginTurnedOff says a plugin is off now (%s: the plugin).
+	PluginTurnedOff
+	// PluginAlreadyOn says a plugin was on already (%s: the plugin).
+	PluginAlreadyOn
+	// PluginAlreadyOff says a plugin was off already (%s: the plugin).
+	PluginAlreadyOff
+	// FailedUpdateDB says the database update failed.
+	FailedUpdateDB
+	// FailedSafetyBackup says the backup before the update failed, so the update did not run.
+	FailedSafetyBackup
+	// FailedFlush says clearing the cache failed.
+	FailedFlush
+	// FailedPlugin says changing a plugin failed.
+	FailedPlugin
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -689,6 +781,54 @@ var english = [keyCount]string{
 	LogsServerStopped:   "The log stopped because wpfleet is restarting. Reload the page in a minute to follow it again.",
 	LogsIntroErrors:     "The errors the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
 	LogsFull:            "The log stopped after %s lines, so that the page stays fast. Reload the page to follow the newest lines.",
+
+	// The maintenance actions.
+	ActionUpdateDB:          "Database update",
+	ActionFlush:             "Cache refresh",
+	ActionPlugin:            "Plugin change",
+	TaskHeadingUpdateDB:     "Updating the database of %s in %s",
+	TaskHeadingFlush:        "Clearing the cache of %s in %s",
+	TaskHeadingPlugin:       "Changing a plugin of %s in %s",
+	MaintenanceTitle:        "Maintenance",
+	DatabaseNeedsUpdate:     "Database update needed",
+	DatabaseNeedsUpdateHelp: "The site's code is newer than its database. Until the database is updated, the dashboard asks for the update and some features may not work.",
+	DatabaseUpToDate:        "The database is up to date.",
+	DatabaseUnknown:         "The database could not be checked right now.",
+	UpdateDatabase:          "Update database",
+	UpdateDatabaseHelp:      "Bring the database up to date with the site's code, as WordPress asks after a new version.",
+	SafetyBackup:            "Back up the site first",
+	SafetyBackupHelp:        "A copy of the content is saved first, so it can be restored if the update goes wrong.",
+	FlushCache:              "Clear cache and refresh permalinks",
+	FlushCacheHelp:          "Use it when pages show old content or links lead to “not found”.",
+	PluginsTitle:            "Plugins",
+	PluginsHelp:             "Turn installed plugins on or off. Installing, updating or removing a plugin goes through a new version of the site.",
+	PluginsUnavailable:      "The plugins could not be listed right now.",
+	NoPlugins:               "No plugins are installed.",
+	PluginLabel:             "Plugin",
+	PluginOn:                "On",
+	PluginOff:               "Off",
+	PluginNetwork:           "On for the whole network",
+	PluginAlwaysOn:          "Always on",
+	TurnOnPlugin:            "Turn on %s",
+	TurnOffPlugin:           "Turn off %s",
+	TurnOn:                  "Turn on",
+	TurnOff:                 "Turn off",
+	BadPlugin:               "That is not a plugin of this site.",
+	UpdatingDatabase:        "Updating the database…",
+	FlushingCache:           "Clearing the cache and refreshing the permalinks…",
+	TurningPluginOn:         "Turning on %s…",
+	TurningPluginOff:        "Turning off %s…",
+	DatabaseUpdated:         "The database is updated.",
+	DatabaseAlreadyCurrent:  "The database was already up to date; nothing changed.",
+	CacheFlushed:            "The cache is cleared and the permalinks are refreshed.",
+	PluginTurnedOn:          "%s is on.",
+	PluginTurnedOff:         "%s is off.",
+	PluginAlreadyOn:         "%s was already on.",
+	PluginAlreadyOff:        "%s was already off.",
+	FailedUpdateDB:          "The database update failed.",
+	FailedSafetyBackup:      "The backup before the update failed, so the database was not touched.",
+	FailedFlush:             "Clearing the cache failed.",
+	FailedPlugin:            "Changing the plugin failed.",
 }
 
 // persian is the Persian catalogue.
@@ -914,4 +1054,52 @@ var persian = [keyCount]string{
 	LogsServerStopped:   "گزارش متوقف شد چون wpfleet در حال راه‌اندازی دوباره است. یک دقیقهٔ دیگر صفحه را تازه کنید تا دوباره دنبالش کنید.",
 	LogsIntroErrors:     "خطاهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s خطای آخر هر پاد، و سپس خطاهای تازه به محض رسیدن.",
 	LogsFull:            "گزارش پس از %s سطر متوقف شد تا صفحه کند نشود. برای دنبال کردن تازه‌ترین سطرها، صفحه را تازه کنید.",
+
+	// The maintenance actions.
+	ActionUpdateDB:          "به‌روزرسانی پایگاه داده",
+	ActionFlush:             "تازه‌سازی حافظهٔ موقت",
+	ActionPlugin:            "تغییر افزونه",
+	TaskHeadingUpdateDB:     "به‌روزرسانی پایگاه دادهٔ %s در %s",
+	TaskHeadingFlush:        "پاک‌کردن حافظهٔ موقت %s در %s",
+	TaskHeadingPlugin:       "تغییر یک افزونهٔ %s در %s",
+	MaintenanceTitle:        "نگهداری",
+	DatabaseNeedsUpdate:     "پایگاه داده نیاز به به‌روزرسانی دارد",
+	DatabaseNeedsUpdateHelp: "کد سایت از پایگاه دادهٔ آن تازه‌تر است. تا پایگاه داده به‌روز نشود، پیشخوان مدام درخواست به‌روزرسانی می‌کند و ممکن است برخی امکانات کار نکنند.",
+	DatabaseUpToDate:        "پایگاه داده به‌روز است.",
+	DatabaseUnknown:         "وضعیت پایگاه داده الان بررسی نشد.",
+	UpdateDatabase:          "به‌روزرسانی پایگاه داده",
+	UpdateDatabaseHelp:      "پایگاه داده را با کد سایت هماهنگ می‌کند؛ همان کاری که وردپرس پس از نسخهٔ تازه می‌خواهد.",
+	SafetyBackup:            "ابتدا از سایت پشتیبان گرفته شود",
+	SafetyBackupHelp:        "ابتدا یک نسخه از محتوا ذخیره می‌شود تا اگر به‌روزرسانی مشکلی ساخت، بتوان آن را بازگرداند.",
+	FlushCache:              "پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا",
+	FlushCacheHelp:          "وقتی صفحه‌ها محتوای قدیمی نشان می‌دهند یا پیوندها به «یافت نشد» می‌رسند، از آن استفاده کنید.",
+	PluginsTitle:            "افزونه‌ها",
+	PluginsHelp:             "افزونه‌های نصب‌شده را روشن یا خاموش کنید. نصب، به‌روزرسانی یا حذف افزونه با نسخهٔ تازه‌ای از سایت انجام می‌شود.",
+	PluginsUnavailable:      "فهرست افزونه‌ها الان خوانده نشد.",
+	NoPlugins:               "هیچ افزونه‌ای نصب نشده است.",
+	PluginLabel:             "افزونه",
+	PluginOn:                "روشن",
+	PluginOff:               "خاموش",
+	PluginNetwork:           "روشن برای همهٔ شبکه",
+	PluginAlwaysOn:          "همیشه روشن",
+	TurnOnPlugin:            "روشن کردن %s",
+	TurnOffPlugin:           "خاموش کردن %s",
+	TurnOn:                  "روشن کردن",
+	TurnOff:                 "خاموش کردن",
+	BadPlugin:               "این افزونهٔ این سایت نیست.",
+	UpdatingDatabase:        "در حال به‌روزرسانی پایگاه داده…",
+	FlushingCache:           "در حال پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا…",
+	TurningPluginOn:         "در حال روشن کردن %s…",
+	TurningPluginOff:        "در حال خاموش کردن %s…",
+	DatabaseUpdated:         "پایگاه داده به‌روز شد.",
+	DatabaseAlreadyCurrent:  "پایگاه داده از پیش به‌روز بود؛ چیزی تغییر نکرد.",
+	CacheFlushed:            "حافظهٔ موقت پاک شد و پیوندهای یکتا تازه شدند.",
+	PluginTurnedOn:          "%s روشن شد.",
+	PluginTurnedOff:         "%s خاموش شد.",
+	PluginAlreadyOn:         "%s از پیش روشن بود.",
+	PluginAlreadyOff:        "%s از پیش خاموش بود.",
+	FailedUpdateDB:          "به‌روزرسانی پایگاه داده ناموفق بود.",
+	FailedSafetyBackup:      "پشتیبان‌گیری پیش از به‌روزرسانی ناموفق بود، پس به پایگاه داده دست زده نشد.",
+	FailedFlush:             "پاک‌کردن حافظهٔ موقت ناموفق بود.",
+	FailedPlugin:            "تغییر افزونه ناموفق بود.",
 }

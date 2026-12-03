@@ -337,6 +337,9 @@ func (s *Server) start(
 	s.wg.Go(func() {
 		defer s.metrics.running.Dec()
 		defer release()
+		// Whatever the action did to the site, its database state may have
+		// changed with it.
+		defer s.databases.forget(env, site)
 
 		out := work(s.base, t)
 		rec := s.record(sess, action, env, site)

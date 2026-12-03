@@ -304,6 +304,7 @@ type fakeOps struct {
 	applied    *fleet.PromotionPlan
 	logLines   []ops.LogLine
 	logsErr    error
+	maint      *fakeMaint
 }
 
 // fakeRelease is the release ShowSite reports.
@@ -328,6 +329,7 @@ func newFakeOps() *fakeOps {
 		applied:    nil,
 		logLines:   nil,
 		logsErr:    nil,
+		maint:      newFakeMaint(),
 		historyErr: nil,
 		history: []ops.Revision{
 			{

@@ -33,6 +33,11 @@ const (
 	// paths, queries and personal data; it is meant for operators, not for
 	// editors.
 	Logs Permission = "logs"
+	// Maintain allows the maintenance actions run with wp-cli in the site's
+	// pod: the database update, flushing the cache and rewrite rules, and
+	// turning installed plugins on or off. It also shows whether the
+	// database needs an update and lists the plugins.
+	Maintain Permission = "maintain"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -44,7 +49,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore, Logs}
+	return []Permission{View, Deploy, Login, Backup, Restore, Logs, Maintain}
 }
 
 // Known reports whether p is one of the permissions above.

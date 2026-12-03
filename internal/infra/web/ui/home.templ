@@ -103,6 +103,9 @@ templ siteCard(l i18n.Lang, c SiteCard, csrf string) {
 						}
 					</span>
 					@healthLabel(l, e.Health)
+					if e.CanMaintain {
+						<span hx-get={ ActionPath(e.Env, c.Site, "database") } hx-trigger="load" hx-swap="outerHTML"></span>
+					}
 					if e.CanLogin {
 						@adminForm(l, e, c.Site, csrf, i == 0)
 					}

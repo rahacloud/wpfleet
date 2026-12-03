@@ -107,6 +107,7 @@ type Operations interface {
 	FleetReader
 	FleetRunner
 	LogReader
+	FleetMaintainer
 }
 
 // FleetReader reads the fleet and its clusters without changing anything.

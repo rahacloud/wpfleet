@@ -42,7 +42,7 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 
 ## Not planned (and why)
 
-**Plugin and theme installs or updates from the WordPress dashboard.** A site's code is its image; changes arrive through Git, `build` and `promote`, which is what makes every environment reproducible and every change reviewable.
+**Plugin and theme installs or updates from the WordPress dashboard.** A site's code is its image; changes arrive through Git, `build` and `promote`, which is what makes every environment reproducible and every change reviewable. Turning an installed plugin on or off is different: it changes only the site's database, so `wpfleet maint plugin` and the server offer it, and neither ever installs, updates or deletes a plugin.
 
 **Media offload to object storage in the chart.** Uploads stay on a volume. Offloading needs a plugin, URL rewriting and compatibility testing for each site, and it pays off only for a site that must run more than one pod without ReadWriteMany storage. Such a site can put an offload plugin in its image and set it in its values.
 

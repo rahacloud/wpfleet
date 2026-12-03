@@ -53,6 +53,10 @@ type Server struct {
 	syncer  *syncer
 	brand   *brandAssets
 
+	// databases keeps the sites' database states for the home page's
+	// badges.
+	databases *databaseCache
+
 	// base is the context the actions run under, canceled when Shutdown
 	// gives up waiting for them.
 	base   context.Context //nolint:containedctx // the actions outlive their requests and end with the server
@@ -105,6 +109,7 @@ func New(d Deps) (*Server, error) {
 
 		logStreams:    logStreams,
 		endLogStreams: endLogStreams,
+		databases:     newDatabaseCache(d.Ops.DatabaseStatus, now),
 	}
 	s.syncer = newSyncer(d.Repo, log, m, &s.wg)
 	s.routes()
@@ -202,6 +207,7 @@ func (s *Server) routes() {
 	site.POST("/admin", s.admin)
 	site.POST("/backup", s.backup)
 	site.POST("/restore", s.restore)
+	s.maintenanceRoutes(site)
 }
 
 // securityHeaders sets the headers every response carries; dynamic pages

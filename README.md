@@ -21,6 +21,7 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
 - **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. Every action is in an audit log.
 - **Logs for operators.** `wpfleet logs` and a page in the web UI show a site's web server and PHP log, followed live, with a filter for errors only. Only people given the `logs` permission see them.
+- **Maintenance without a shell.** `wpfleet maint` and the web UI show when a site's database needs WordPress's update and run it after a safety backup, clear the cache and rewrite rules, and turn installed plugins on or off, all with wp-cli in the site's pod.
 
 ## A quick look
 

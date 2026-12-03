@@ -111,7 +111,7 @@ Each rule in `server.access` has these keys:
 | `group` | string | The group, from the groups claim, that the rule applies to. |
 | `environments` | list of strings | The environments the rule covers, by name, or `*` for all. |
 | `sites` | list of strings | The sites the rule covers, by name, or `*` for all. |
-| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment and deploy there), `login` (the one-time admin login), `backup` (run a backup now), `restore` (restore a backup over the site) and `logs` (read the site's web server and PHP log). Every permission includes `view`. Give `logs` to the people who run the platform, not to editors: the lines can hold visitors' addresses, search terms and other personal data. |
+| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment and deploy there), `login` (the one-time admin login), `backup` (run a backup now), `restore` (restore a backup over the site), `logs` (read the site's web server and PHP log) and `maintain` (the maintenance actions run with wp-cli in the site's pod: see whether the database needs an update and run it, flush the cache and rewrite rules, and turn installed plugins on or off; a database update takes a safety backup first when asked, without `backup`, but only when the database needs the update). Every permission includes `view`. Give `logs` to the people who run the platform, not to editors: the lines can hold visitors' addresses, search terms and other personal data. |
 
 A person's permissions are the union of every rule that matches one of their groups. For example:
 
@@ -129,7 +129,7 @@ server:
     - group: platform
       environments: ["*"]
       sites: ["*"]
-      allow: [view, deploy, login, backup, restore, logs]
+      allow: [view, deploy, login, backup, restore, logs, maintain]
     - group: shop-team
       environments: [development, staging]
       sites: [shop]

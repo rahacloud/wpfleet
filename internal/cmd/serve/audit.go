@@ -33,7 +33,8 @@ const (
 // Deployment. A promote deploys, so it gets one too.
 func eventAction(action string) bool {
 	switch ui.Action(action) {
-	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore:
+	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore,
+		ui.ActionUpdateDB, ui.ActionFlush, ui.ActionPlugin:
 		return true
 	case ui.ActionLogs: // reading logs changes nothing on the site
 		return false

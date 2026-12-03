@@ -110,6 +110,7 @@ func (c SiteCard) Primary() CardEnv {
 	if len(c.Envs) == 0 {
 		return CardEnv{
 			Env: "", Label: "", Live: false, Health: HealthUnknown, Host: "", URL: "", CanLogin: false, AdminBlockedBy: "",
+			CanMaintain: false,
 		}
 	}
 
@@ -134,6 +135,9 @@ type CardEnv struct {
 	// AdminBlockedBy is the action that would make "Open admin" refused as
 	// busy right now (only a restore does); empty when the admin can open.
 	AdminBlockedBy Action
+	// CanMaintain loads whether the site's database needs an update, for
+	// people with maintain, when the site has a ready pod to ask.
+	CanMaintain bool
 }
 
 // PublishOffer is "Publish <From> to <To>" on a card.

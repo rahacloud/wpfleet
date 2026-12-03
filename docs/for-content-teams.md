@@ -82,9 +82,17 @@ A restore replaces the website's posts, pages, users and plugin settings with th
 
 When you restore the uploaded files too, images and documents changed or deleted since the backup are put back as they were; files uploaded after the backup stay.
 
+## Maintenance
+
+If your team may maintain a website, its page has a **Maintenance** section, and the line of each copy on **Your sites** shows **Database update needed** when WordPress needs to bring the database up to date after a new version of the website. That line can be a few minutes behind; the website's page always shows the current state.
+
+- **Update database** does that update. **Back up the site first** is ticked, so a copy of the content is saved before the update; if that backup fails, the database is not touched. The box shows only when the website has backups. When the database is already up to date, the button changes nothing and saves no copy.
+- **Clear cache and refresh permalinks** helps when pages show old content or links lead to "not found".
+- **Plugins** lists the plugins installed on the website, each with **Turn on** or **Turn off**. Plugins marked **Always on** are part of the website and cannot be turned off here. Installing, updating or removing a plugin is not possible here: it reaches the website with a new version, as the platform team publishes it.
+
 ## While an action runs
 
-After you press **Publish now**, **Back up now** or **Restore the site**, a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.
+After you press **Publish now**, **Back up now**, **Restore the site** or a maintenance button, a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.
 
 When it ends, the page says what happened and what to do next: check the website, or try again and whom to ask. If it failed, it says what failed, for example "The backup failed."
 
@@ -92,7 +100,7 @@ When it ends, the page says what happened and what to do next: check the website
 
 - **Plugin and theme updates do not happen in the dashboard.** The dashboard says that updates are turned off, and that is on purpose. The platform team tests each update on the copies before the live site first (Draft and Preview, in this guide's names), and it reaches the live website with **Publish**. This keeps the live website from breaking because of an untested update.
 - **Everything is recorded.** Every action, including the ones that are refused, and every sign-in and sign-out, is written to a log with your name and the time. This protects you as much as the website.
-- **One change at a time.** While a website is being published, backed up or restored, wpfleet does not start a second publish, backup or restore on the same website. The page tells you what is running; try again when it is done.
+- **One change at a time.** While a website is being published, backed up, restored or maintained, wpfleet does not start a second publish, backup, restore or maintenance action on the same website. The page tells you what is running; try again when it is done.
 
 ## Getting help
 
