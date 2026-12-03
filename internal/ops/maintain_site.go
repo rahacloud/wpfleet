@@ -101,6 +101,10 @@ func (s CronSchedule) Overdue() int {
 	return n
 }
 
+// cronLockOverride is the wp-cli flag that makes RunDueCron ignore the
+// doing_cron lock a spawned WP-Cron request left behind.
+const cronLockOverride = "--exec=define('WP_CRON_LOCK_TIMEOUT', 0);"
+
 // CronRun is what RunDueCron did.
 type CronRun struct {
 	// Due is how many events were due when it started.
@@ -108,8 +112,9 @@ type CronRun struct {
 	// Ran says wp-cli ran them; false when none was due or another run
 	// held WP-Cron's lock.
 	Ran bool `json:"ran"`
-	// Busy says another WP-Cron run, from a visit or another wp-cli, held
-	// the lock, so wp-cli ran nothing; trying again later runs them.
+	// Busy says wp-cli still found WP-Cron's lock held and ran nothing;
+	// trying again later runs them. RunDueCron sets the lock timeout to 0,
+	// so this is a safeguard for a wp-cli that checks the lock otherwise.
 	Busy bool `json:"busy"`
 }
 
@@ -253,7 +258,15 @@ func RunDueCron(
 		return res, nil
 	}
 
-	args := []string{"cron", "event", "run", "--due-now"}
+	// Every request to a site, the kubelet's probes included, makes
+	// WordPress spawn WP-Cron: it takes the doing_cron lock for
+	// WP_CRON_LOCK_TIMEOUT (60 s) and calls its own public address. Where
+	// that call cannot leave the pod, nothing runs and the next probe takes
+	// the lock again, so the lock is always held and a plain --due-now
+	// skips every time. A lock timeout of 0, for this process only, lets the
+	// run go ahead; WordPress's constants are defined only when not yet
+	// defined, and --exec runs before WordPress loads.
+	args := []string{"cron", "event", "run", "--due-now", cronLockOverride}
 	c.log(progress, "$ wp "+strings.Join(args, " ")+"\n")
 
 	out, err := c.output(ctx, args...)

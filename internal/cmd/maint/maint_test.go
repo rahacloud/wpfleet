@@ -388,7 +388,9 @@ func TestCron(t *testing.T) {
 	res, err = run(t, false, nil, "cron", "run", "blog")
 	testutil.NoError(t, err)
 	testutil.DeepEqual(t, "commands", res.wp.commands(),
-		[]string{"blog-0: cron event run --due-now --url=https://blog.staging.example.com/"})
-	testutil.Contains(t, "log", res.stdout, "$ wp cron event run --due-now", "Executed the cron event")
+		[]string{"blog-0: cron event run --due-now --exec=define('WP_CRON_LOCK_TIMEOUT', 0); " +
+			"--url=https://blog.staging.example.com/"})
+	testutil.Contains(t, "log", res.stdout,
+		"$ wp cron event run --due-now --exec=define('WP_CRON_LOCK_TIMEOUT', 0);", "Executed the cron event")
 	testutil.Contains(t, "stderr", res.stderr, "Ran the 1 due event of blog in staging.")
 }

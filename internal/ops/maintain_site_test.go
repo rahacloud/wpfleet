@@ -17,7 +17,7 @@ const (
 	callBlogPublic  = "option get blog_public"
 	callCronList    = "cron event list --format=json --fields=hook,time,recurrence,interval"
 	callClock       = "eval echo time();"
-	callCronRun     = "cron event run --due-now"
+	callCronRun     = "cron event run --due-now --exec=define('WP_CRON_LOCK_TIMEOUT', 0);"
 )
 
 // The answers of wp maintenance-mode status.
@@ -257,7 +257,8 @@ func TestRunDueCron(t *testing.T) {
 	testutil.NoError(t, err)
 	testutil.Equal(t, "run", res, ops.CronRun{Due: 2, Ran: true, Busy: false})
 	testutil.DeepEqual(t, "changes", w.changes(), []string{callCronRun})
-	testutil.Contains(t, "log", log.String(), "$ wp cron event run --due-now", "Executed the cron event")
+	testutil.Contains(t, "log", log.String(),
+		"$ wp cron event run --due-now --exec=define('WP_CRON_LOCK_TIMEOUT', 0);", "Executed the cron event")
 
 	// Another run holds doing_cron: wp-cli warns on stderr, prints nothing
 	// on stdout and exits 0.
