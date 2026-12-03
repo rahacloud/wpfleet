@@ -6,10 +6,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/rahacloud/wpfleet/internal/domain/access"
 	"github.com/rahacloud/wpfleet/internal/domain/audit"
+	"github.com/rahacloud/wpfleet/internal/infra/web"
 	"github.com/rahacloud/wpfleet/internal/ops"
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
@@ -228,5 +230,31 @@ func TestEndLogStreamsStopsAFollowedLog(t *testing.T) {
 	w := <-done
 	testutil.Equal(t, "status", w.Code, http.StatusOK)
 	testutil.Contains(t, "events", w.Body.String(), "event: end\n", "wpfleet is restarting")
+	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultOK)
+}
+
+// A page left open on a busy site would grow until the browser slowed down,
+// so the stream ends after web.MaxLogLines lines, with an end event that
+// says to reload, and drops the lines that come after.
+func TestLogsStreamStopsWhenThePageIsFull(t *testing.T) {
+	t.Parallel()
+
+	h := newLogsHarness(t)
+	h.ops.block = true
+	h.ops.logLines = make([]ops.LogLine, web.MaxLogLines+10)
+
+	for i := range h.ops.logLines {
+		h.ops.logLines[i] = ops.LogLine{Pod: h.ops.logLines[0].Pod, Text: "line " + strconv.Itoa(i), Error: false}
+	}
+
+	cookie, _ := h.as(operator(), "")
+
+	w := h.request(http.MethodGet, "/sites/staging/blog/logs/stream", nil, cookie)
+	body := w.Body.String()
+	testutil.Equal(t, "lines", strings.Count(body, "event: line\n"), web.MaxLogLines)
+	testutil.Contains(t, "events", body,
+		"line "+strconv.Itoa(web.MaxLogLines-1)+"\n", "event: end\n", "stopped after "+strconv.Itoa(web.MaxLogLines)+" lines",
+		"wf-badge-warn")
+	testutil.NotContains(t, "events", body, "line "+strconv.Itoa(web.MaxLogLines)+"\n")
 	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultOK)
 }

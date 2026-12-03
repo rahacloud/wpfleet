@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/a-h/templ"
@@ -21,6 +22,14 @@ import (
 // logTail is how many of each pod's last lines the logs page starts with,
 // before it follows the new ones.
 const logTail = 200
+
+// maxLogLines is how many lines one logs page shows before its stream ends.
+// A followed log never ends by itself, and the page appends every line, so
+// a page left open on a busy site would grow until the browser slowed down
+// or ran out of memory. The page cannot drop its oldest lines, since the
+// Content-Security-Policy runs no script of its own, so the stream stops
+// instead and the page says to reload it for the newest lines.
+const maxLogLines = 25 * logTail
 
 // The SSE event names of the logs page.
 const (
@@ -169,37 +178,77 @@ func (s *Server) followLogs(c *echo.Context, t target, errorsOnly bool) error {
 		w.keepAlive(ctx)
 	}()
 
+	var sent atomic.Int64
+
 	err := s.deps.Ops.FollowLogs(ctx, t.env, t.site, logTail, errorsOnly, func(line ops.LogLine) {
+		n := sent.Add(1)
+		if n > maxLogLines {
+			return
+		}
+
 		w.event(eventLogLine, ui.LogLine(line.Text, line.Error))
+
+		if n == maxLogLines {
+			cancel()
+		}
 	})
 
-	// Whether the browser went away or the server stops is read before the
-	// keep-alive is stopped, since stopping it ends ctx as well.
+	// Whether the page is full, the browser went away or the server stops
+	// is read before the keep-alive is stopped, since stopping it ends ctx
+	// as well.
+	full := sent.Load() >= maxLogLines
 	gone, stopping := ctx.Err() != nil, s.logStreams.Err() != nil
 
 	cancel()
 	<-keepAliveDone
 
-	text, bad := l.T(i18n.LogsEnded), false
-
-	switch {
-	case err == nil && stopping:
-		// The browser is still there, and without an end it would reconnect
-		// to the next server on its own.
-		text = l.T(i18n.LogsServerStopped)
-	case err == nil && gone:
+	text, bad, tell := s.logsEnd(ctx, t, l, err, logsStop{full: full, gone: gone, stopping: stopping})
+	if !tell {
 		return nil // the browser went away; there is nobody to tell
-	case errors.Is(err, ops.ErrNoLogPods):
-		text, bad = l.T(i18n.LogsNoPods), true
-	case err != nil:
-		s.log.WarnContext(ctx, "reading a site's logs", "env", t.env, "site", t.site, "error", err)
-
-		text, bad = l.T(i18n.LogsUnavailable), true
 	}
 
 	w.end(eventLogEnd, ui.LogsEnd(l, text, bad))
 
 	return err
+}
+
+// logsStop is what was going on when a followed log stopped.
+type logsStop struct {
+	// full is true when the page got as many lines as it keeps.
+	full bool
+	// gone is true when the stream's context ended: the browser went away,
+	// the page is full, or the server stops.
+	gone bool
+	// stopping is true when the server stops.
+	stopping bool
+}
+
+// logsEnd returns the text that says why a followed log stopped, whether
+// that is bad, and whether there is a browser to tell; it logs the error
+// that stopped the logs from being read.
+func (s *Server) logsEnd(
+	ctx context.Context, t target, l i18n.Lang, err error, stop logsStop,
+) (string, bool, bool) {
+	switch {
+	case err == nil && stop.full:
+		// The page holds as many lines as it can keep; the end stops the
+		// browser from reconnecting and starting over on its own.
+		return l.T(i18n.LogsFull, l.Int(maxLogLines)), false, true
+	case err == nil && stop.stopping:
+		// The browser is still there, and without an end it would reconnect
+		// to the next server on its own.
+		return l.T(i18n.LogsServerStopped), false, true
+	case err == nil && stop.gone:
+		return "", false, false
+	case errors.Is(err, ops.ErrNoLogPods):
+		return l.T(i18n.LogsNoPods), true, true
+	case err != nil:
+		s.log.WarnContext(ctx, "reading a site's logs", "env", t.env, "site", t.site, "error", err)
+
+		return l.T(i18n.LogsUnavailable), true, true
+	default:
+		return l.T(i18n.LogsEnded), false, true
+	}
 }
 
 // eventWriter writes server-sent events to one response from several

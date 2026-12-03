@@ -458,6 +458,9 @@ const (
 	// LogsIntroErrors says what the logs page shows with errors only (%s:
 	// how many errors of each pod).
 	LogsIntroErrors
+	// LogsFull says the log stopped because the page holds as many lines
+	// as it keeps (%s: how many lines).
+	LogsFull
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -685,6 +688,7 @@ var english = [keyCount]string{
 	LogsStopped:         "Stopped",
 	LogsServerStopped:   "The log stopped because wpfleet is restarting. Reload the page in a minute to follow it again.",
 	LogsIntroErrors:     "The errors the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
+	LogsFull:            "The log stopped after %s lines, so that the page stays fast. Reload the page to follow the newest lines.",
 }
 
 // persian is the Persian catalogue.
@@ -909,4 +913,5 @@ var persian = [keyCount]string{
 	LogsStopped:         "متوقف شد",
 	LogsServerStopped:   "گزارش متوقف شد چون wpfleet در حال راه‌اندازی دوباره است. یک دقیقهٔ دیگر صفحه را تازه کنید تا دوباره دنبالش کنید.",
 	LogsIntroErrors:     "خطاهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s خطای آخر هر پاد، و سپس خطاهای تازه به محض رسیدن.",
+	LogsFull:            "گزارش پس از %s سطر متوقف شد تا صفحه کند نشود. برای دنبال کردن تازه‌ترین سطرها، صفحه را تازه کنید.",
 }

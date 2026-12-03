@@ -20,3 +20,6 @@ func (s *Server) HomeView(ctx context.Context, sess session.Session) (ui.HomeVie
 
 	return view, err
 }
+
+// MaxLogLines is how many lines one logs page shows before its stream ends.
+const MaxLogLines = maxLogLines
