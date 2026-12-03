@@ -95,6 +95,9 @@ const (
 	ActionBackup Action = "backup"
 	// ActionRestore restores a backup.
 	ActionRestore Action = "restore"
+	// ActionRollback puts a site's file back as an earlier commit held it
+	// and deploys it.
+	ActionRollback Action = "rollback"
 )
 
 // Label names the action in l.
@@ -110,6 +113,8 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionBackup)
 	case ActionRestore:
 		return l.T(i18n.ActionRestore)
+	case ActionRollback:
+		return l.T(i18n.ActionRollback)
 	default:
 		return string(a)
 	}
@@ -179,6 +184,9 @@ type HistoryEntry struct {
 	When time.Time
 	// Subject is the commit's first line.
 	Subject string
+	// RollbackURL leads to the page that asks before a rollback to this
+	// version; empty shows no link.
+	RollbackURL string
 }
 
 // DiffView is what a deploy would change.

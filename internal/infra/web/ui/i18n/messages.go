@@ -424,6 +424,44 @@ const (
 	PublishNow
 	// NothingToPublish says the target already has the source's version (%s: to, %s: from).
 	NothingToPublish
+	// ActionRollback names the rollback action.
+	ActionRollback
+	// TaskHeadingRollback heads a rollback's progress (%s: site, %s: environment).
+	TaskHeadingRollback
+	// HistoryActionLabel heads the column of the actions on a version of the site file.
+	HistoryActionLabel
+	// RollbackToThis leads from a version in the site file's history to the page that asks before a rollback to it.
+	RollbackToThis
+	// RollbackTitle heads the page that asks before a rollback (%s: site).
+	RollbackTitle
+	// RollbackIntro says what a rollback changes (%s: site, %s: environment).
+	RollbackIntro
+	// RollbackSecretsKept says a rollback keeps the database password and the WordPress keys.
+	RollbackSecretsKept
+	// RollbackSharedNote says only the site's own file goes back (%s: environment).
+	RollbackSharedNote
+	// RollbackLive says the environment is the live site, so visitors see the rollback at once (%s: environment).
+	RollbackLive
+	// RollbackDiffTitle heads what a rollback changes in the site file.
+	RollbackDiffTitle
+	// RollbackNow is the button that rolls back after the person read what it changes.
+	RollbackNow
+	// NothingToRollBack says the site already has the settings of the version (%s: site, %s: environment).
+	NothingToRollBack
+	// RollbackUnavailable says the site cannot be rolled back to the version.
+	RollbackUnavailable
+	// FailedRollback says committing the rollback failed.
+	FailedRollback
+	// RollbackChanged says the site file changed since the person saw the rollback, so nothing was done.
+	RollbackChanged
+	// RollbackNoRevision says no version was chosen, so nothing was rolled back.
+	RollbackNoRevision
+	// SettingsRolledBack says the earlier settings are saved, in plain words.
+	SettingsRolledBack
+	// RolledBack says the rollback was committed (%s: the commit).
+	RolledBack
+	// AlreadyRolledBack says the site already has the version's settings, so it is only updated again.
+	AlreadyRolledBack
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -635,11 +673,30 @@ var english = [keyCount]string{
 	PublishConfirmLive:  "%s is the live site: visitors see the new version as soon as it is done.",
 	PublishNow:          "Publish now",
 	NothingToPublish:    "%s already has the same version as %s; there is nothing new to publish.",
+	ActionRollback:      "Roll back",
+	TaskHeadingRollback: "Rolling back %s in %s",
+	HistoryActionLabel:  "Action",
+	RollbackToThis:      "Roll back to this version",
+	RollbackTitle:       "Roll %s back to an earlier version?",
+	RollbackIntro:       "The settings of %s in %s go back to how they were after this change:",
+	RollbackSecretsKept: "The database password and the WordPress keys stay as they are now, so the site keeps its database and nobody is signed out.",
+	RollbackSharedNote:  "Only this site's own settings file goes back. The settings every site in %s shares, and the chart, stay as they are now.",
+	RollbackLive:        "%s is the live site: visitors see the earlier version as soon as it is done.",
+	RollbackDiffTitle:   "What changes in the settings file",
+	RollbackNow:         "Roll back now",
+	NothingToRollBack:   "%s in %s already has the settings of this version; there is nothing to roll back.",
+	RollbackUnavailable: "The site cannot be rolled back to this version.",
+	FailedRollback:      "Rolling back the settings failed; nothing was deployed.",
+	RollbackChanged:     "The site's settings changed since you looked at them, so nothing was changed. Open the version history and try again.",
+	RollbackNoRevision:  "Choose a version to roll back to; nothing was changed.",
+	SettingsRolledBack:  "The earlier settings are saved.",
+	RolledBack:          "Rolled back as commit %s.",
+	AlreadyRolledBack:   "The site already has these settings; updating it again.",
 }
 
 // persian is the Persian catalogue.
 //
-//nolint:dupl,gochecknoglobals,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide
+//nolint:dupl,gochecknoglobals,gosec,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide; G101 takes the Persian word for password in a sentence for a credential
 var persian = [keyCount]string{
 	SignOut:            "خروج",
 	LanguageLabel:      "زبان",
@@ -843,4 +900,23 @@ var persian = [keyCount]string{
 	PublishConfirmLive:  "%s سایت اصلی است: بازدیدکنندگان نسخهٔ تازه را به محض پایان کار می‌بینند.",
 	PublishNow:          "همین حالا منتشر شود",
 	NothingToPublish:    "%s همان نسخهٔ %s را دارد؛ چیز تازه‌ای برای انتشار نیست.",
+	ActionRollback:      "بازگشت به نسخهٔ قبلی",
+	TaskHeadingRollback: "بازگرداندن %s در %s به نسخهٔ قبلی",
+	HistoryActionLabel:  "اقدام",
+	RollbackToThis:      "بازگشت به این نسخه",
+	RollbackTitle:       "%s به نسخهٔ قبلی برگردد؟",
+	RollbackIntro:       "تنظیمات %s در %s به همان حالتی برمی‌گردد که پس از این تغییر بود:",
+	RollbackSecretsKept: "گذرواژهٔ پایگاه داده و کلیدهای وردپرس همان که اکنون هست می‌ماند؛ پس سایت پایگاه داده‌اش را نگه می‌دارد و کسی از حساب خود بیرون نمی‌افتد.",
+	RollbackSharedNote:  "فقط فایل تنظیمات خود این سایت برمی‌گردد. تنظیماتی که همهٔ سایت‌های %s با هم دارند، و چارت، همان که اکنون هست می‌ماند.",
+	RollbackLive:        "%s سایت اصلی است: بازدیدکنندگان نسخهٔ قبلی را به محض پایان کار می‌بینند.",
+	RollbackDiffTitle:   "آنچه در فایل تنظیمات تغییر می‌کند",
+	RollbackNow:         "همین حالا برگردانده شود",
+	NothingToRollBack:   "%s در %s همین حالا تنظیمات این نسخه را دارد؛ چیزی برای بازگرداندن نیست.",
+	RollbackUnavailable: "سایت را نمی‌توان به این نسخه برگرداند.",
+	FailedRollback:      "بازگرداندن تنظیمات ناموفق بود؛ چیزی مستقر نشد.",
+	RollbackChanged:     "تنظیمات سایت پس از آنکه آن را دیدید تغییر کرد، پس چیزی تغییر نکرد. تاریخچهٔ نسخه‌ها را باز کنید و دوباره امتحان کنید.",
+	RollbackNoRevision:  "نسخه‌ای را برای بازگشت انتخاب کنید؛ چیزی تغییر نکرد.",
+	SettingsRolledBack:  "تنظیمات قبلی ذخیره شد.",
+	RolledBack:          "با کامیت %s برگردانده شد.",
+	AlreadyRolledBack:   "سایت همین تنظیمات را دارد؛ دوباره به‌روز می‌شود.",
 }

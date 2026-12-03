@@ -171,7 +171,7 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		Sessions:      sessions,
 		Access:        policy,
 		Repo:          fleetClone,
-		Ops:           web.FleetOps{Dir: fleetClone.Dir, Getenv: o.getenv, Authors: fleetClone},
+		Ops:           web.FleetOps{Dir: fleetClone.Dir, Getenv: o.getenv, Authors: fleetClone, Revisions: fleetClone},
 		Locks:         &ops.Locks{Beside: web.Beside},
 		Audit:         auditor.write,
 		Logger:        log,

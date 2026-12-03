@@ -138,6 +138,8 @@ func taskHeading(l i18n.Lang, t TaskView) string {
 		return l.T(i18n.TaskHeadingBackup, t.Site, t.EnvLabel)
 	case ActionRestore:
 		return l.T(i18n.TaskHeadingRestore, t.Site, t.EnvLabel)
+	case ActionRollback:
+		return l.T(i18n.TaskHeadingRollback, t.Site, t.EnvLabel)
 	case ActionLogin:
 		return l.T(i18n.TaskTitle, t.Action.Label(l), t.Site, t.EnvLabel)
 	default:

@@ -310,6 +310,7 @@ templ HistoryFragment(l i18n.Lang, entries []HistoryEntry, failed bool) {
 							<th scope="col">{ l.T(i18n.AuthorLabel) }</th>
 							<th scope="col">{ l.T(i18n.ChangeLabel) }</th>
 							<th scope="col">{ l.T(i18n.CommitLabel) }</th>
+							<th scope="col">{ l.T(i18n.HistoryActionLabel) }</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -319,6 +320,11 @@ templ HistoryFragment(l i18n.Lang, entries []HistoryEntry, failed bool) {
 								<td>{ e.Author }</td>
 								<td>{ e.Subject }</td>
 								<td><code>{ e.SHA }</code></td>
+								<td>
+									if e.RollbackURL != "" {
+										<a href={ templ.SafeURL(e.RollbackURL) }>{ l.T(i18n.RollbackToThis) }</a>
+									}
+								</td>
 							</tr>
 						}
 					</tbody>

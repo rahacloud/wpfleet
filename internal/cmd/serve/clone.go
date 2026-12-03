@@ -125,6 +125,12 @@ func (c *clone) CommitAuthor(ctx context.Context, sha string) (gitrepo.Signature
 	return c.repo.CommitAuthor(ctx, sha)
 }
 
+// FileAt reads a fleet file at an earlier commit the clone has, for a
+// rollback's plan; snapshots have no .git to look in.
+func (c *clone) FileAt(ctx context.Context, rev, path string) (gitrepo.FileVersion, error) {
+	return c.repo.FileAt(ctx, rev, path)
+}
+
 // Dir is the snapshot of the newest commit, which holds the fleet. It never
 // waits for a Sync or a Commit in progress; it returns the snapshot from
 // before it until that one is taken.

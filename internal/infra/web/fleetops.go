@@ -24,10 +24,13 @@ type FleetOps struct {
 	// the clone; nil looks in the Git repository holding Dir, which a
 	// snapshot does not have.
 	Authors ops.CommitAuthors
+	// Revisions reads a site file at an earlier commit for a rollback's
+	// plan, in the clone; nil looks in the Git repository holding Dir.
+	Revisions ops.RevisionFiles
 }
 
 // Interface check.
-var _ Operations = FleetOps{Dir: nil, Getenv: nil, Authors: nil}
+var _ Operations = FleetOps{Dir: nil, Getenv: nil, Authors: nil, Revisions: nil}
 
 // Environments lists the fleet's environments.
 func (o FleetOps) Environments() ([]Environment, error) {

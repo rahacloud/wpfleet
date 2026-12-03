@@ -111,7 +111,7 @@ Each rule in `server.access` has these keys:
 | `group` | string | The group, from the groups claim, that the rule applies to. |
 | `environments` | list of strings | The environments the rule covers, by name, or `*` for all. |
 | `sites` | list of strings | The sites the rule covers, by name, or `*` for all. |
-| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment and deploy there), `login` (the one-time admin login), `backup` (run a backup now) and `restore` (restore a backup over the site). Every permission includes `view`. |
+| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment, deploy there, and roll a site back to an earlier version of its file), `login` (the one-time admin login), `backup` (run a backup now) and `restore` (restore a backup over the site). Every permission includes `view`. |
 
 A person's permissions are the union of every rule that matches one of their groups. For example:
 

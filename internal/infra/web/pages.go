@@ -344,7 +344,7 @@ func (s *Server) diffFragment(c *echo.Context) error {
 }
 
 // historyFragment is the Git history of the site's file, for people with
-// deploy.
+// deploy, each older version with a link to roll back to it.
 func (s *Server) historyFragment(c *echo.Context) error {
 	env, site := c.Param("env"), c.Param("site")
 	err := s.viewable(c, env, site)
@@ -379,10 +379,16 @@ func (s *Server) history(c *echo.Context, env, site string) ([]ui.HistoryEntry, 
 	}
 
 	entries := make([]ui.HistoryEntry, 0, len(log))
-	for _, e := range log {
+	for i, e := range log {
 		entries = append(entries, ui.HistoryEntry{
-			SHA: ui.ShortSHA(e.SHA), Author: e.Author, When: e.When, Subject: e.Subject,
+			SHA: ui.ShortSHA(e.SHA), Author: e.Author, When: e.When, Subject: e.Subject, RollbackURL: "",
 		})
+
+		// The newest commit is the file as it is, so only the older ones
+		// can be rolled back to.
+		if i > 0 {
+			entries[i].RollbackURL = rollbackURL(env, site, e.SHA)
+		}
 	}
 
 	return entries, nil

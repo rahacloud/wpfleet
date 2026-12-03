@@ -61,3 +61,5 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 **Resource sizing advice and cost reports.** Per-site `resources`, `replicas` and autoscaling already exist, and the Vertical Pod Autoscaler and tools such as OpenCost do recommendations and cost by label better than wpfleet could; wpfleet keeps its labels consistent so they can group by site.
 
 **Queued publications at a set time.** A queue is state, and the server keeps none; a scheduled merge in the Git host or a CI job does it today.
+
+**`helm rollback` from the server or the CLI.** A Helm rollback puts the cluster back without a commit, so the cluster no longer matches Git and the next deploy undoes it. `wpfleet rollback` and the server's "Roll back to this version" write the old site file as a new commit and deploy that instead.
