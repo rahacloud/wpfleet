@@ -406,8 +406,9 @@ func failed(fail i18n.Key, err error, commit, detail string) outcome {
 // start runs work in the background as a task of the person in sess, under
 // the lock already taken, and redirects the browser to its progress page.
 // The action is audited as started before it runs, so it is in the log even
-// when the process dies under it; when work ends the lock is released, the
-// result is written to the task and the action is audited again with it.
+// when the process dies under it; when work ends the lock is released, then
+// the result is written to the task, so a person who acts again as soon as
+// it ends is not refused as busy, and the action is audited again with it.
 func (s *Server) start(
 	c *echo.Context, sess session.Session, env, site string, action ui.Action,
 	release func(), work func(context.Context, *task) outcome,
@@ -421,12 +422,14 @@ func (s *Server) start(
 
 	s.wg.Go(func() {
 		defer s.metrics.running.Dec()
-		defer release()
-		// Whatever the action did to the site, its database state may have
-		// changed with it.
-		defer s.databases.forget(env, site)
 
 		out := work(s.base, t)
+
+		// Whatever the action did to the site, its database state may have
+		// changed with it.
+		s.databases.forget(env, site)
+		release()
+
 		rec := s.record(sess, action, env, site)
 		rec.Commit, rec.Detail = out.commit, out.detail
 
