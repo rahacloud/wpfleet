@@ -69,7 +69,7 @@ func newCommand(d deps) *cli.Command {
 			//nolint:exhaustruct_v5 // urfave/cli flags are configured by their set fields
 			&cli.IntFlag{
 				Name:  flagTail,
-				Usage: "only the last this many lines of each pod; default: all of them",
+				Usage: "only the last this many lines of each pod, or of its errors with --errors; default: all of them",
 				Validator: func(n int) error {
 					return nonNegative(flagTail, n)
 				},

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"strconv"
 	"testing"
 
@@ -115,7 +116,8 @@ func TestLogsPage(t *testing.T) {
 	testutil.Equal(t, "opening the page reads nothing", len(h.ops.called("FollowLogs")), 0)
 
 	errs := h.request(http.MethodGet, "/sites/staging/blog/logs?errors=1", nil, cookie)
-	testutil.Contains(t, "errors page", errs.Body.String(), `sse-connect="/sites/staging/blog/logs/stream?errors=1"`)
+	testutil.Contains(t, "errors page", errs.Body.String(),
+		`sse-connect="/sites/staging/blog/logs/stream?errors=1"`, "The errors the web server and PHP write")
 
 	fa := h.sessions.signIn(operator(), "fa")
 	testutil.Contains(t, "persian", h.request(http.MethodGet, "/sites/staging/blog/logs", nil, fa).Body.String(),
@@ -134,6 +136,7 @@ func TestLogsStreamIsAuditedWithoutTheLines(t *testing.T) {
 	testutil.Equal(t, "status", w.Code, http.StatusOK)
 	testutil.Equal(t, "type", w.Header().Get("Content-Type"), "text/event-stream")
 	testutil.Contains(t, "events", w.Body.String(),
+		"event: start\ndata: <span></span>\n\n",
 		"event: line\ndata: <span>10.0.0.1 - - [02/Dec/2026:10:00:00 +0000] &#34;GET /?q=&lt;script&gt;",
 		`event: line`+"\n"+`data: <strong class="wf-page-log-error">[Wed Dec 02`,
 		"event: end\n", "The log stopped")
@@ -204,7 +207,9 @@ func TestLogsStreamUnknownSite(t *testing.T) {
 }
 
 // A followed log never ends by itself, so a stopping server ends it, and the
-// end is still audited.
+// end is still audited. The browser is still there, so it gets the end
+// event, without which it would reconnect to the next server and show the
+// last lines again.
 func TestEndLogStreamsStopsAFollowedLog(t *testing.T) {
 	t.Parallel()
 
@@ -212,14 +217,16 @@ func TestEndLogStreamsStopsAFollowedLog(t *testing.T) {
 	h.ops.block = true
 	cookie, _ := h.as(operator(), "")
 
-	done := make(chan int)
+	done := make(chan *httptest.ResponseRecorder)
 
 	go func() {
-		done <- h.request(http.MethodGet, "/sites/staging/blog/logs/stream", nil, cookie).Code
+		done <- h.request(http.MethodGet, "/sites/staging/blog/logs/stream", nil, cookie)
 	}()
 
 	h.server.EndLogStreams()
 
-	testutil.Equal(t, "status", <-done, http.StatusOK)
+	w := <-done
+	testutil.Equal(t, "status", w.Code, http.StatusOK)
+	testutil.Contains(t, "events", w.Body.String(), "event: end\n", "wpfleet is restarting")
 	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultOK)
 }

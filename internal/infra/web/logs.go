@@ -24,8 +24,9 @@ const logTail = 200
 
 // The SSE event names of the logs page.
 const (
-	eventLogLine = "line"
-	eventLogEnd  = "end"
+	eventLogStart = "start"
+	eventLogLine  = "line"
+	eventLogEnd   = "end"
 )
 
 // errorsParam is the query parameter that keeps only the errors.
@@ -88,12 +89,12 @@ func (s *Server) logsPage(c *echo.Context) error {
 	return render(c, http.StatusOK, ui.LogsPage(s.page(c, l.T(i18n.LogsTitle, site, view.EnvLabel)), view))
 }
 
-// logsStream follows a site's logs as server-sent events: each line as it
-// comes, then one end event that says why the stream stopped, after which
-// the page does not reconnect. Reading the logs is audited like an action
-// that runs in the background, started when the stream opens and ok or
-// failed when it ends, since the lines can hold personal data; a refusal is
-// audited as denied.
+// logsStream follows a site's logs as server-sent events: a start event that
+// empties the page's lines, each line as it comes, then one end event that
+// says why the stream stopped, after which the page does not reconnect.
+// Reading the logs is audited like an action that runs in the background,
+// started when the stream opens and ok or failed when it ends, since the
+// lines can hold personal data; a refusal is audited as denied.
 func (s *Server) logsStream(c *echo.Context) error {
 	t := target{sess: sessionOf(c), env: c.Param("env"), site: c.Param("site"), action: ui.ActionLogs}
 	ctx := c.Request().Context()
@@ -142,9 +143,10 @@ func (s *Server) logsStream(c *echo.Context) error {
 	return nil
 }
 
-// followLogs streams the lines and the end event, and returns the error that
-// stopped the logs from being read; a browser that went away or a server
-// that stops is not one.
+// followLogs streams the start event, the lines and the end event, and
+// returns the error that stopped the logs from being read; a browser that
+// went away or a server that stops is not one. A stopping server still
+// sends the end, so the page does not reconnect to the next one.
 func (s *Server) followLogs(c *echo.Context, t target, errorsOnly bool) error {
 	ctx, cancel := context.WithCancel(c.Request().Context())
 	defer cancel()
@@ -154,6 +156,10 @@ func (s *Server) followLogs(c *echo.Context, t target, errorsOnly bool) error {
 
 	l := s.lang(c)
 	w := newEventWriter(ctx, c.Response())
+
+	// A browser that reconnects after a cut gets the last lines again, so
+	// they replace what the page shows rather than repeat under it.
+	w.event(eventLogStart, ui.LogsStart())
 
 	keepAliveDone := make(chan struct{})
 
@@ -169,7 +175,7 @@ func (s *Server) followLogs(c *echo.Context, t target, errorsOnly bool) error {
 
 	// Whether the browser went away or the server stops is read before the
 	// keep-alive is stopped, since stopping it ends ctx as well.
-	gone := ctx.Err() != nil
+	gone, stopping := ctx.Err() != nil, s.logStreams.Err() != nil
 
 	cancel()
 	<-keepAliveDone
@@ -177,8 +183,12 @@ func (s *Server) followLogs(c *echo.Context, t target, errorsOnly bool) error {
 	text, bad := l.T(i18n.LogsEnded), false
 
 	switch {
+	case err == nil && stopping:
+		// The browser is still there, and without an end it would reconnect
+		// to the next server on its own.
+		text = l.T(i18n.LogsServerStopped)
 	case err == nil && gone:
-		return nil // the browser went away or the server stops; there is nobody to tell
+		return nil // the browser went away; there is nobody to tell
 	case errors.Is(err, ops.ErrNoLogPods):
 		text, bad = l.T(i18n.LogsNoPods), true
 	case err != nil:
@@ -218,8 +228,9 @@ func newEventWriter(ctx context.Context, w http.ResponseWriter) *eventWriter {
 	return &eventWriter{mu: sync.Mutex{}, ctx: ctx, w: w, rc: rc, broken: false}
 }
 
-// event writes one event and flushes it. After a write failed, because the
-// browser went away, it writes nothing more.
+// event writes one event and flushes it, unless the stream's context ended.
+// After a write failed, because the browser went away, it writes nothing
+// more.
 func (e *eventWriter) event(name string, comp templ.Component) {
 	e.write(e.ctx, name, comp)
 }
@@ -234,13 +245,19 @@ func (e *eventWriter) write(ctx context.Context, name string, comp templ.Compone
 	e.mu.Lock()
 	defer e.mu.Unlock()
 
-	if e.broken {
+	// A line that comes after the stream's context ended is not sent; it
+	// must not mark the stream broken either, or the end event would be
+	// lost with it.
+	if e.broken || ctx.Err() != nil {
 		return
 	}
 
 	err := writeEvent(ctx, e.w, name, comp)
 	if err != nil {
-		e.broken = true
+		// An event cut off by its context ending was rendered into a
+		// buffer and never written, so only a failure without that is a
+		// broken stream.
+		e.broken = ctx.Err() == nil
 
 		return
 	}

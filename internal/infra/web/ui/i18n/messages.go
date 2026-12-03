@@ -453,6 +453,11 @@ const (
 	LogsEnded
 	// LogsStopped marks the log as no longer followed.
 	LogsStopped
+	// LogsServerStopped says the log stopped because the server restarts.
+	LogsServerStopped
+	// LogsIntroErrors says what the logs page shows with errors only (%s:
+	// how many errors of each pod).
+	LogsIntroErrors
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -678,6 +683,8 @@ var english = [keyCount]string{
 	LogsUnavailable:     "The logs could not be read right now. Try again in a minute.",
 	LogsEnded:           "The log stopped, perhaps because the site restarted. Reload the page to follow it again.",
 	LogsStopped:         "Stopped",
+	LogsServerStopped:   "The log stopped because wpfleet is restarting. Reload the page in a minute to follow it again.",
+	LogsIntroErrors:     "The errors the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
 }
 
 // persian is the Persian catalogue.
@@ -900,4 +907,6 @@ var persian = [keyCount]string{
 	LogsUnavailable:     "گزارش‌ها الان خوانده نشد. یک دقیقهٔ دیگر دوباره امتحان کنید.",
 	LogsEnded:           "گزارش متوقف شد، شاید چون سایت دوباره راه‌اندازی شد. برای دنبال کردن دوباره، صفحه را تازه کنید.",
 	LogsStopped:         "متوقف شد",
+	LogsServerStopped:   "گزارش متوقف شد چون wpfleet در حال راه‌اندازی دوباره است. یک دقیقهٔ دیگر صفحه را تازه کنید تا دوباره دنبالش کنید.",
+	LogsIntroErrors:     "خطاهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s خطای آخر هر پاد، و سپس خطاهای تازه به محض رسیدن.",
 }

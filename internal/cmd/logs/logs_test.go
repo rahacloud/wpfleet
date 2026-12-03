@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/urfave/cli/v3"
 
@@ -89,33 +90,41 @@ func runLogs(t *testing.T, fake *fakeLogs, globals []string, args ...string) (st
 	return stdout.String(), nil
 }
 
+// noOptions are log options with nothing set.
+func noOptions() kube.LogOptions {
+	return kube.LogOptions{Follow: false, Since: 0, Tail: 0, SinceTime: time.Time{}, Timestamps: false}
+}
+
 func TestCommand(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeLogs{text: accessLine + "\n" + errorLine + "\n", asked: kube.LogOptions{Follow: false, Since: 0, Tail: 0}}
+	fake := &fakeLogs{text: accessLine + "\n" + errorLine + "\n", asked: noOptions()}
 
 	out, err := runLogs(t, fake, nil, "blog")
 	testutil.NoError(t, err)
 	testutil.Equal(t, "stdout", out, accessLine+"\n"+errorLine+"\n")
-	testutil.Equal(t, "options", fake.asked, kube.LogOptions{Follow: false, Since: 0, Tail: 0})
+	testutil.Equal(t, "options", fake.asked, noOptions())
 }
 
 func TestCommandFlags(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeLogs{text: accessLine + "\n" + errorLine + "\n", asked: kube.LogOptions{Follow: false, Since: 0, Tail: 0}}
+	fake := &fakeLogs{text: accessLine + "\n" + errorLine + "\n", asked: noOptions()}
 
 	out, err := runLogs(t, fake, nil, "--since", "2h", "--tail", "50", "--errors", "blog")
 	testutil.NoError(t, err)
 	testutil.Equal(t, "only the error", out, errorLine+"\n")
 	testutil.Equal(t, "since", fake.asked.Since.String(), "2h0m0s")
-	testutil.Equal(t, "tail", fake.asked.Tail, int64(50))
+	// With --errors, --tail counts errors: the whole log is read, with the
+	// times, and the last 50 errors kept.
+	testutil.Equal(t, "tail", fake.asked.Tail, int64(0))
+	testutil.Equal(t, "timestamps", fake.asked.Timestamps, true)
 }
 
 func TestCommandJSON(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeLogs{text: errorLine + "\n", asked: kube.LogOptions{Follow: false, Since: 0, Tail: 0}}
+	fake := &fakeLogs{text: errorLine + "\n", asked: noOptions()}
 
 	out, err := runLogs(t, fake, []string{"--output", "json"}, "blog")
 	testutil.NoError(t, err)
@@ -127,7 +136,7 @@ func TestCommandJSON(t *testing.T) {
 func TestCommandErrors(t *testing.T) {
 	t.Parallel()
 
-	fake := &fakeLogs{text: "", asked: kube.LogOptions{Follow: false, Since: 0, Tail: 0}}
+	fake := &fakeLogs{text: "", asked: noOptions()}
 
 	_, err := runLogs(t, fake, nil)
 	testutil.ErrorIs(t, err, logs.ErrNoSite)

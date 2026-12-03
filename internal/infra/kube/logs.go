@@ -8,6 +8,7 @@ import (
 	"time"
 
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 // LogOptions select what PodLogs reads of a container's log.
@@ -20,6 +21,12 @@ type LogOptions struct {
 	Since time.Duration
 	// Tail reads only the last Tail lines; zero reads them all.
 	Tail int64
+	// SinceTime reads only what was written at or after this time, to the
+	// second, and wins over Since; zero leaves it to Since.
+	SinceTime time.Time
+	// Timestamps starts every line with the time it was written, in RFC
+	// 3339 with nanoseconds, and a space.
+	Timestamps bool
 }
 
 // Logs reads the logs of a site's pods.
@@ -51,9 +58,12 @@ func (c *Client) PodLogs(ctx context.Context, pod, container string, opts LogOpt
 // PodLogOptions are the API's options for opts on one container.
 func PodLogOptions(container string, opts LogOptions) *corev1.PodLogOptions {
 	//nolint:exhaustruct_v5 // the rest of the log options stay at the API's defaults
-	out := &corev1.PodLogOptions{Container: container, Follow: opts.Follow}
+	out := &corev1.PodLogOptions{Container: container, Follow: opts.Follow, Timestamps: opts.Timestamps}
 
-	if opts.Since > 0 {
+	switch {
+	case !opts.SinceTime.IsZero():
+		out.SinceTime = &metav1.Time{Time: opts.SinceTime}
+	case opts.Since > 0:
 		seconds := int64(math.Ceil(opts.Since.Seconds()))
 		out.SinceSeconds = &seconds
 	}

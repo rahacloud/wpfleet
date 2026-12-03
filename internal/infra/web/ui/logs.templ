@@ -11,7 +11,11 @@ templ LogsPage(p Page, v LogsView) {
 	@Layout(p) {
 		<h1>{ p.L.T(i18n.LogsTitle, v.Site, v.EnvLabel) }</h1>
 		<section class="wf-card wf-stack">
-			<p>{ p.L.T(i18n.LogsIntro, p.L.Int(v.Tail)) }</p>
+			if v.ErrorsOnly {
+				<p>{ p.L.T(i18n.LogsIntroErrors, p.L.Int(v.Tail)) }</p>
+			} else {
+				<p>{ p.L.T(i18n.LogsIntro, p.L.Int(v.Tail)) }</p>
+			}
 			<p class="wf-page-logs-private">{ p.L.T(i18n.LogsPrivate) }</p>
 		</section>
 		<nav class="wf-row wf-page-logs-filter" aria-label={ p.L.T(i18n.LogsFilterLabel) }>
@@ -25,6 +29,7 @@ templ LogsPage(p Page, v LogsView) {
 			}
 		</nav>
 		<div class="wf-stack" hx-ext="sse" sse-connect={ v.StreamURL } sse-close="end">
+			<div hidden sse-swap="start" hx-target="#logs" hx-swap="innerHTML"></div>
 			<pre id="logs" class="wf-card wf-page-logs" sse-swap="line" hx-swap="beforeend" tabindex="0" aria-label={ p.L.T(i18n.ActionLogs) }></pre>
 			<div id="logs-status" sse-swap="end" aria-live="polite">
 				<p class="wf-muted">{ p.L.T(i18n.LogsWaiting) }</p>
@@ -32,6 +37,13 @@ templ LogsPage(p Page, v LogsView) {
 		</div>
 		<p><a href={ templ.SafeURL(SitePath(v.Env, v.Site)) }>{ p.L.T(i18n.Back) }</a></p>
 	}
+}
+
+// LogsStart empties the lines when a stream opens, so a stream that the
+// browser opens again after a cut does not repeat the lines already shown.
+// It holds an empty element, since an event without data is never fired.
+templ LogsStart() {
+	<span></span>
 }
 
 // LogLine is one line of the log, appended as it comes. An error is bold as
