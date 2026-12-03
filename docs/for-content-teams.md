@@ -88,6 +88,16 @@ Every website's page has a **Health** section that refreshes itself every few se
 
 If your team may maintain the website, **Restart the site** starts its copies again and waits until they answer. It helps when the website hangs or ran out of memory. Visitors may get an error for a short while.
 
+## Visitors and scheduled tasks
+
+Every website's page has a **Visitors and scheduled tasks** section. It says:
+
+- whether **maintenance mode** is on. While it is on, every visitor sees WordPress's "Briefly unavailable for scheduled maintenance" page instead of the website. WordPress turns it off by itself after 10 minutes.
+- whether the website is **hidden from search engines**. A copy that is not the live website is usually hidden, so that it never shows up beside the live website in search results. The page warns you when the live website is hidden.
+- the **scheduled tasks**, such as publishing a post you scheduled for later. WordPress runs them when someone visits the website, so on a quiet copy they can fall behind; a task more than a quarter of an hour late is marked **Overdue**.
+
+If your team may maintain the website, the section also has **Turn on maintenance mode** (or **Turn off**), **Hide from search engines** (or **Show to search engines**), and **Run due tasks now**, which runs every task whose time has come, as a visit would.
+
 ## Maintenance
 
 If your team may maintain a website, its page has a **Maintenance** section, and the line of each copy on **Your sites** shows **Database update needed** when WordPress needs to bring the database up to date after a new version of the website. That line can be a few minutes behind; the website's page always shows the current state.
@@ -102,7 +112,7 @@ Some people may also add a website to a copy that visitors do not see, or remove
 
 ## While an action runs
 
-After you press **Publish now**, **Back up now**, **Restore the site** or a maintenance button, a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.
+After you press **Publish now**, **Back up now**, **Restore the site** or a maintenance button (including the ones under **Visitors and scheduled tasks**), a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.
 
 When it ends, the page says what happened and what to do next: check the website, or try again and whom to ask. If it failed, it says what failed, for example "The backup failed."
 

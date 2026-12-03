@@ -216,6 +216,7 @@ func (s *Server) siteRoutes(site *echo.Group) {
 	site.POST("/restore", s.restore)
 	s.maintenanceRoutes(site)
 	s.healthRoutes(site)
+	s.wordpressRoutes(site)
 	site.GET("/rollback", s.rollbackPage)
 	site.POST("/rollback", s.rollback)
 	site.GET("/settings", s.settingsPage)

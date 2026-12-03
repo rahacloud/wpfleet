@@ -106,6 +106,12 @@ const (
 	ActionFlush Action = "flush"
 	// ActionPlugin turns an installed plugin on or off.
 	ActionPlugin Action = "plugin"
+	// ActionMaintenanceMode turns WordPress's maintenance mode on or off.
+	ActionMaintenanceMode Action = "maintmode"
+	// ActionSearch hides the site from search engines or shows it again.
+	ActionSearch Action = "search"
+	// ActionCron runs the site's due WP-Cron events.
+	ActionCron Action = "cron"
 	// ActionRollback puts a site's file back as an earlier commit held it
 	// and deploys it.
 	ActionRollback Action = "rollback"
@@ -122,20 +128,23 @@ const (
 // Label names the action in l.
 func (a Action) Label(l i18n.Lang) string {
 	key, ok := map[Action]i18n.Key{
-		ActionDeploy:    i18n.ActionDeploy,
-		ActionPromote:   i18n.ActionPromote,
-		ActionLogin:     i18n.ActionLogin,
-		ActionBackup:    i18n.ActionBackup,
-		ActionRestore:   i18n.ActionRestore,
-		ActionLogs:      i18n.ActionLogs,
-		ActionUpdateDB:  i18n.ActionUpdateDB,
-		ActionFlush:     i18n.ActionFlush,
-		ActionPlugin:    i18n.ActionPlugin,
-		ActionRollback:  i18n.ActionRollback,
-		ActionConfigure: i18n.ActionConfigure,
-		ActionCreate:    i18n.ActionCreate,
-		ActionRemove:    i18n.ActionRemove,
-		ActionRestart:   i18n.ActionRestart,
+		ActionDeploy:          i18n.ActionDeploy,
+		ActionPromote:         i18n.ActionPromote,
+		ActionLogin:           i18n.ActionLogin,
+		ActionBackup:          i18n.ActionBackup,
+		ActionRestore:         i18n.ActionRestore,
+		ActionLogs:            i18n.ActionLogs,
+		ActionUpdateDB:        i18n.ActionUpdateDB,
+		ActionFlush:           i18n.ActionFlush,
+		ActionPlugin:          i18n.ActionPlugin,
+		ActionMaintenanceMode: i18n.ActionMaintenanceMode,
+		ActionSearch:          i18n.ActionSearch,
+		ActionCron:            i18n.ActionCron,
+		ActionRollback:        i18n.ActionRollback,
+		ActionConfigure:       i18n.ActionConfigure,
+		ActionCreate:          i18n.ActionCreate,
+		ActionRemove:          i18n.ActionRemove,
+		ActionRestart:         i18n.ActionRestart,
 	}[a]
 	if !ok {
 		return string(a)
@@ -158,7 +167,8 @@ type Perms struct {
 	// Logs allows reading the site's logs.
 	Logs bool
 	// Maintain allows the maintenance actions: the database update,
-	// flushing the cache and turning plugins on or off.
+	// flushing the cache, turning plugins on or off, maintenance mode, the
+	// site's visibility to search engines and running due WP-Cron events.
 	Maintain bool
 	// Configure allows changing the site's settings.
 	Configure bool

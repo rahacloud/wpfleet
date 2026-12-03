@@ -310,6 +310,7 @@ type fakeOps struct {
 	logsErr    error
 	maint      *fakeMaint
 	health     *fakeHealth
+	switches   *fakeSwitches
 	rollback   fakeRollback
 	siteOps    fakeSiteOps
 }
@@ -336,7 +337,7 @@ func newFakeOps() *fakeOps {
 		applied:    nil,
 		logLines:   nil,
 		logsErr:    nil,
-		maint:      newFakeMaint(), health: newFakeHealth(),
+		maint:      newFakeMaint(), health: newFakeHealth(), switches: newFakeSwitches(),
 		siteOps:    fakeSiteOps{}, //nolint:exhaustruct_v5 // zero adds and removes without failing
 		historyErr: nil,
 		history: []ops.Revision{

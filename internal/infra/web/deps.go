@@ -112,6 +112,7 @@ type Operations interface {
 	LogReader
 	FleetMaintainer
 	FleetHealth
+	FleetSwitches
 	RollbackPlanner
 	FleetSites
 }

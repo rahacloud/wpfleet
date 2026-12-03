@@ -86,3 +86,67 @@ func (o FleetOps) SetPlugin(
 
 	return ops.SetPlugin(ctx, e, s, plugin, active, noMaintain(), progress)
 }
+
+// MaintenanceMode reads whether a site's maintenance mode is on.
+func (o FleetOps) MaintenanceMode(ctx context.Context, env, site string) (bool, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return false, err
+	}
+
+	return ops.MaintenanceMode(ctx, e, s, noMaintain())
+}
+
+// SetMaintenanceMode turns a site's maintenance mode on or off.
+func (o FleetOps) SetMaintenanceMode(
+	ctx context.Context, env, site string, on bool, progress ops.Progress,
+) (ops.Switch, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return ops.Switch{}, err
+	}
+
+	return ops.SetMaintenanceMode(ctx, e, s, on, noMaintain(), progress)
+}
+
+// SearchHidden reads whether a site asks search engines not to list it.
+func (o FleetOps) SearchHidden(ctx context.Context, env, site string) (bool, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return false, err
+	}
+
+	return ops.SearchHidden(ctx, e, s, noMaintain())
+}
+
+// SetSearchHidden hides a site from search engines or shows it.
+func (o FleetOps) SetSearchHidden(
+	ctx context.Context, env, site string, hidden bool, progress ops.Progress,
+) (ops.Switch, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return ops.Switch{}, err
+	}
+
+	return ops.SetSearchHidden(ctx, e, s, hidden, noMaintain(), progress)
+}
+
+// ListCronEvents reads a site's scheduled WP-Cron events.
+func (o FleetOps) ListCronEvents(ctx context.Context, env, site string) (ops.CronSchedule, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return ops.CronSchedule{}, err
+	}
+
+	return ops.ListCronEvents(ctx, e, s, noMaintain())
+}
+
+// RunDueCron runs a site's due WP-Cron events.
+func (o FleetOps) RunDueCron(ctx context.Context, env, site string, progress ops.Progress) (ops.CronRun, error) {
+	e, s, err := o.site(env, site)
+	if err != nil {
+		return ops.CronRun{}, err
+	}
+
+	return ops.RunDueCron(ctx, e, s, noMaintain(), progress)
+}

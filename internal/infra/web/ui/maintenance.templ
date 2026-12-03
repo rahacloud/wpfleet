@@ -139,3 +139,135 @@ templ DatabaseBadge(l i18n.Lang, state DatabaseState) {
 		<span></span>
 	}
 }
+
+// wordpressSection is where the site page loads the WordPress fragment, for
+// everyone who may see the site: reading it runs wp-cli in the site's pod,
+// so it comes after the page.
+templ wordpressSection(l i18n.Lang, s SiteView) {
+	<h2>{ l.T(i18n.WordPressTitle) }</h2>
+	<div hx-get={ ActionPath(s.Env, s.Site, "wordpress") } hx-trigger="load" hx-swap="outerHTML" class="wf-muted">{ l.T(i18n.Loading) }</div>
+}
+
+// WordPressFragment says whether visitors see the maintenance page, whether
+// search engines are asked to stay away, and which scheduled tasks are due
+// or overdue. People with maintain get a switch for each and a button that
+// runs the due tasks.
+templ WordPressFragment(l i18n.Lang, w WordPressView) {
+	<div class="wf-stack wf-page-wordpress">
+		<section class="wf-grid wf-page-actions">
+			<div class="wf-card wf-stack">
+				<h3>{ l.T(i18n.MaintenanceModeLabel) }</h3>
+				switch w.Mode {
+					case SwitchOn:
+						<p><span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.T(i18n.MaintenanceModeOn) }</span></p>
+					case SwitchOff:
+						<p><span class="wf-badge wf-badge-ok"><span aria-hidden="true">✓</span> { l.T(i18n.MaintenanceModeOff) }</span></p>
+					default:
+						<p><span class="wf-badge"><span aria-hidden="true">?</span> { l.T(i18n.StateUnknown) }</span></p>
+				}
+				if w.CanChange && w.Mode != SwitchUnknown {
+					<form method="post" action={ templ.SafeURL(ActionPath(w.Env, w.Site, "maintenance-mode")) }>
+						<input type="hidden" name="csrf" value={ w.CSRF }/>
+						if w.Mode == SwitchOn {
+							<input type="hidden" name="state" value="off"/>
+							<button type="submit" class="wf-btn wf-btn-primary" data-action="maintmode" aria-describedby="help-maintmode">{ l.T(i18n.TurnOffMaintenanceMode) }</button>
+						} else {
+							<input type="hidden" name="state" value="on"/>
+							<button type="submit" class="wf-btn wf-btn-secondary" data-action="maintmode" aria-describedby="help-maintmode">{ l.T(i18n.TurnOnMaintenanceMode) }</button>
+						}
+					</form>
+				}
+				<p id="help-maintmode" class="wf-help">{ l.T(i18n.MaintenanceModeHelp) }</p>
+			</div>
+			<div class="wf-card wf-stack">
+				<h3>{ l.T(i18n.SearchEnginesLabel) }</h3>
+				switch w.Hidden {
+					case SwitchOn:
+						<p><span class="wf-badge"><span aria-hidden="true">⊘</span> { l.T(i18n.SearchHidden) }</span></p>
+						if w.Live {
+							<p class="wf-help" role="status"><span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.T(i18n.SearchLiveHidden) }</span></p>
+						}
+					case SwitchOff:
+						<p><span class="wf-badge"><span aria-hidden="true">◎</span> { l.T(i18n.SearchVisible) }</span></p>
+						if !w.Live {
+							<p class="wf-help">{ l.T(i18n.SearchCopyVisible) }</p>
+						}
+					default:
+						<p><span class="wf-badge"><span aria-hidden="true">?</span> { l.T(i18n.StateUnknown) }</span></p>
+				}
+				if w.CanChange && w.Hidden != SwitchUnknown {
+					<form method="post" action={ templ.SafeURL(ActionPath(w.Env, w.Site, "search-engines")) }>
+						<input type="hidden" name="csrf" value={ w.CSRF }/>
+						if w.Hidden == SwitchOn {
+							<input type="hidden" name="state" value="show"/>
+							<button type="submit" class="wf-btn wf-btn-secondary" data-action="search" aria-describedby="help-search">{ l.T(i18n.ShowToSearch) }</button>
+						} else {
+							<input type="hidden" name="state" value="hide"/>
+							<button type="submit" class="wf-btn wf-btn-secondary" data-action="search" aria-describedby="help-search">{ l.T(i18n.HideFromSearch) }</button>
+						}
+					</form>
+				}
+				<p id="help-search" class="wf-help">{ l.T(i18n.SearchHelp) }</p>
+			</div>
+		</section>
+		<section class="wf-card wf-stack" aria-labelledby="cron-title">
+			<h3 id="cron-title">{ l.T(i18n.CronTitle) }</h3>
+			<p class="wf-help">{ l.T(i18n.CronHelp) }</p>
+			if w.CronFailed {
+				<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.CronUnavailable) }</span></p>
+			} else if len(w.Cron) == 0 {
+				<p class="wf-muted">{ l.T(i18n.NoCron) }</p>
+			} else {
+				if w.Overdue > 0 {
+					<p role="status"><span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.Count(w.Overdue, i18n.CronOverdueOne, i18n.CronOverdueMany) }</span></p>
+				}
+				@cronTable(l, w)
+			}
+			if w.CanChange && !w.CronFailed && len(w.Cron) > 0 {
+				<form method="post" action={ templ.SafeURL(ActionPath(w.Env, w.Site, "cron")) }>
+					<input type="hidden" name="csrf" value={ w.CSRF }/>
+					if w.Overdue > 0 {
+						<button type="submit" class="wf-btn wf-btn-primary" data-action="cron" aria-describedby="help-cron">{ l.T(i18n.RunDueCron) }</button>
+					} else {
+						<button type="submit" class="wf-btn wf-btn-secondary" data-action="cron" aria-describedby="help-cron">{ l.T(i18n.RunDueCron) }</button>
+					}
+				</form>
+				<p id="help-cron" class="wf-help">{ l.T(i18n.RunDueCronHelp) }</p>
+			}
+		</section>
+	</div>
+}
+
+// cronTable is the scheduled tasks, soonest first, the overdue and the due
+// ones marked in words.
+templ cronTable(l i18n.Lang, w WordPressView) {
+	<div class="wf-page-table">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">{ l.T(i18n.CronTaskLabel) }</th>
+					<th scope="col">{ l.T(i18n.CronNextLabel) }</th>
+					<th scope="col">{ l.T(i18n.CronRepeatLabel) }</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, e := range w.Cron {
+					<tr>
+						<td><code dir="ltr">{ e.Hook }</code></td>
+						<td>
+							switch  {
+								case e.Overdue:
+									<span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { l.T(i18n.CronOverdue, l.Ago(e.Next, w.Now)) }</span>
+								case e.Due:
+									<span class="wf-badge">{ l.T(i18n.CronDue) }</span>
+								default:
+									{ l.Day(e.Next, w.Now) }
+							}
+						</td>
+						<td>{ every(l, e.Interval) }</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}

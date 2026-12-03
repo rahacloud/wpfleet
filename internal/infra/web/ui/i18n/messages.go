@@ -592,6 +592,130 @@ const (
 	FailedFlush
 	// FailedPlugin says changing a plugin failed.
 	FailedPlugin
+	// ActionMaintenanceMode names turning maintenance mode on or off.
+	ActionMaintenanceMode
+	// ActionSearch names hiding the site from search engines or showing it.
+	ActionSearch
+	// ActionCron names running the due scheduled tasks.
+	ActionCron
+	// TaskHeadingMaintenanceMode heads a maintenance mode change (%s: site, %s: env).
+	TaskHeadingMaintenanceMode
+	// TaskHeadingSearch heads a search engine visibility change (%s: site, %s: env).
+	TaskHeadingSearch
+	// TaskHeadingCron heads a run of the due scheduled tasks (%s: site, %s: env).
+	TaskHeadingCron
+	// WordPressTitle heads the section on maintenance mode, search engines and scheduled tasks.
+	WordPressTitle
+	// StateUnknown says a state could not be read.
+	StateUnknown
+	// MaintenanceModeLabel names WordPress's maintenance mode.
+	MaintenanceModeLabel
+	// MaintenanceModeOn says maintenance mode is on.
+	MaintenanceModeOn
+	// MaintenanceModeOff says maintenance mode is off.
+	MaintenanceModeOff
+	// MaintenanceModeHelp warns what maintenance mode does to visitors.
+	MaintenanceModeHelp
+	// TurnOnMaintenanceMode is the button that turns maintenance mode on.
+	TurnOnMaintenanceMode
+	// TurnOffMaintenanceMode is the button that turns maintenance mode off.
+	TurnOffMaintenanceMode
+	// SearchEnginesLabel names the site's visibility to search engines.
+	SearchEnginesLabel
+	// SearchHidden says the site asks search engines not to list it.
+	SearchHidden
+	// SearchVisible says search engines may list the site.
+	SearchVisible
+	// SearchHelp says what hiding from search engines does.
+	SearchHelp
+	// SearchLiveHidden warns that the live site is hidden from search engines.
+	SearchLiveHidden
+	// SearchCopyVisible notes that a non-production site is visible to search engines.
+	SearchCopyVisible
+	// HideFromSearch is the button that hides the site from search engines.
+	HideFromSearch
+	// ShowToSearch is the button that shows the site to search engines again.
+	ShowToSearch
+	// CronTitle heads the scheduled tasks.
+	CronTitle
+	// CronHelp says what the scheduled tasks are.
+	CronHelp
+	// CronUnavailable says the scheduled tasks could not be read.
+	CronUnavailable
+	// NoCron says no task is scheduled.
+	NoCron
+	// CronOverdueOne counts one overdue task (%s: the number).
+	CronOverdueOne
+	// CronOverdueMany counts several overdue tasks (%s: the number).
+	CronOverdueMany
+	// CronTaskLabel heads the task column.
+	CronTaskLabel
+	// CronNextLabel heads the next run column.
+	CronNextLabel
+	// CronRepeatLabel heads the recurrence column.
+	CronRepeatLabel
+	// CronOnce says a task runs once.
+	CronOnce
+	// EverySeconds is a recurrence in seconds (%s: the number).
+	EverySeconds
+	// EveryMinute is a recurrence of one minute.
+	EveryMinute
+	// EveryMinutes is a recurrence in minutes (%s: the number).
+	EveryMinutes
+	// EveryHour is a recurrence of one hour.
+	EveryHour
+	// EveryHours is a recurrence in hours (%s: the number).
+	EveryHours
+	// EveryDay is a recurrence of one day.
+	EveryDay
+	// EveryDays is a recurrence in days (%s: the number).
+	EveryDays
+	// CronOverdue marks an overdue task (%s: how long ago it was due).
+	CronOverdue
+	// CronDue marks a task whose time has come.
+	CronDue
+	// RunDueCron is the button that runs the due tasks.
+	RunDueCron
+	// RunDueCronHelp explains the button that runs the due tasks.
+	RunDueCronHelp
+	// BadSwitch refuses a state the switch does not have.
+	BadSwitch
+	// TurningMaintenanceModeOn says maintenance mode is being turned on.
+	TurningMaintenanceModeOn
+	// TurningMaintenanceModeOff says maintenance mode is being turned off.
+	TurningMaintenanceModeOff
+	// MaintenanceModeTurnedOn says maintenance mode is on now.
+	MaintenanceModeTurnedOn
+	// MaintenanceModeTurnedOff says maintenance mode is off now.
+	MaintenanceModeTurnedOff
+	// MaintenanceModeAlreadyOn says maintenance mode was on already.
+	MaintenanceModeAlreadyOn
+	// MaintenanceModeAlreadyOff says maintenance mode was off already.
+	MaintenanceModeAlreadyOff
+	// HidingFromSearch says the site is being hidden from search engines.
+	HidingFromSearch
+	// ShowingToSearch says the site is being shown to search engines.
+	ShowingToSearch
+	// SiteHiddenFromSearch says the site is hidden from search engines now.
+	SiteHiddenFromSearch
+	// SiteShownToSearch says the site is visible to search engines now.
+	SiteShownToSearch
+	// SearchAlreadyHidden says the site was hidden already.
+	SearchAlreadyHidden
+	// SearchAlreadyVisible says the site was visible already.
+	SearchAlreadyVisible
+	// RunningCron says the due tasks are being run.
+	RunningCron
+	// CronRan says the due tasks ran.
+	CronRan
+	// CronNothingDue says no task was due.
+	CronNothingDue
+	// FailedMaintenanceMode says changing maintenance mode failed.
+	FailedMaintenanceMode
+	// FailedSearch says changing the search engine visibility failed.
+	FailedSearch
+	// FailedCron says running the due tasks failed.
+	FailedCron
 
 	// ActionConfigure names the action that changes a site's settings.
 	ActionConfigure
@@ -1163,52 +1287,114 @@ var english = [keyCount]string{
 	LogsFull:          "The log stopped after %s lines, so that the page stays fast. Reload the page to follow the newest lines.",
 
 	// The maintenance actions.
-	ActionUpdateDB:          "Database update",
-	ActionFlush:             "Cache refresh",
-	ActionPlugin:            "Plugin change",
-	TaskHeadingUpdateDB:     "Updating the database of %s in %s",
-	TaskHeadingFlush:        "Clearing the cache of %s in %s",
-	TaskHeadingPlugin:       "Changing a plugin of %s in %s",
-	MaintenanceTitle:        "Maintenance",
-	DatabaseNeedsUpdate:     "Database update needed",
-	DatabaseNeedsUpdateHelp: "The site's code is newer than its database. Until the database is updated, the dashboard asks for the update and some features may not work.",
-	DatabaseUpToDate:        "The database is up to date.",
-	DatabaseUnknown:         "The database could not be checked right now.",
-	UpdateDatabase:          "Update database",
-	UpdateDatabaseHelp:      "Bring the database up to date with the site's code, as WordPress asks after a new version.",
-	SafetyBackup:            "Back up the site first",
-	SafetyBackupHelp:        "A copy of the content is saved first, so it can be restored if the update goes wrong.",
-	FlushCache:              "Clear cache and refresh permalinks",
-	FlushCacheHelp:          "Use it when pages show old content or links lead to “not found”.",
-	PluginsTitle:            "Plugins",
-	PluginsHelp:             "Turn installed plugins on or off. Installing, updating or removing a plugin goes through a new version of the site.",
-	PluginsUnavailable:      "The plugins could not be listed right now.",
-	NoPlugins:               "No plugins are installed.",
-	PluginLabel:             "Plugin",
-	PluginOn:                "On",
-	PluginOff:               "Off",
-	PluginNetwork:           "On for the whole network",
-	PluginAlwaysOn:          "Always on",
-	TurnOnPlugin:            "Turn on %s",
-	TurnOffPlugin:           "Turn off %s",
-	TurnOn:                  "Turn on",
-	TurnOff:                 "Turn off",
-	BadPlugin:               "That is not a plugin of this site.",
-	UpdatingDatabase:        "Updating the database…",
-	FlushingCache:           "Clearing the cache and refreshing the permalinks…",
-	TurningPluginOn:         "Turning on %s…",
-	TurningPluginOff:        "Turning off %s…",
-	DatabaseUpdated:         "The database is updated.",
-	DatabaseAlreadyCurrent:  "The database was already up to date; nothing changed.",
-	CacheFlushed:            "The cache is cleared and the permalinks are refreshed.",
-	PluginTurnedOn:          "%s is on.",
-	PluginTurnedOff:         "%s is off.",
-	PluginAlreadyOn:         "%s was already on.",
-	PluginAlreadyOff:        "%s was already off.",
-	FailedUpdateDB:          "The database update failed.",
-	FailedSafetyBackup:      "The backup before the update failed, so the database was not touched.",
-	FailedFlush:             "Clearing the cache failed.",
-	FailedPlugin:            "Changing the plugin failed.",
+	ActionUpdateDB:             "Database update",
+	ActionFlush:                "Cache refresh",
+	ActionPlugin:               "Plugin change",
+	TaskHeadingUpdateDB:        "Updating the database of %s in %s",
+	TaskHeadingFlush:           "Clearing the cache of %s in %s",
+	TaskHeadingPlugin:          "Changing a plugin of %s in %s",
+	MaintenanceTitle:           "Maintenance",
+	DatabaseNeedsUpdate:        "Database update needed",
+	DatabaseNeedsUpdateHelp:    "The site's code is newer than its database. Until the database is updated, the dashboard asks for the update and some features may not work.",
+	DatabaseUpToDate:           "The database is up to date.",
+	DatabaseUnknown:            "The database could not be checked right now.",
+	UpdateDatabase:             "Update database",
+	UpdateDatabaseHelp:         "Bring the database up to date with the site's code, as WordPress asks after a new version.",
+	SafetyBackup:               "Back up the site first",
+	SafetyBackupHelp:           "A copy of the content is saved first, so it can be restored if the update goes wrong.",
+	FlushCache:                 "Clear cache and refresh permalinks",
+	FlushCacheHelp:             "Use it when pages show old content or links lead to “not found”.",
+	PluginsTitle:               "Plugins",
+	PluginsHelp:                "Turn installed plugins on or off. Installing, updating or removing a plugin goes through a new version of the site.",
+	PluginsUnavailable:         "The plugins could not be listed right now.",
+	NoPlugins:                  "No plugins are installed.",
+	PluginLabel:                "Plugin",
+	PluginOn:                   "On",
+	PluginOff:                  "Off",
+	PluginNetwork:              "On for the whole network",
+	PluginAlwaysOn:             "Always on",
+	TurnOnPlugin:               "Turn on %s",
+	TurnOffPlugin:              "Turn off %s",
+	TurnOn:                     "Turn on",
+	TurnOff:                    "Turn off",
+	BadPlugin:                  "That is not a plugin of this site.",
+	UpdatingDatabase:           "Updating the database…",
+	FlushingCache:              "Clearing the cache and refreshing the permalinks…",
+	TurningPluginOn:            "Turning on %s…",
+	TurningPluginOff:           "Turning off %s…",
+	DatabaseUpdated:            "The database is updated.",
+	DatabaseAlreadyCurrent:     "The database was already up to date; nothing changed.",
+	CacheFlushed:               "The cache is cleared and the permalinks are refreshed.",
+	PluginTurnedOn:             "%s is on.",
+	PluginTurnedOff:            "%s is off.",
+	PluginAlreadyOn:            "%s was already on.",
+	PluginAlreadyOff:           "%s was already off.",
+	FailedUpdateDB:             "The database update failed.",
+	FailedSafetyBackup:         "The backup before the update failed, so the database was not touched.",
+	FailedFlush:                "Clearing the cache failed.",
+	FailedPlugin:               "Changing the plugin failed.",
+	ActionMaintenanceMode:      "Maintenance mode change",
+	ActionSearch:               "Search engine visibility change",
+	ActionCron:                 "Scheduled tasks run",
+	TaskHeadingMaintenanceMode: "Changing the maintenance mode of %s in %s",
+	TaskHeadingSearch:          "Changing how search engines see %s in %s",
+	TaskHeadingCron:            "Running the due scheduled tasks of %s in %s",
+	WordPressTitle:             "Visitors and scheduled tasks",
+	StateUnknown:               "Could not be checked right now.",
+	MaintenanceModeLabel:       "Maintenance mode",
+	MaintenanceModeOn:          "On: visitors see the maintenance page",
+	MaintenanceModeOff:         "Off: visitors see the site",
+	MaintenanceModeHelp:        "While it is on, every visitor sees “Briefly unavailable for scheduled maintenance” instead of the site. WordPress turns it off by itself after 10 minutes.",
+	TurnOnMaintenanceMode:      "Turn on maintenance mode",
+	TurnOffMaintenanceMode:     "Turn off maintenance mode",
+	SearchEnginesLabel:         "Search engines",
+	SearchHidden:               "Hidden from search engines",
+	SearchVisible:              "Visible to search engines",
+	SearchHelp:                 "Hiding asks search engines not to list the site. A non-production environment is usually hidden, so that it never shows up beside the live site.",
+	SearchLiveHidden:           "This is the live site, and it is hidden: search engines may drop it from their results.",
+	SearchCopyVisible:          "This is not the live site, and search engines may list it.",
+	HideFromSearch:             "Hide from search engines",
+	ShowToSearch:               "Show to search engines",
+	CronTitle:                  "Scheduled tasks",
+	CronHelp:                   "WordPress runs these tasks, such as publishing scheduled posts, when someone visits the site; on a quiet site they can fall behind.",
+	CronUnavailable:            "The scheduled tasks could not be read right now.",
+	NoCron:                     "No tasks are scheduled.",
+	CronOverdueOne:             "%s task is overdue.",
+	CronOverdueMany:            "%s tasks are overdue.",
+	CronTaskLabel:              "Task",
+	CronNextLabel:              "Next run",
+	CronRepeatLabel:            "Repeats",
+	CronOnce:                   "Once",
+	EverySeconds:               "Every %s seconds",
+	EveryMinute:                "Every minute",
+	EveryMinutes:               "Every %s minutes",
+	EveryHour:                  "Every hour",
+	EveryHours:                 "Every %s hours",
+	EveryDay:                   "Every day",
+	EveryDays:                  "Every %s days",
+	CronOverdue:                "Overdue: due %s",
+	CronDue:                    "Due now",
+	RunDueCron:                 "Run due tasks now",
+	RunDueCronHelp:             "Runs every task whose time has come, as a visit to the site would.",
+	BadSwitch:                  "That is not a state this switch has.",
+	TurningMaintenanceModeOn:   "Turning on maintenance mode…",
+	TurningMaintenanceModeOff:  "Turning off maintenance mode…",
+	MaintenanceModeTurnedOn:    "Maintenance mode is on. Visitors see the maintenance page for up to 10 minutes.",
+	MaintenanceModeTurnedOff:   "Maintenance mode is off; visitors see the site again.",
+	MaintenanceModeAlreadyOn:   "Maintenance mode was already on; nothing changed.",
+	MaintenanceModeAlreadyOff:  "Maintenance mode was already off; nothing changed.",
+	HidingFromSearch:           "Hiding the site from search engines…",
+	ShowingToSearch:            "Showing the site to search engines…",
+	SiteHiddenFromSearch:       "The site is hidden from search engines.",
+	SiteShownToSearch:          "The site is visible to search engines.",
+	SearchAlreadyHidden:        "The site was already hidden from search engines; nothing changed.",
+	SearchAlreadyVisible:       "The site was already visible to search engines; nothing changed.",
+	RunningCron:                "Running the due scheduled tasks…",
+	CronRan:                    "The due scheduled tasks ran.",
+	CronNothingDue:             "No scheduled task was due; nothing ran.",
+	FailedMaintenanceMode:      "Changing maintenance mode failed.",
+	FailedSearch:               "Changing the search engine visibility failed.",
+	FailedCron:                 "Running the scheduled tasks failed.",
 
 	// The settings page.
 	ActionConfigure:            "Change settings",
@@ -1618,52 +1804,114 @@ var persian = [keyCount]string{
 	LogsFull:          "گزارش پس از %s سطر متوقف شد تا صفحه کند نشود. برای دنبال کردن تازه‌ترین سطرها، صفحه را تازه کنید.",
 
 	// The maintenance actions.
-	ActionUpdateDB:          "به‌روزرسانی پایگاه داده",
-	ActionFlush:             "تازه‌سازی حافظهٔ موقت",
-	ActionPlugin:            "تغییر افزونه",
-	TaskHeadingUpdateDB:     "به‌روزرسانی پایگاه دادهٔ %s در %s",
-	TaskHeadingFlush:        "پاک‌کردن حافظهٔ موقت %s در %s",
-	TaskHeadingPlugin:       "تغییر یک افزونهٔ %s در %s",
-	MaintenanceTitle:        "نگهداری",
-	DatabaseNeedsUpdate:     "پایگاه داده نیاز به به‌روزرسانی دارد",
-	DatabaseNeedsUpdateHelp: "کد سایت از پایگاه دادهٔ آن تازه‌تر است. تا پایگاه داده به‌روز نشود، پیشخوان مدام درخواست به‌روزرسانی می‌کند و ممکن است برخی امکانات کار نکنند.",
-	DatabaseUpToDate:        "پایگاه داده به‌روز است.",
-	DatabaseUnknown:         "وضعیت پایگاه داده الان بررسی نشد.",
-	UpdateDatabase:          "به‌روزرسانی پایگاه داده",
-	UpdateDatabaseHelp:      "پایگاه داده را با کد سایت هماهنگ می‌کند؛ همان کاری که وردپرس پس از نسخهٔ تازه می‌خواهد.",
-	SafetyBackup:            "ابتدا از سایت پشتیبان گرفته شود",
-	SafetyBackupHelp:        "ابتدا یک نسخه از محتوا ذخیره می‌شود تا اگر به‌روزرسانی مشکلی ساخت، بتوان آن را بازگرداند.",
-	FlushCache:              "پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا",
-	FlushCacheHelp:          "وقتی صفحه‌ها محتوای قدیمی نشان می‌دهند یا پیوندها به «یافت نشد» می‌رسند، از آن استفاده کنید.",
-	PluginsTitle:            "افزونه‌ها",
-	PluginsHelp:             "افزونه‌های نصب‌شده را روشن یا خاموش کنید. نصب، به‌روزرسانی یا حذف افزونه با نسخهٔ تازه‌ای از سایت انجام می‌شود.",
-	PluginsUnavailable:      "فهرست افزونه‌ها الان خوانده نشد.",
-	NoPlugins:               "هیچ افزونه‌ای نصب نشده است.",
-	PluginLabel:             "افزونه",
-	PluginOn:                "روشن",
-	PluginOff:               "خاموش",
-	PluginNetwork:           "روشن برای همهٔ شبکه",
-	PluginAlwaysOn:          "همیشه روشن",
-	TurnOnPlugin:            "روشن کردن %s",
-	TurnOffPlugin:           "خاموش کردن %s",
-	TurnOn:                  "روشن کردن",
-	TurnOff:                 "خاموش کردن",
-	BadPlugin:               "این افزونهٔ این سایت نیست.",
-	UpdatingDatabase:        "در حال به‌روزرسانی پایگاه داده…",
-	FlushingCache:           "در حال پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا…",
-	TurningPluginOn:         "در حال روشن کردن %s…",
-	TurningPluginOff:        "در حال خاموش کردن %s…",
-	DatabaseUpdated:         "پایگاه داده به‌روز شد.",
-	DatabaseAlreadyCurrent:  "پایگاه داده از پیش به‌روز بود؛ چیزی تغییر نکرد.",
-	CacheFlushed:            "حافظهٔ موقت پاک شد و پیوندهای یکتا تازه شدند.",
-	PluginTurnedOn:          "%s روشن شد.",
-	PluginTurnedOff:         "%s خاموش شد.",
-	PluginAlreadyOn:         "%s از پیش روشن بود.",
-	PluginAlreadyOff:        "%s از پیش خاموش بود.",
-	FailedUpdateDB:          "به‌روزرسانی پایگاه داده ناموفق بود.",
-	FailedSafetyBackup:      "پشتیبان‌گیری پیش از به‌روزرسانی ناموفق بود، پس به پایگاه داده دست زده نشد.",
-	FailedFlush:             "پاک‌کردن حافظهٔ موقت ناموفق بود.",
-	FailedPlugin:            "تغییر افزونه ناموفق بود.",
+	ActionUpdateDB:             "به‌روزرسانی پایگاه داده",
+	ActionFlush:                "تازه‌سازی حافظهٔ موقت",
+	ActionPlugin:               "تغییر افزونه",
+	TaskHeadingUpdateDB:        "به‌روزرسانی پایگاه دادهٔ %s در %s",
+	TaskHeadingFlush:           "پاک‌کردن حافظهٔ موقت %s در %s",
+	TaskHeadingPlugin:          "تغییر یک افزونهٔ %s در %s",
+	MaintenanceTitle:           "نگهداری",
+	DatabaseNeedsUpdate:        "پایگاه داده نیاز به به‌روزرسانی دارد",
+	DatabaseNeedsUpdateHelp:    "کد سایت از پایگاه دادهٔ آن تازه‌تر است. تا پایگاه داده به‌روز نشود، پیشخوان مدام درخواست به‌روزرسانی می‌کند و ممکن است برخی امکانات کار نکنند.",
+	DatabaseUpToDate:           "پایگاه داده به‌روز است.",
+	DatabaseUnknown:            "وضعیت پایگاه داده الان بررسی نشد.",
+	UpdateDatabase:             "به‌روزرسانی پایگاه داده",
+	UpdateDatabaseHelp:         "پایگاه داده را با کد سایت هماهنگ می‌کند؛ همان کاری که وردپرس پس از نسخهٔ تازه می‌خواهد.",
+	SafetyBackup:               "ابتدا از سایت پشتیبان گرفته شود",
+	SafetyBackupHelp:           "ابتدا یک نسخه از محتوا ذخیره می‌شود تا اگر به‌روزرسانی مشکلی ساخت، بتوان آن را بازگرداند.",
+	FlushCache:                 "پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا",
+	FlushCacheHelp:             "وقتی صفحه‌ها محتوای قدیمی نشان می‌دهند یا پیوندها به «یافت نشد» می‌رسند، از آن استفاده کنید.",
+	PluginsTitle:               "افزونه‌ها",
+	PluginsHelp:                "افزونه‌های نصب‌شده را روشن یا خاموش کنید. نصب، به‌روزرسانی یا حذف افزونه با نسخهٔ تازه‌ای از سایت انجام می‌شود.",
+	PluginsUnavailable:         "فهرست افزونه‌ها الان خوانده نشد.",
+	NoPlugins:                  "هیچ افزونه‌ای نصب نشده است.",
+	PluginLabel:                "افزونه",
+	PluginOn:                   "روشن",
+	PluginOff:                  "خاموش",
+	PluginNetwork:              "روشن برای همهٔ شبکه",
+	PluginAlwaysOn:             "همیشه روشن",
+	TurnOnPlugin:               "روشن کردن %s",
+	TurnOffPlugin:              "خاموش کردن %s",
+	TurnOn:                     "روشن کردن",
+	TurnOff:                    "خاموش کردن",
+	BadPlugin:                  "این افزونهٔ این سایت نیست.",
+	UpdatingDatabase:           "در حال به‌روزرسانی پایگاه داده…",
+	FlushingCache:              "در حال پاک‌کردن حافظهٔ موقت و تازه‌سازی پیوندهای یکتا…",
+	TurningPluginOn:            "در حال روشن کردن %s…",
+	TurningPluginOff:           "در حال خاموش کردن %s…",
+	DatabaseUpdated:            "پایگاه داده به‌روز شد.",
+	DatabaseAlreadyCurrent:     "پایگاه داده از پیش به‌روز بود؛ چیزی تغییر نکرد.",
+	CacheFlushed:               "حافظهٔ موقت پاک شد و پیوندهای یکتا تازه شدند.",
+	PluginTurnedOn:             "%s روشن شد.",
+	PluginTurnedOff:            "%s خاموش شد.",
+	PluginAlreadyOn:            "%s از پیش روشن بود.",
+	PluginAlreadyOff:           "%s از پیش خاموش بود.",
+	FailedUpdateDB:             "به‌روزرسانی پایگاه داده ناموفق بود.",
+	FailedSafetyBackup:         "پشتیبان‌گیری پیش از به‌روزرسانی ناموفق بود، پس به پایگاه داده دست زده نشد.",
+	FailedFlush:                "پاک‌کردن حافظهٔ موقت ناموفق بود.",
+	FailedPlugin:               "تغییر افزونه ناموفق بود.",
+	ActionMaintenanceMode:      "تغییر حالت تعمیرات",
+	ActionSearch:               "تغییر نمایش در موتورهای جست‌وجو",
+	ActionCron:                 "اجرای کارهای زمان‌بندی‌شده",
+	TaskHeadingMaintenanceMode: "تغییر حالت تعمیرات %s در %s",
+	TaskHeadingSearch:          "تغییر نمایش %s برای موتورهای جست‌وجو در %s",
+	TaskHeadingCron:            "اجرای کارهای زمان‌بندی‌شدهٔ موعدرسیدهٔ %s در %s",
+	WordPressTitle:             "بازدیدکنندگان و کارهای زمان‌بندی‌شده",
+	StateUnknown:               "الان بررسی نشد.",
+	MaintenanceModeLabel:       "حالت تعمیرات",
+	MaintenanceModeOn:          "روشن: بازدیدکنندگان صفحهٔ تعمیرات را می‌بینند",
+	MaintenanceModeOff:         "خاموش: بازدیدکنندگان سایت را می‌بینند",
+	MaintenanceModeHelp:        "تا وقتی روشن است، همهٔ بازدیدکنندگان به جای سایت پیام «برای تعمیرات زمان‌بندی‌شده کوتاه‌مدت در دسترس نیست» را می‌بینند. وردپرس پس از ۱۰ دقیقه خودش آن را خاموش می‌کند.",
+	TurnOnMaintenanceMode:      "روشن کردن حالت تعمیرات",
+	TurnOffMaintenanceMode:     "خاموش کردن حالت تعمیرات",
+	SearchEnginesLabel:         "موتورهای جست‌وجو",
+	SearchHidden:               "پنهان از موتورهای جست‌وجو",
+	SearchVisible:              "نمایان برای موتورهای جست‌وجو",
+	SearchHelp:                 "با پنهان کردن، از موتورهای جست‌وجو خواسته می‌شود سایت را فهرست نکنند. محیط غیرعملیاتی معمولاً پنهان است تا هرگز کنار سایت اصلی در نتایج دیده نشود.",
+	SearchLiveHidden:           "این سایت اصلی است و پنهان است: ممکن است موتورهای جست‌وجو آن را از نتایج خود حذف کنند.",
+	SearchCopyVisible:          "این سایت اصلی نیست و ممکن است موتورهای جست‌وجو آن را فهرست کنند.",
+	HideFromSearch:             "پنهان کردن از موتورهای جست‌وجو",
+	ShowToSearch:               "نمایان کردن برای موتورهای جست‌وجو",
+	CronTitle:                  "کارهای زمان‌بندی‌شده",
+	CronHelp:                   "وردپرس این کارها، مانند انتشار نوشته‌های زمان‌بندی‌شده، را هنگام بازدید از سایت اجرا می‌کند؛ در سایتی کم‌بازدید ممکن است عقب بمانند.",
+	CronUnavailable:            "کارهای زمان‌بندی‌شده الان خوانده نشدند.",
+	NoCron:                     "هیچ کاری زمان‌بندی نشده است.",
+	CronOverdueOne:             "%s کار عقب افتاده است.",
+	CronOverdueMany:            "%s کار عقب افتاده است.",
+	CronTaskLabel:              "کار",
+	CronNextLabel:              "اجرای بعدی",
+	CronRepeatLabel:            "تکرار",
+	CronOnce:                   "یک بار",
+	EverySeconds:               "هر %s ثانیه",
+	EveryMinute:                "هر دقیقه",
+	EveryMinutes:               "هر %s دقیقه",
+	EveryHour:                  "هر ساعت",
+	EveryHours:                 "هر %s ساعت",
+	EveryDay:                   "هر روز",
+	EveryDays:                  "هر %s روز",
+	CronOverdue:                "عقب‌افتاده: موعدش %s بود",
+	CronDue:                    "موعدش رسیده",
+	RunDueCron:                 "اجرای کارهای موعدرسیده",
+	RunDueCronHelp:             "هر کاری را که زمانش رسیده است اجرا می‌کند، همان‌طور که بازدید از سایت انجام می‌داد.",
+	BadSwitch:                  "این وضعیت برای این کلید وجود ندارد.",
+	TurningMaintenanceModeOn:   "در حال روشن کردن حالت تعمیرات…",
+	TurningMaintenanceModeOff:  "در حال خاموش کردن حالت تعمیرات…",
+	MaintenanceModeTurnedOn:    "حالت تعمیرات روشن شد. بازدیدکنندگان تا ۱۰ دقیقه صفحهٔ تعمیرات را می‌بینند.",
+	MaintenanceModeTurnedOff:   "حالت تعمیرات خاموش شد؛ بازدیدکنندگان دوباره سایت را می‌بینند.",
+	MaintenanceModeAlreadyOn:   "حالت تعمیرات از پیش روشن بود؛ چیزی تغییر نکرد.",
+	MaintenanceModeAlreadyOff:  "حالت تعمیرات از پیش خاموش بود؛ چیزی تغییر نکرد.",
+	HidingFromSearch:           "در حال پنهان کردن سایت از موتورهای جست‌وجو…",
+	ShowingToSearch:            "در حال نمایان کردن سایت برای موتورهای جست‌وجو…",
+	SiteHiddenFromSearch:       "سایت از موتورهای جست‌وجو پنهان شد.",
+	SiteShownToSearch:          "سایت برای موتورهای جست‌وجو نمایان شد.",
+	SearchAlreadyHidden:        "سایت از پیش از موتورهای جست‌وجو پنهان بود؛ چیزی تغییر نکرد.",
+	SearchAlreadyVisible:       "سایت از پیش برای موتورهای جست‌وجو نمایان بود؛ چیزی تغییر نکرد.",
+	RunningCron:                "در حال اجرای کارهای زمان‌بندی‌شدهٔ موعدرسیده…",
+	CronRan:                    "کارهای زمان‌بندی‌شدهٔ موعدرسیده اجرا شدند.",
+	CronNothingDue:             "هیچ کار زمان‌بندی‌شده‌ای موعدش نرسیده بود؛ چیزی اجرا نشد.",
+	FailedMaintenanceMode:      "تغییر حالت تعمیرات ناموفق بود.",
+	FailedSearch:               "تغییر نمایش در موتورهای جست‌وجو ناموفق بود.",
+	FailedCron:                 "اجرای کارهای زمان‌بندی‌شده ناموفق بود.",
 
 	// The settings page.
 	ActionConfigure:            "تغییر تنظیمات",

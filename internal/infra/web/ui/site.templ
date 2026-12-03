@@ -67,6 +67,7 @@ templ SitePage(p Page, s SiteView) {
 		</section>
 		@siteActions(p.L, s)
 		@healthSection(p.L, s)
+		@wordpressSection(p.L, s)
 		if s.Perms.Maintain {
 			@maintenanceSection(p.L, s)
 		}
