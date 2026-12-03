@@ -1,9 +1,11 @@
 // Package maint is the wpfleet maint command group: maintenance of a site's
 // WordPress with wp-cli in its pod, through the same wp-cli code as wpfleet
 // admin. It shows whether a site's database needs an update and runs it,
-// flushes the object cache and rewrite rules, and lists the installed
-// plugins and turns them on or off. A plugin's code stays in the image:
-// nothing here installs, updates or deletes one.
+// flushes the object cache and rewrite rules, lists the installed plugins
+// and turns them on or off, switches maintenance mode and the site's
+// visibility to search engines, and lists and runs its WP-Cron events. A
+// plugin's code stays in the image: nothing here installs, updates or
+// deletes one.
 package maint
 
 import (
@@ -53,13 +55,17 @@ func Command() *cli.Command {
 func newCommand(d deps) *cli.Command {
 	//nolint:exhaustruct_v5 // urfave/cli commands are configured by their set fields
 	return &cli.Command{
-		Name:  "maint",
-		Usage: "maintain a site's WordPress with wp-cli: database update, cache flush, plugins on or off",
+		Name: "maint",
+		Usage: "maintain a site's WordPress with wp-cli: database update, cache flush, plugins, " +
+			"maintenance mode, search engines, WP-Cron",
 		Commands: []*cli.Command{
 			statusCommand(d),
 			updateDBCommand(d),
 			flushCommand(d),
 			pluginCommand(d),
+			modeCommand(d),
+			searchCommand(d),
+			cronCommand(d),
 		},
 	}
 }

@@ -22,6 +22,12 @@ import (
 
 const namespace = "wp-staging"
 
+// The site and the environment most tests run on.
+const (
+	siteBlog   = "blog"
+	envStaging = "staging"
+)
+
 // errBackup is what the fake safety backup fails with.
 var errBackup = errors.New("backup failed")
 
@@ -32,12 +38,24 @@ const (
 )
 
 // fakeWP answers wp-cli by its first two arguments; the database version
-// moves to current once update-db ran.
+// moves to current once update-db ran. Maintenance mode is off, the site is
+// visible to search engines, and its clock reads siteClock.
 type fakeWP struct {
 	mu      sync.Mutex
 	updated bool
 	calls   []string
 	plugins string
+	cron    string
+}
+
+// steadyAnswers are the fake's answers that never change: the site's clock,
+// maintenance mode off and the site visible to search engines.
+func steadyAnswers() map[string]string {
+	return map[string]string{
+		"eval echo time();":       "1800000000",
+		"maintenance-mode status": "Maintenance mode is not active.",
+		"option get":              "1",
+	}
 }
 
 func (w *fakeWP) Output(_ context.Context, pod string, args ...string) (string, error) {
@@ -46,7 +64,12 @@ func (w *fakeWP) Output(_ context.Context, pod string, args ...string) (string, 
 
 	w.calls = append(w.calls, pod+": "+strings.Join(args, " "))
 
-	switch strings.Join(args[:2], " ") {
+	key := strings.Join(args[:2], " ")
+	if answer, ok := steadyAnswers()[key]; ok {
+		return answer, nil
+	}
+
+	switch key {
 	case "eval " + ops.DatabaseStatusCode:
 		if w.updated {
 			return current, nil
@@ -59,6 +82,12 @@ func (w *fakeWP) Output(_ context.Context, pod string, args ...string) (string, 
 		return "Success: WordPress database upgraded successfully.", nil
 	case "plugin list":
 		return w.plugins, nil
+	case "cron event":
+		if args[2] == "list" {
+			return w.cron, nil
+		}
+
+		return "Executed the cron event 'publish_future_post' in 0.01s.", nil
 	default:
 		return "Success.", nil
 	}
@@ -72,12 +101,25 @@ func (w *fakeWP) commands() []string {
 	var out []string
 
 	for _, c := range w.calls {
-		if !strings.Contains(c, ": eval ") && !strings.Contains(c, ": plugin list") {
+		if !isRead(c) {
 			out = append(out, c)
 		}
 	}
 
 	return out
+}
+
+// isRead says a call only reads the site.
+func isRead(call string) bool {
+	for _, read := range []string{
+		": eval ", ": plugin list", ": maintenance-mode status", ": option get", ": cron event list",
+	} {
+		if strings.Contains(call, read) {
+			return true
+		}
+	}
+
+	return false
 }
 
 // fleetDir writes a fleet with blog and shop in staging, with a backup
@@ -139,6 +181,8 @@ func runOn(t *testing.T, current, bucket bool, backupErr error, args ...string) 
 		wp: &fakeWP{
 			mu: sync.Mutex{}, updated: current, calls: nil,
 			plugins: `[{"name":"hello","status":"inactive","version":"1.7.2","title":"Hello Dolly"}]`,
+			cron: `[{"hook":"publish_future_post","time":1799990000,"recurrence":"Non-repeating"},` +
+				`{"hook":"wp_version_check","time":1800003600,"recurrence":"12 hours"}]`,
 		},
 	}
 	backup := func(site string) error {
@@ -159,7 +203,7 @@ func runOn(t *testing.T, current, bucket bool, backupErr error, args ...string) 
 		Commands:       []*cli.Command{maint.NewTestCommand(pods, res.wp, backup)},
 	}
 
-	argv := slices.Concat([]string{"wpfleet", "--fleet", fleetDir(t, bucket), "--env", "staging", "maint"}, args)
+	argv := slices.Concat([]string{"wpfleet", "--fleet", fleetDir(t, bucket), "--env", envStaging, "maint"}, args)
 	err := root.Run(t.Context(), argv)
 	res.stdout, res.stderr = stdout.String(), stderr.String()
 
@@ -184,7 +228,7 @@ func TestStatus(t *testing.T) {
 	var rows []maint.StatusRow
 	testutil.NoError(t, json.Unmarshal([]byte(res.stdout), &rows))
 	testutil.DeepEqual(t, "rows", rows, []maint.StatusRow{{
-		Site: "blog", Env: "staging", Database: 57155, Required: 60421, NeedsUpdate: true, Multisite: false, Error: "",
+		Site: siteBlog, Env: envStaging, Database: 57155, Required: 60421, NeedsUpdate: true, Multisite: false, Error: "",
 	}})
 
 	_, err = run(t, false, nil, "status")
@@ -273,4 +317,78 @@ func TestPlugins(t *testing.T) {
 
 	_, err = run(t, false, nil, "flush")
 	testutil.ErrorIs(t, err, maint.ErrNoSite)
+}
+
+func TestMaintenanceMode(t *testing.T) {
+	t.Parallel()
+
+	res, err := run(t, false, nil, "mode", "status", "blog")
+	testutil.NoError(t, err)
+	testutil.Contains(t, "table", res.stdout, "MAINTENANCE", "blog", "off")
+	testutil.Equal(t, "a read changes nothing", len(res.wp.commands()), 0)
+
+	res, err = run(t, false, nil, "--output", "json", "mode", "status", "blog")
+	testutil.NoError(t, err)
+
+	var rows []maint.SwitchRow
+	testutil.NoError(t, json.Unmarshal([]byte(res.stdout), &rows))
+	testutil.DeepEqual(t, "rows", rows, []maint.SwitchRow{{Site: siteBlog, Env: envStaging, On: false}})
+
+	res, err = run(t, false, nil, "mode", "on", "blog")
+	testutil.NoError(t, err)
+	testutil.DeepEqual(t, "commands", res.wp.commands(),
+		[]string{"blog-0: maintenance-mode activate --url=https://blog.staging.example.com/"})
+	testutil.Contains(t, "stderr", res.stderr, "visitors see the maintenance page", "after 10m0s")
+
+	res, err = run(t, false, nil, "mode", "off", "blog")
+	testutil.NoError(t, err)
+	testutil.Equal(t, "already off", len(res.wp.commands()), 0)
+	testutil.Contains(t, "stderr", res.stderr, "Maintenance mode of blog in staging was already off.")
+
+	_, err = run(t, false, nil, "mode", "on")
+	testutil.ErrorIs(t, err, maint.ErrNoSite)
+}
+
+func TestSearchVisibility(t *testing.T) {
+	t.Parallel()
+
+	res, err := run(t, false, nil, "search", "status", "shop")
+	testutil.NoError(t, err)
+	testutil.Contains(t, "table", res.stdout, "SEARCH ENGINES", "shop", "visible")
+
+	res, err = run(t, false, nil, "search", "hide", "shop")
+	testutil.NoError(t, err)
+	testutil.DeepEqual(t, "commands", res.wp.commands(),
+		[]string{"shop-0: option update blog_public 0 --url=https://shop.staging.example.com/"})
+	testutil.Contains(t, "stderr", res.stderr, "shop in staging is hidden from search engines.")
+
+	res, err = run(t, false, nil, "search", "show", "shop")
+	testutil.NoError(t, err)
+	testutil.Equal(t, "already visible", len(res.wp.commands()), 0)
+	testutil.Contains(t, "stderr", res.stderr, "shop in staging is already visible to search engines.")
+}
+
+func TestCron(t *testing.T) {
+	t.Parallel()
+
+	res, err := run(t, false, nil, "cron", "list", "blog")
+	testutil.NoError(t, err)
+	testutil.Contains(t, "table", res.stdout, "HOOK", "NEXT RUN", "RECURRENCE", "publish_future_post",
+		"2027-01-15 05:13:20 UTC", "overdue", "wp_version_check", "12 hours", "scheduled")
+	testutil.Contains(t, "stderr", res.stderr, "Overdue events of blog in staging: 1.")
+
+	res, err = run(t, false, nil, "--output", "json", "cron", "list", "blog")
+	testutil.NoError(t, err)
+
+	var events []maint.CronEvent
+	testutil.NoError(t, json.Unmarshal([]byte(res.stdout), &events))
+	testutil.Equal(t, "events", len(events), 2)
+	testutil.True(t, "overdue", events[0].Overdue)
+
+	res, err = run(t, false, nil, "cron", "run", "blog")
+	testutil.NoError(t, err)
+	testutil.DeepEqual(t, "commands", res.wp.commands(),
+		[]string{"blog-0: cron event run --due-now --url=https://blog.staging.example.com/"})
+	testutil.Contains(t, "log", res.stdout, "$ wp cron event run --due-now", "Executed the cron event")
+	testutil.Contains(t, "stderr", res.stderr, "Ran the due events of blog in staging (1 were due).")
 }
