@@ -199,14 +199,16 @@ func SiteHealth(ctx context.Context, env *Env, site fleet.Site, opts HealthOptio
 	}
 
 	ns := env.Env.Namespace
-	out := Health{
-		Site: site.Name, Env: env.Env.Name, Namespace: ns, State: SiteNoPods, Pods: nil,
-		Metrics: false, MetricsError: "", Events: nil, EventsError: "",
-	}
-
 	pods, err := cluster.SitePods(ctx, site.Name)
 	if err != nil {
 		return Health{}, err
+	}
+
+	// Empty lists, not null, so that the JSON of `wpfleet status` always has
+	// arrays to read.
+	out := Health{
+		Site: site.Name, Env: env.Env.Name, Namespace: ns, State: SiteNoPods, Pods: make([]PodHealth, 0, len(pods)),
+		Metrics: false, MetricsError: "", Events: []HealthEvent{}, EventsError: "",
 	}
 
 	usage, err := siteUsage(ctx, env, site.Name, opts.Metrics)
@@ -222,9 +224,11 @@ func SiteHealth(ctx context.Context, env *Env, site fleet.Site, opts HealthOptio
 
 	out.State = siteState(out.Pods)
 
-	out.Events, err = siteEvents(ctx, cluster, ns, site.Name, fullname(v), claimName(v), pods)
+	events, err := siteEvents(ctx, cluster, ns, site.Name, fullname(v), claimName(v), pods)
 	if err != nil {
 		out.EventsError = err.Error()
+	} else {
+		out.Events = events
 	}
 
 	return out, nil
@@ -448,8 +452,7 @@ func siteEvents(
 	}
 
 	about := eventFilter(deployment, claim, pods, sets.Items)
-
-	var out []HealthEvent
+	out := []HealthEvent{}
 
 	for _, e := range list.Items {
 		if e.Type != corev1.EventTypeWarning || !about(e.InvolvedObject) {

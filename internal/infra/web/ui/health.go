@@ -15,10 +15,13 @@ const (
 	badgePlain = "wf-badge"
 )
 
-// The states of a site as a whole, as its health section says them.
+// The states of a site as a whole, as its health section says them. The zero
+// value is unknown, so a state the view was not told never reads as running.
 const (
+	// SiteUnknown is a state the section has no words for.
+	SiteUnknown SiteState = iota
 	// SiteRunning is a site whose pods all answer.
-	SiteRunning SiteState = iota
+	SiteRunning
 	// SitePartly is a site with some pods answering and others not.
 	SitePartly
 	// SiteNotAnswering is a site with pods, none of them answering.
@@ -30,10 +33,13 @@ const (
 // SiteState is how a site is doing as a whole.
 type SiteState int
 
-// The states of a pod, as the health section says them.
+// The states of a pod, as the health section says them. The zero value is
+// unknown, so a state the view was not told never reads as ready.
 const (
+	// PodUnknown is a state the section has no words for.
+	PodUnknown PodState = iota
 	// PodReady runs and answers.
-	PodReady PodState = iota
+	PodReady
 	// PodNotReady runs but fails its readiness check.
 	PodNotReady
 	// PodStarting is being set up.
@@ -148,6 +154,8 @@ func siteStateText(l i18n.Lang, s SiteState) string {
 		return l.T(i18n.HealthSiteDown)
 	case SiteNotRunning:
 		return l.T(i18n.HealthSiteNoPods)
+	case SiteUnknown:
+		return l.T(i18n.Unknown)
 	default:
 		return l.T(i18n.Unknown)
 	}
@@ -162,6 +170,8 @@ func siteStateBadge(s SiteState) string {
 		return badgeWarn
 	case SiteNotAnswering, SiteNotRunning:
 		return badgeBad
+	case SiteUnknown:
+		return badgePlain
 	default:
 		return badgePlain
 	}
@@ -198,6 +208,8 @@ func podStateBadge(s PodState) string {
 		return badgeWarn
 	case PodCrashing, PodImageError, PodConfigError, PodUnschedulable, PodFailed:
 		return badgeBad
+	case PodUnknown:
+		return badgePlain
 	default:
 		return badgePlain
 	}
