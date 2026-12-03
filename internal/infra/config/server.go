@@ -173,7 +173,8 @@ type AccessRule struct {
 	Environments []string `json:"environments" koanf:"environments"`
 	// Sites are site names, or "*" for all.
 	Sites []string `json:"sites" koanf:"sites"`
-	// Allow are the permissions: view, deploy, login, backup, restore, logs.
+	// Allow are the permissions: view, deploy, login, backup, restore, logs,
+	// maintain, configure.
 	Allow []string `json:"allow" koanf:"allow"`
 }
 

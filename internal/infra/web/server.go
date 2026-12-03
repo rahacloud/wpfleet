@@ -192,7 +192,11 @@ func (s *Server) routes() {
 	g.GET("/tasks/:id", s.taskPage)
 	g.GET("/events", s.events)
 
-	site := g.Group("/sites/:env/:site")
+	s.siteRoutes(g.Group("/sites/:env/:site"))
+}
+
+// siteRoutes registers the pages, fragments and actions of one site.
+func (s *Server) siteRoutes(site *echo.Group) {
 	site.GET("", s.sitePage)
 	site.GET("/status", s.backupStatus)
 	site.GET("/diff", s.diffFragment)

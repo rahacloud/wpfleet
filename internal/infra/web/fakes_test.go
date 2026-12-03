@@ -27,6 +27,10 @@ const sessionCookie = "session"
 // flowCookie is the cookie the fake sessions keep the sign-in flow under.
 const flowCookie = "flow"
 
+// recordedTrue is a true flag among a call's arguments, as the fakes record
+// it with strconv.FormatBool.
+const recordedTrue = "true"
+
 // errFake is the error the fakes fail with.
 var errFake = errors.New("fake failure")
 

@@ -279,7 +279,8 @@ The logic of each command moves from `internal/cmd/<verb>` into `internal/ops`, 
 
 ```text
 internal/cmd/serve/        the serve command: flags, wiring, graceful shutdown
-internal/ops/              deploy, diff, promote, admin, backup run/list/restore, logs, as functions
+internal/ops/              deploy, diff, promote, rollback, admin, backup run/list/restore, logs, maintenance,
+                           as functions
 internal/domain/access/    rules, permissions and their evaluation (pure)
 internal/domain/audit/     the audit record (pure)
 internal/domain/settings/  the settings a person may change from the UI, and their checks (pure)
@@ -318,7 +319,7 @@ server:
     - group: platform
       environments: ["*"]
       sites: ["*"]
-      allow: [view, deploy, login, backup, restore, maintain]
+      allow: [view, deploy, login, backup, restore, logs, maintain, configure]
     - group: shop-team
       environments: [development, staging]
       sites: [shop]

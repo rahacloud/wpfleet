@@ -43,7 +43,8 @@ rules:
     resources: [pods/log]
     verbs: [get]
   {{- if $.Values.rbac.events }}
-  # An Event on the site's Deployment for deploy, login, backup and restore.
+  # An Event on the site's Deployment for deploy, promote, rollback, a change
+  # of settings, login, backup, restore and the maintenance actions.
   - apiGroups: ["", events.k8s.io]
     resources: [events]
     verbs: [get, list, watch, create, patch]

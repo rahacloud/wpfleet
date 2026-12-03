@@ -115,32 +115,24 @@ const (
 
 // Label names the action in l.
 func (a Action) Label(l i18n.Lang) string {
-	switch a {
-	case ActionDeploy:
-		return l.T(i18n.ActionDeploy)
-	case ActionPromote:
-		return l.T(i18n.ActionPromote)
-	case ActionLogin:
-		return l.T(i18n.ActionLogin)
-	case ActionBackup:
-		return l.T(i18n.ActionBackup)
-	case ActionRestore:
-		return l.T(i18n.ActionRestore)
-	case ActionLogs:
-		return l.T(i18n.ActionLogs)
-	case ActionUpdateDB:
-		return l.T(i18n.ActionUpdateDB)
-	case ActionFlush:
-		return l.T(i18n.ActionFlush)
-	case ActionPlugin:
-		return l.T(i18n.ActionPlugin)
-	case ActionRollback:
-		return l.T(i18n.ActionRollback)
-	case ActionConfigure:
-		return l.T(i18n.ActionConfigure)
-	default:
+	key, ok := map[Action]i18n.Key{
+		ActionDeploy:    i18n.ActionDeploy,
+		ActionPromote:   i18n.ActionPromote,
+		ActionLogin:     i18n.ActionLogin,
+		ActionBackup:    i18n.ActionBackup,
+		ActionRestore:   i18n.ActionRestore,
+		ActionLogs:      i18n.ActionLogs,
+		ActionUpdateDB:  i18n.ActionUpdateDB,
+		ActionFlush:     i18n.ActionFlush,
+		ActionPlugin:    i18n.ActionPlugin,
+		ActionRollback:  i18n.ActionRollback,
+		ActionConfigure: i18n.ActionConfigure,
+	}[a]
+	if !ok {
 		return string(a)
 	}
+
+	return l.T(key)
 }
 
 // Perms are the actions a person may start on a site; a button they may

@@ -403,7 +403,7 @@ func TestSetPlugin(t *testing.T) {
 
 	calls := h.ops.called("SetPlugin")
 	testutil.Equal(t, "calls", len(calls), 1)
-	testutil.DeepEqual(t, "args", calls[0].args, []string{"hello", "true"})
+	testutil.DeepEqual(t, "args", calls[0].args, []string{"hello", recordedTrue})
 
 	rec := h.audit.finished(t)
 	testutil.Equal(t, "action", rec.Action, "plugin")

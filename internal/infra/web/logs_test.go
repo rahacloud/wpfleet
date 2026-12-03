@@ -167,7 +167,7 @@ func TestLogsStreamErrorsOnly(t *testing.T) {
 	w := h.request(http.MethodGet, "/sites/staging/blog/logs/stream?errors=1", nil, cookie)
 	testutil.Contains(t, "events", w.Body.String(), "PHP Fatal error")
 	testutil.NotContains(t, "events", w.Body.String(), "curl/8")
-	testutil.DeepEqual(t, "read", h.ops.called("FollowLogs")[0].args, []string{"200", "true"})
+	testutil.DeepEqual(t, "read", h.ops.called("FollowLogs")[0].args, []string{"200", recordedTrue})
 	testutil.Equal(t, "audit detail", h.audit.finished(t).Detail, "errors only")
 }
 

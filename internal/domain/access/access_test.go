@@ -53,7 +53,7 @@ type allowsCase struct {
 
 // allowsCases are the decisions TestAllows checks against designPolicy.
 func allowsCases() []allowsCase {
-	return []allowsCase{
+	return append(operatorCases(), []allowsCase{
 		// One case per row of the permission table: the permission itself, and
 		// view, which it includes.
 		{"view allows view", list("viewers"), staging, blog, access.View, true},
@@ -73,24 +73,6 @@ func allowsCases() []allowsCase {
 		{"restore allows restore", list("restorers"), staging, blog, access.Restore, true},
 		{"restore includes view", list("restorers"), staging, blog, access.View, true},
 		{"restore does not allow backup", list("restorers"), staging, blog, access.Backup, false},
-		{"restore does not allow logs", list("restorers"), staging, blog, access.Logs, false},
-		{"logs allows logs", list("operators"), staging, blog, access.Logs, true},
-		{"logs includes view", list("operators"), staging, blog, access.View, true},
-		{"logs does not allow login", list("operators"), staging, blog, access.Login, false},
-		{"logs does not allow deploy", list("operators"), staging, blog, access.Deploy, false},
-		{"login does not allow logs", list("editors"), staging, blog, access.Logs, false},
-		{"deploy does not allow logs", list("deployers"), staging, blog, access.Logs, false},
-		{"view does not allow maintain", list("viewers"), staging, blog, access.Maintain, false},
-		{"maintain allows maintain", list("maintainers"), staging, blog, access.Maintain, true},
-		{"maintain includes view", list("maintainers"), staging, blog, access.View, true},
-		{"maintain does not allow deploy", list("maintainers"), staging, blog, access.Deploy, false},
-		{"maintain does not allow restore", list("maintainers"), staging, blog, access.Restore, false},
-		{"deploy does not allow maintain", list("deployers"), staging, blog, access.Maintain, false},
-		{"view does not allow configure", list("viewers"), staging, blog, access.Configure, false},
-		{"deploy does not allow configure", list("deployers"), staging, blog, access.Configure, false},
-		{"configure allows configure", list("configurers"), staging, blog, access.Configure, true},
-		{"configure includes view", list("configurers"), staging, blog, access.View, true},
-		{"configure does not allow deploy", list("configurers"), staging, blog, access.Deploy, false},
 
 		// The design's example rules.
 		{"platform deploys anywhere", list("platform"), prod, blog, access.Deploy, true},
@@ -122,6 +104,31 @@ func allowsCases() []allowsCase {
 		{"union: second group grants it", list("viewers", "editors"), staging, blog, access.Login, true},
 		{"union: order does not matter", list("editors", "marketing", "viewers"), staging, blog, access.Login, true},
 		{"union never widens a rule's scope", list("viewers", "shop-team"), staging, blog, access.Login, false},
+	}...)
+}
+
+// operatorCases are the rows of the permission table for the permissions
+// meant for the people who run the platform: logs, maintain and configure.
+func operatorCases() []allowsCase {
+	return []allowsCase{
+		{"restore does not allow logs", list("restorers"), staging, blog, access.Logs, false},
+		{"logs allows logs", list("operators"), staging, blog, access.Logs, true},
+		{"logs includes view", list("operators"), staging, blog, access.View, true},
+		{"logs does not allow login", list("operators"), staging, blog, access.Login, false},
+		{"logs does not allow deploy", list("operators"), staging, blog, access.Deploy, false},
+		{"login does not allow logs", list("editors"), staging, blog, access.Logs, false},
+		{"deploy does not allow logs", list("deployers"), staging, blog, access.Logs, false},
+		{"view does not allow maintain", list("viewers"), staging, blog, access.Maintain, false},
+		{"maintain allows maintain", list("maintainers"), staging, blog, access.Maintain, true},
+		{"maintain includes view", list("maintainers"), staging, blog, access.View, true},
+		{"maintain does not allow deploy", list("maintainers"), staging, blog, access.Deploy, false},
+		{"maintain does not allow restore", list("maintainers"), staging, blog, access.Restore, false},
+		{"deploy does not allow maintain", list("deployers"), staging, blog, access.Maintain, false},
+		{"view does not allow configure", list("viewers"), staging, blog, access.Configure, false},
+		{"deploy does not allow configure", list("deployers"), staging, blog, access.Configure, false},
+		{"configure allows configure", list("configurers"), staging, blog, access.Configure, true},
+		{"configure includes view", list("configurers"), staging, blog, access.View, true},
+		{"configure does not allow deploy", list("configurers"), staging, blog, access.Deploy, false},
 	}
 }
 

@@ -21,4 +21,4 @@ config:
       - group: platform
         environments: ["*"]
         sites: ["*"]
-        allow: [view, deploy, login, backup, restore, logs]
+        allow: [view, deploy, login, backup, restore, logs, maintain, configure]

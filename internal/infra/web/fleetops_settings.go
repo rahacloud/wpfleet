@@ -8,7 +8,7 @@ import (
 )
 
 // Interface check.
-var _ SettingsEditor = FleetOps{Dir: nil, Getenv: nil, Authors: nil}
+var _ SettingsEditor = FleetOps{Dir: nil, Getenv: nil, Authors: nil, Revisions: nil}
 
 // ReadSettings reads a site's settings and the hash of its values.
 func (o FleetOps) ReadSettings(env, site string) (ops.SiteSettings, error) {

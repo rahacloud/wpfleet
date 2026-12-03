@@ -1103,7 +1103,7 @@ func TestRestoreNeedsTheSiteName(t *testing.T) {
 	h.wait()
 
 	calls := h.ops.called("Restore")
-	testutil.DeepEqual(t, "restore", calls[0].args, []string{"20261126T020000Z", "true"})
+	testutil.DeepEqual(t, "restore", calls[0].args, []string{"20261126T020000Z", recordedTrue})
 }
 
 // An action cut off by a stop past the shutdown timeout is canceled, and

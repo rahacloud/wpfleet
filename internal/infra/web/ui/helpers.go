@@ -127,32 +127,26 @@ func newTab(l i18n.Lang, text string) string {
 	return l.T(i18n.OpensInNewTab, text)
 }
 
-// taskHeading heads the progress page of an action in plain words.
+// taskHeading heads the progress page of an action in plain words. An
+// action without a heading of its own, such as a login, gets the generic
+// title.
 func taskHeading(l i18n.Lang, t TaskView) string {
-	switch t.Action {
-	case ActionDeploy:
-		return l.T(i18n.TaskHeadingDeploy, t.Site, t.EnvLabel)
-	case ActionPromote:
-		return l.T(i18n.TaskHeadingPromote, t.Site, t.EnvLabel)
-	case ActionBackup:
-		return l.T(i18n.TaskHeadingBackup, t.Site, t.EnvLabel)
-	case ActionRestore:
-		return l.T(i18n.TaskHeadingRestore, t.Site, t.EnvLabel)
-	case ActionRollback:
-		return l.T(i18n.TaskHeadingRollback, t.Site, t.EnvLabel)
-	case ActionConfigure:
-		return l.T(i18n.TaskHeadingConfigure, t.Site, t.EnvLabel)
-	case ActionUpdateDB:
-		return l.T(i18n.TaskHeadingUpdateDB, t.Site, t.EnvLabel)
-	case ActionFlush:
-		return l.T(i18n.TaskHeadingFlush, t.Site, t.EnvLabel)
-	case ActionPlugin:
-		return l.T(i18n.TaskHeadingPlugin, t.Site, t.EnvLabel)
-	case ActionLogin, ActionLogs:
-		return l.T(i18n.TaskTitle, t.Action.Label(l), t.Site, t.EnvLabel)
-	default:
+	key, ok := map[Action]i18n.Key{
+		ActionDeploy:    i18n.TaskHeadingDeploy,
+		ActionPromote:   i18n.TaskHeadingPromote,
+		ActionBackup:    i18n.TaskHeadingBackup,
+		ActionRestore:   i18n.TaskHeadingRestore,
+		ActionRollback:  i18n.TaskHeadingRollback,
+		ActionConfigure: i18n.TaskHeadingConfigure,
+		ActionUpdateDB:  i18n.TaskHeadingUpdateDB,
+		ActionFlush:     i18n.TaskHeadingFlush,
+		ActionPlugin:    i18n.TaskHeadingPlugin,
+	}[t.Action]
+	if !ok {
 		return l.T(i18n.TaskTitle, t.Action.Label(l), t.Site, t.EnvLabel)
 	}
+
+	return l.T(key, t.Site, t.EnvLabel)
 }
 
 // stampID is the id of a backup's radio button.
