@@ -29,6 +29,8 @@ type fakeSwitches struct {
 	cron               ops.CronSchedule
 	cronErr            error
 	setErr             error
+	// cronBusy is another WP-Cron run holding the lock.
+	cronBusy bool
 }
 
 // newFakeSwitches is a site out of maintenance mode, visible to search
@@ -37,7 +39,7 @@ func newFakeSwitches() *fakeSwitches {
 	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
 
 	return &fakeSwitches{
-		mode: false, hidden: false, modeErr: nil, hiddenErr: nil, cronErr: nil, setErr: nil,
+		mode: false, hidden: false, modeErr: nil, hiddenErr: nil, cronErr: nil, setErr: nil, cronBusy: false,
 		cron: ops.CronSchedule{Now: now, Events: []ops.CronEvent{
 			{
 				Hook: "publish_future_post", Next: now.Add(-3 * time.Hour), Recurrence: "Non-repeating", Interval: 0,
@@ -96,6 +98,10 @@ func (o *fakeOps) RunDueCron(_ context.Context, env, site string, progress ops.P
 	o.record("RunDueCron", env, site)
 
 	due := o.switches.cron.Due()
+	if o.switches.cronBusy {
+		return ops.CronRun{Due: due, Ran: false, Busy: true}, o.switches.setErr
+	}
+
 	if due > 0 {
 		progress(ops.Event{
 			Kind: ops.EventLog, Env: env, Site: site, Job: "", Namespace: "",
@@ -103,7 +109,7 @@ func (o *fakeOps) RunDueCron(_ context.Context, env, site string, progress ops.P
 		})
 	}
 
-	return ops.CronRun{Due: due, Ran: due > 0}, o.switches.setErr
+	return ops.CronRun{Due: due, Ran: due > 0, Busy: false}, o.switches.setErr
 }
 
 func TestWordPressFragmentForViewers(t *testing.T) {
@@ -249,6 +255,16 @@ func TestRunDueCron(t *testing.T) {
 	w = h2.request(http.MethodPost, cronPath, form(csrf), cookie)
 	testutil.Contains(t, "nothing due", h2.events(w.Header().Get("Location"), cookie).Body.String(),
 		"No scheduled task was due; nothing ran.")
+
+	busy := newMaintHarness(t)
+	busy.ops.switches.cronBusy = true
+	cookie, csrf = busy.as(maintainer(), "")
+	w = busy.request(http.MethodPost, cronPath, form(csrf), cookie)
+	testutil.Contains(t, "busy", busy.events(w.Header().Get("Location"), cookie).Body.String(),
+		"Another run of the scheduled tasks was in progress, so nothing ran this time.")
+	busy.wait()
+	testutil.Equal(t, "busy detail", busy.audit.finished(t).Detail,
+		"2 due events, another run in progress: none ran")
 
 	h3 := newMaintHarness(t)
 	h3.ops.switches.setErr = errFake

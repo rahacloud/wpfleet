@@ -87,7 +87,7 @@ func (w *fakeWP) Output(_ context.Context, pod string, args ...string) (string, 
 			return w.cron, nil
 		}
 
-		return "Executed the cron event 'publish_future_post' in 0.01s.", nil
+		return "Executed the cron event 'publish_future_post' in 0.01s.\nSuccess: Executed a total of 1 cron event.", nil
 	default:
 		return "Success.", nil
 	}
@@ -390,5 +390,5 @@ func TestCron(t *testing.T) {
 	testutil.DeepEqual(t, "commands", res.wp.commands(),
 		[]string{"blog-0: cron event run --due-now --url=https://blog.staging.example.com/"})
 	testutil.Contains(t, "log", res.stdout, "$ wp cron event run --due-now", "Executed the cron event")
-	testutil.Contains(t, "stderr", res.stderr, "Ran the due events of blog in staging (1 were due).")
+	testutil.Contains(t, "stderr", res.stderr, "Ran the 1 due event of blog in staging.")
 }

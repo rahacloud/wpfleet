@@ -267,14 +267,26 @@ func (d deps) cronRun(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	if !res.Ran {
+	switch {
+	case res.Busy:
+		_, _ = fmt.Fprintf(cmd.Root().ErrWriter,
+			"Another WP-Cron run of %s in %s is in progress, so nothing ran; try again in a minute.\n",
+			t.site.Name, t.env.Env.Name)
+
+		return nil
+	case !res.Ran:
 		_, _ = fmt.Fprintf(cmd.Root().ErrWriter, "No event of %s in %s was due.\n", t.site.Name, t.env.Env.Name)
 
 		return nil
 	}
 
-	_, _ = fmt.Fprintf(cmd.Root().ErrWriter, "Ran the due events of %s in %s (%d were due).\n",
-		t.site.Name, t.env.Env.Name, res.Due)
+	events := "events"
+	if res.Due == 1 {
+		events = "event"
+	}
+
+	_, _ = fmt.Fprintf(cmd.Root().ErrWriter, "Ran the %d due %s of %s in %s.\n",
+		res.Due, events, t.site.Name, t.env.Env.Name)
 
 	return nil
 }

@@ -224,7 +224,10 @@ func (s *Server) runDueCron(c *echo.Context) error {
 			return failed(i18n.FailedCron, err, "", "")
 		}
 
-		if !res.Ran {
+		switch {
+		case res.Busy:
+			return maintained(say(i18n.CronBusy), fmt.Sprintf("%d due events, another run in progress: none ran", res.Due))
+		case !res.Ran:
 			return maintained(say(i18n.CronNothingDue), "no event due")
 		}
 

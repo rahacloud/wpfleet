@@ -710,6 +710,8 @@ const (
 	CronRan
 	// CronNothingDue says no task was due.
 	CronNothingDue
+	// CronBusy says another run of the tasks was in progress, so none ran.
+	CronBusy
 	// FailedMaintenanceMode says changing maintenance mode failed.
 	FailedMaintenanceMode
 	// FailedSearch says changing the search engine visibility failed.
@@ -1392,6 +1394,7 @@ var english = [keyCount]string{
 	RunningCron:                "Running the due scheduled tasks…",
 	CronRan:                    "The due scheduled tasks ran.",
 	CronNothingDue:             "No scheduled task was due; nothing ran.",
+	CronBusy:                   "Another run of the scheduled tasks was in progress, so nothing ran this time. Try again in a minute.",
 	FailedMaintenanceMode:      "Changing maintenance mode failed.",
 	FailedSearch:               "Changing the search engine visibility failed.",
 	FailedCron:                 "Running the scheduled tasks failed.",
@@ -1892,7 +1895,7 @@ var persian = [keyCount]string{
 	CronOverdue:                "عقب‌افتاده: موعدش %s بود",
 	CronDue:                    "موعدش رسیده",
 	RunDueCron:                 "اجرای کارهای موعدرسیده",
-	RunDueCronHelp:             "هر کاری را که زمانش رسیده است اجرا می‌کند، همان‌طور که بازدید از سایت انجام می‌داد.",
+	RunDueCronHelp:             "هر کاری را که زمانش رسیده است اجرا می‌کند، همان کاری که یک بازدید از سایت می‌کند.",
 	BadSwitch:                  "این وضعیت برای این کلید وجود ندارد.",
 	TurningMaintenanceModeOn:   "در حال روشن کردن حالت تعمیرات…",
 	TurningMaintenanceModeOff:  "در حال خاموش کردن حالت تعمیرات…",
@@ -1909,6 +1912,7 @@ var persian = [keyCount]string{
 	RunningCron:                "در حال اجرای کارهای زمان‌بندی‌شدهٔ موعدرسیده…",
 	CronRan:                    "کارهای زمان‌بندی‌شدهٔ موعدرسیده اجرا شدند.",
 	CronNothingDue:             "هیچ کار زمان‌بندی‌شده‌ای موعدش نرسیده بود؛ چیزی اجرا نشد.",
+	CronBusy:                   "اجرای دیگری از کارهای زمان‌بندی‌شده در جریان بود، پس این بار چیزی اجرا نشد. یک دقیقهٔ دیگر دوباره امتحان کنید.",
 	FailedMaintenanceMode:      "تغییر حالت تعمیرات ناموفق بود.",
 	FailedSearch:               "تغییر نمایش در موتورهای جست‌وجو ناموفق بود.",
 	FailedCron:                 "اجرای کارهای زمان‌بندی‌شده ناموفق بود.",
