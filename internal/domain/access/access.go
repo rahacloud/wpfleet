@@ -38,6 +38,9 @@ const (
 	// turning installed plugins on or off. It also shows whether the
 	// database needs an update and lists the plugins.
 	Maintain Permission = "maintain"
+	// Configure allows changing a site's settings from the allow-list of the
+	// settings package, which commits the site file and deploys the site.
+	Configure Permission = "configure"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -49,7 +52,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore, Logs, Maintain}
+	return []Permission{View, Deploy, Login, Backup, Restore, Logs, Maintain, Configure}
 }
 
 // Known reports whether p is one of the permissions above.

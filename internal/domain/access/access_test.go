@@ -37,6 +37,7 @@ func designPolicy() access.Policy {
 		rule("restorers", list(staging), list(blog), access.Restore),
 		rule("operators", list(staging), list(blog), access.Logs),
 		rule("maintainers", list(staging), list(blog), access.Maintain),
+		rule("configurers", list(staging), list(blog), access.Configure),
 	}}
 }
 
@@ -85,6 +86,11 @@ func allowsCases() []allowsCase {
 		{"maintain does not allow deploy", list("maintainers"), staging, blog, access.Deploy, false},
 		{"maintain does not allow restore", list("maintainers"), staging, blog, access.Restore, false},
 		{"deploy does not allow maintain", list("deployers"), staging, blog, access.Maintain, false},
+		{"view does not allow configure", list("viewers"), staging, blog, access.Configure, false},
+		{"deploy does not allow configure", list("deployers"), staging, blog, access.Configure, false},
+		{"configure allows configure", list("configurers"), staging, blog, access.Configure, true},
+		{"configure includes view", list("configurers"), staging, blog, access.View, true},
+		{"configure does not allow deploy", list("configurers"), staging, blog, access.Deploy, false},
 
 		// The design's example rules.
 		{"platform deploys anywhere", list("platform"), prod, blog, access.Deploy, true},

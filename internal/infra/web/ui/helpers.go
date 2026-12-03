@@ -140,6 +140,8 @@ func taskHeading(l i18n.Lang, t TaskView) string {
 		return l.T(i18n.TaskHeadingRestore, t.Site, t.EnvLabel)
 	case ActionRollback:
 		return l.T(i18n.TaskHeadingRollback, t.Site, t.EnvLabel)
+	case ActionConfigure:
+		return l.T(i18n.TaskHeadingConfigure, t.Site, t.EnvLabel)
 	case ActionUpdateDB:
 		return l.T(i18n.TaskHeadingUpdateDB, t.Site, t.EnvLabel)
 	case ActionFlush:

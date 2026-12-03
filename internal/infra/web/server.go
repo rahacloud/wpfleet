@@ -210,6 +210,8 @@ func (s *Server) routes() {
 	s.maintenanceRoutes(site)
 	site.GET("/rollback", s.rollbackPage)
 	site.POST("/rollback", s.rollback)
+	site.GET("/settings", s.settingsPage)
+	site.POST("/settings", s.saveSettings)
 }
 
 // securityHeaders sets the headers every response carries; dynamic pages

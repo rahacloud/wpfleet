@@ -109,6 +109,8 @@ const (
 	// ActionRollback puts a site's file back as an earlier commit held it
 	// and deploys it.
 	ActionRollback Action = "rollback"
+	// ActionConfigure saves a site's settings and deploys it.
+	ActionConfigure Action = "configure"
 )
 
 // Label names the action in l.
@@ -134,6 +136,8 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionPlugin)
 	case ActionRollback:
 		return l.T(i18n.ActionRollback)
+	case ActionConfigure:
+		return l.T(i18n.ActionConfigure)
 	default:
 		return string(a)
 	}
@@ -155,6 +159,8 @@ type Perms struct {
 	// Maintain allows the maintenance actions: the database update,
 	// flushing the cache and turning plugins on or off.
 	Maintain bool
+	// Configure allows changing the site's settings.
+	Configure bool
 }
 
 // Pod is one pod of a site.

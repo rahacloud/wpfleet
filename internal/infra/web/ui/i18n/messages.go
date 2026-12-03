@@ -593,6 +593,155 @@ const (
 	// FailedPlugin says changing a plugin failed.
 	FailedPlugin
 
+	// ActionConfigure names the action that changes a site's settings.
+	ActionConfigure
+	// TaskHeadingConfigure heads the progress of a change of settings (%s: site, %s: environment).
+	TaskHeadingConfigure
+	// ChangeSettings leads from the site page to its settings.
+	ChangeSettings
+	// ChangeSettingsHelp says what the settings page is for.
+	ChangeSettingsHelp
+	// SettingsTitle heads the settings page (%s: site).
+	SettingsTitle
+	// SettingsIntro says what saving the settings does (%s: environment).
+	SettingsIntro
+	// SettingsLive says the environment is the live site (%s: environment).
+	SettingsLive
+	// SettingsSave is the button that saves the settings and updates the site.
+	SettingsSave
+	// SettingsInherited marks a value the site file does not set itself.
+	SettingsInherited
+	// SettingOn is the choice that turns a setting on.
+	SettingOn
+	// SettingOff is the choice that turns a setting off.
+	SettingOff
+	// SettingsInvalid says some values were refused, so nothing was saved.
+	SettingsInvalid
+	// SettingsStale says the file changed since the page was opened.
+	SettingsStale
+	// SettingsUnchanged says the form changed nothing.
+	SettingsUnchanged
+	// SavingSettings says the new settings are being saved, in plain words.
+	SavingSettings
+	// CommittingSettings says the settings are being committed, in engineering words.
+	CommittingSettings
+	// SettingsSaved says the new settings are saved, in plain words.
+	SettingsSaved
+	// SettingsCommitted says the settings were committed (%s: the commit).
+	SettingsCommitted
+	// SettingsAlreadySet says the branch already has the settings, so the site is only updated.
+	SettingsAlreadySet
+	// FailedSettings says saving the settings failed.
+	FailedSettings
+	// FailedSettingsStale says the settings changed while they were being saved.
+	FailedSettingsStale
+	// SettingsGroupAddress heads the settings of how visitors reach the site.
+	SettingsGroupAddress
+	// SettingsGroupCapacity heads the settings of pods and their resources.
+	SettingsGroupCapacity
+	// SettingsGroupPHP heads PHP's limits.
+	SettingsGroupPHP
+	// SettingsGroupWordPress heads WordPress's switches.
+	SettingsGroupWordPress
+	// SettingsGroupBackup heads the nightly backup.
+	SettingsGroupBackup
+	// SettingDomains labels the site's addresses.
+	SettingDomains
+	// SettingDomainsHelp explains the site's addresses.
+	SettingDomainsHelp
+	// SettingIngress labels whether the site is reachable.
+	SettingIngress
+	// SettingIngressHelp explains the ingress switch.
+	SettingIngressHelp
+	// SettingReplicas labels the number of pods.
+	SettingReplicas
+	// SettingReplicasHelp explains the number of pods.
+	SettingReplicasHelp
+	// SettingCPURequest labels the reserved CPU.
+	SettingCPURequest
+	// SettingCPURequestHelp explains the reserved CPU.
+	SettingCPURequestHelp
+	// SettingMemoryRequest labels the reserved memory.
+	SettingMemoryRequest
+	// SettingMemoryRequestHelp explains the reserved memory.
+	SettingMemoryRequestHelp
+	// SettingMemoryLimit labels the memory limit.
+	SettingMemoryLimit
+	// SettingMemoryLimitHelp explains the memory limit.
+	SettingMemoryLimitHelp
+	// SettingPHPMemory labels PHP's memory limit.
+	SettingPHPMemory
+	// SettingPHPMemoryHelp explains PHP's memory limit.
+	SettingPHPMemoryHelp
+	// SettingPHPUpload labels the largest upload.
+	SettingPHPUpload
+	// SettingPHPUploadHelp explains the largest upload.
+	SettingPHPUploadHelp
+	// SettingPHPTime labels PHP's time limit.
+	SettingPHPTime
+	// SettingPHPTimeHelp explains PHP's time limit.
+	SettingPHPTimeHelp
+	// SettingDebug labels WordPress's debug mode.
+	SettingDebug
+	// SettingDebugHelp explains WordPress's debug mode.
+	SettingDebugHelp
+	// SettingBlockHTTP labels the block of outside connections.
+	SettingBlockHTTP
+	// SettingBlockHTTPHelp explains the block of outside connections.
+	SettingBlockHTTPHelp
+	// SettingAccessibleHosts labels the hosts still allowed.
+	SettingAccessibleHosts
+	// SettingAccessibleHostsHelp explains the hosts still allowed.
+	SettingAccessibleHostsHelp
+	// SettingBackup labels the nightly backup.
+	SettingBackup
+	// SettingBackupHelp explains the nightly backup.
+	SettingBackupHelp
+	// SettingBackupHour labels the hour of the backup.
+	SettingBackupHour
+	// SettingBackupHourHelp explains the hour of the backup.
+	SettingBackupHourHelp
+	// SettingKeepDays labels how long backups are kept.
+	SettingKeepDays
+	// SettingKeepDaysHelp explains how long backups are kept.
+	SettingKeepDaysHelp
+	// SettingErrBool says a setting must be on or off.
+	SettingErrBool
+	// SettingErrInt says a setting must be a whole number.
+	SettingErrInt
+	// SettingErrRange says a number is out of range (%s: lowest, %s: highest).
+	SettingErrRange
+	// SettingErrHost says an entry is not a valid address.
+	SettingErrHost
+	// SettingErrTooMany says a list has too many entries.
+	SettingErrTooMany
+	// SettingErrCPU says a CPU amount is not valid.
+	SettingErrCPU
+	// SettingErrMemory says a memory amount is not valid.
+	SettingErrMemory
+	// SettingErrPHPSize says a PHP size is not valid.
+	SettingErrPHPSize
+	// SettingErrSharedStorage says more than one copy needs shared storage.
+	SettingErrSharedStorage
+	// SettingErrLimit says the memory limit is below the reserved memory.
+	SettingErrLimit
+	// SettingErrInvalid says a value cannot be used.
+	SettingErrInvalid
+	// SettingsNoHash says the form did not say which settings it was filled from.
+	SettingsNoHash
+	// SettingsIgnored says a setting has no effect given another, so it cannot be changed here.
+	SettingsIgnored
+	// SettingLeast says the smallest amount a setting accepts (%s: the amount).
+	SettingLeast
+	// SettingErrTooSmall says an amount is below the smallest one accepted (%s: the amount).
+	SettingErrTooSmall
+	// SettingErrNoDomain says the site needs at least one address.
+	SettingErrNoDomain
+	// SettingErrScheduleSet says the backup hour has no effect while a schedule is set.
+	SettingErrScheduleSet
+	// SettingErrHostChange says the main address cannot be changed here.
+	SettingErrHostChange
+
 	// keyCount is the number of messages; it stays last.
 	keyCount
 )
@@ -888,11 +1037,87 @@ var english = [keyCount]string{
 	FailedSafetyBackup:      "The backup before the update failed, so the database was not touched.",
 	FailedFlush:             "Clearing the cache failed.",
 	FailedPlugin:            "Changing the plugin failed.",
+
+	// The settings page.
+	ActionConfigure:            "Change settings",
+	TaskHeadingConfigure:       "Changing the settings of %s in %s",
+	ChangeSettings:             "Change settings",
+	ChangeSettingsHelp:         "Change the site's addresses, limits, debug mode and backups without editing a file.",
+	SettingsTitle:              "Settings of %s",
+	SettingsIntro:              "These settings apply to %s. Saving records the change in Git under your name and then updates the site, which takes a few minutes.",
+	SettingsLive:               "%s is the live site: visitors see the change as soon as the update is done.",
+	SettingsSave:               "Save and update the site",
+	SettingsInherited:          "From the environment's shared settings or the default; saving another value sets it for this site only.",
+	SettingOn:                  "On",
+	SettingOff:                 "Off",
+	SettingsInvalid:            "Some values cannot be used, so nothing was saved. Correct the ones marked below.",
+	SettingsStale:              "Someone changed this site's settings since you opened the page, so nothing was saved. The page now shows the current settings; make your change again.",
+	SettingsUnchanged:          "Nothing was changed, so nothing was saved.",
+	SavingSettings:             "Saving the new settings…",
+	CommittingSettings:         "Committing the settings to Git…",
+	SettingsSaved:              "The new settings are saved.",
+	SettingsCommitted:          "Committed the settings as %s.",
+	SettingsAlreadySet:         "The site already has these settings; updating it again.",
+	FailedSettings:             "Saving the settings failed; nothing was deployed.",
+	FailedSettingsStale:        "The settings changed while saving, so nothing was saved. Open the settings page again and make your change there.",
+	SettingsGroupAddress:       "Address",
+	SettingsGroupCapacity:      "Capacity",
+	SettingsGroupPHP:           "PHP",
+	SettingsGroupWordPress:     "WordPress",
+	SettingsGroupBackup:        "Backups",
+	SettingDomains:             "Addresses",
+	SettingDomainsHelp:         "One per line. The first is the site's main address and cannot be changed here; add or remove the others below it.",
+	SettingIngress:             "Reachable from outside",
+	SettingIngressHelp:         "Off takes the site's address offline; the site keeps running.",
+	SettingReplicas:            "Copies of the site",
+	SettingReplicasHelp:        "More than one needs storage that several copies can share (ReadWriteMany).",
+	SettingCPURequest:          "Reserved CPU",
+	SettingCPURequestHelp:      "In cores or thousandths of a core, for example 0.5 or 250m.",
+	SettingMemoryRequest:       "Reserved memory",
+	SettingMemoryRequestHelp:   "For example 256Mi or 1Gi.",
+	SettingMemoryLimit:         "Memory limit",
+	SettingMemoryLimitHelp:     "The most memory the site may use, at least the reserved memory; for example 512Mi.",
+	SettingPHPMemory:           "PHP memory limit",
+	SettingPHPMemoryHelp:       "For example 256M, below the site's memory limit; -1 means no limit.",
+	SettingPHPUpload:           "Largest upload",
+	SettingPHPUploadHelp:       "The largest file editors can upload, for example 64M.",
+	SettingPHPTime:             "PHP time limit (seconds)",
+	SettingPHPTimeHelp:         "How long one request may run before PHP stops it.",
+	SettingDebug:               "Debug mode",
+	SettingDebugHelp:           "Shows PHP errors on the pages. Keep it off on a live site.",
+	SettingBlockHTTP:           "Block outside connections",
+	SettingBlockHTTPHelp:       "WordPress stops calling other sites at once instead of waiting. Turn it on where the cluster has no internet access.",
+	SettingAccessibleHosts:     "Allowed outside hosts",
+	SettingAccessibleHostsHelp: "One per line; still reachable when outside connections are blocked. *.example.com covers every subdomain.",
+	SettingBackup:              "Nightly backup",
+	SettingBackupHelp:          "Copies the content and the uploads to storage every night.",
+	SettingBackupHour:          "Backup hour",
+	SettingBackupHourHelp:      "The hour of the day the backup starts, 0 to 23, in the backup's time zone (UTC unless set otherwise).",
+	SettingKeepDays:            "Keep backups for (days)",
+	SettingKeepDaysHelp:        "Older backups are deleted.",
+	SettingErrBool:             "Choose on or off.",
+	SettingErrInt:              "Write a whole number.",
+	SettingErrRange:            "Write a number from %s to %s.",
+	SettingErrHost:             "Each entry must be a full address such as shop.example.com.",
+	SettingErrTooMany:          "There are too many entries.",
+	SettingErrCPU:              "Write cores or thousandths of a core, for example 0.5 or 250m.",
+	SettingErrMemory:           "Write an amount such as 256Mi or 1Gi.",
+	SettingErrPHPSize:          "Write a size such as 64M or 1G.",
+	SettingErrSharedStorage:    "More than one copy needs shared storage (ReadWriteMany), which this site does not have.",
+	SettingErrLimit:            "The memory limit cannot be lower than the reserved memory.",
+	SettingErrInvalid:          "This value cannot be used.",
+	SettingsNoHash:             "The form did not say which settings it was opened with, so nothing was saved. The page now shows the current settings; make your change again.",
+	SettingsIgnored:            "The backup runs on its own schedule in this environment, so this hour has no effect and cannot be changed here.",
+	SettingLeast:               "At least %s.",
+	SettingErrTooSmall:         "Write at least %s.",
+	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
+	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
+	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
 }
 
 // persian is the Persian catalogue.
 //
-//nolint:dupl,gochecknoglobals,gosec,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide; G101 takes the Persian word for password in a sentence for a credential
+//nolint:dupl,gochecknoglobals,gosec,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide; G101 takes the Persian word for password in a sentence, and long Persian sentences, for credentials
 var persian = [keyCount]string{
 	SignOut:            "خروج",
 	LanguageLabel:      "زبان",
@@ -1181,4 +1406,80 @@ var persian = [keyCount]string{
 	FailedSafetyBackup:      "پشتیبان‌گیری پیش از به‌روزرسانی ناموفق بود، پس به پایگاه داده دست زده نشد.",
 	FailedFlush:             "پاک‌کردن حافظهٔ موقت ناموفق بود.",
 	FailedPlugin:            "تغییر افزونه ناموفق بود.",
+
+	// The settings page.
+	ActionConfigure:            "تغییر تنظیمات",
+	TaskHeadingConfigure:       "تغییر تنظیمات %s در %s",
+	ChangeSettings:             "تغییر تنظیمات",
+	ChangeSettingsHelp:         "نشانی‌ها، محدودیت‌ها، حالت اشکال‌زدایی و پشتیبان‌گیری سایت را بدون ویرایش فایل تغییر دهید.",
+	SettingsTitle:              "تنظیمات %s",
+	SettingsIntro:              "این تنظیمات برای %s است. با ذخیره، تغییر به نام شما در Git ثبت می‌شود و سپس سایت به‌روز می‌شود که چند دقیقه طول می‌کشد.",
+	SettingsLive:               "%s سایت اصلی است: بازدیدکنندگان تغییر را به محض پایان به‌روزرسانی می‌بینند.",
+	SettingsSave:               "ذخیره و به‌روزرسانی سایت",
+	SettingsInherited:          "از تنظیمات مشترک محیط یا مقدار پیش‌فرض؛ اگر مقدار دیگری ذخیره کنید فقط برای همین سایت تنظیم می‌شود.",
+	SettingOn:                  "روشن",
+	SettingOff:                 "خاموش",
+	SettingsInvalid:            "برخی مقدارها قابل استفاده نیستند، پس چیزی ذخیره نشد. موارد مشخص‌شده در پایین را اصلاح کنید.",
+	SettingsStale:              "از وقتی این صفحه را باز کردید کسی تنظیمات این سایت را تغییر داده است، پس چیزی ذخیره نشد. صفحه اکنون تنظیمات فعلی را نشان می‌دهد؛ تغییر خود را دوباره انجام دهید.",
+	SettingsUnchanged:          "چیزی تغییر نکرد، پس چیزی ذخیره نشد.",
+	SavingSettings:             "در حال ذخیرهٔ تنظیمات تازه…",
+	CommittingSettings:         "در حال کامیت تنظیمات در Git…",
+	SettingsSaved:              "تنظیمات تازه ذخیره شد.",
+	SettingsCommitted:          "تنظیمات با کامیت %s ثبت شد.",
+	SettingsAlreadySet:         "این سایت همین تنظیمات را دارد؛ دوباره به‌روز می‌شود.",
+	FailedSettings:             "ذخیرهٔ تنظیمات ناموفق بود؛ چیزی مستقر نشد.",
+	FailedSettingsStale:        "تنظیمات هنگام ذخیره تغییر کرد، پس چیزی ذخیره نشد. صفحهٔ تنظیمات را دوباره باز کنید و تغییر خود را آنجا انجام دهید.",
+	SettingsGroupAddress:       "نشانی",
+	SettingsGroupCapacity:      "ظرفیت",
+	SettingsGroupPHP:           "PHP",
+	SettingsGroupWordPress:     "وردپرس",
+	SettingsGroupBackup:        "پشتیبان‌گیری",
+	SettingDomains:             "نشانی‌ها",
+	SettingDomainsHelp:         "هر نشانی در یک خط. نشانی اول، نشانی اصلی سایت است و اینجا تغییر نمی‌کند؛ نشانی‌های دیگر را زیر آن بیفزایید یا بردارید.",
+	SettingIngress:             "در دسترس از بیرون",
+	SettingIngressHelp:         "خاموش کردن، نشانی سایت را از دسترس خارج می‌کند؛ سایت همچنان اجرا می‌شود.",
+	SettingReplicas:            "تعداد نسخه‌های سایت",
+	SettingReplicasHelp:        "بیش از یک نسخه به فضای ذخیره‌سازی مشترک میان نسخه‌ها (ReadWriteMany) نیاز دارد.",
+	SettingCPURequest:          "پردازندهٔ رزروشده",
+	SettingCPURequestHelp:      "بر حسب هسته یا هزارم هسته، مثلاً 0.5 یا 250m.",
+	SettingMemoryRequest:       "حافظهٔ رزروشده",
+	SettingMemoryRequestHelp:   "مثلاً 256Mi یا 1Gi.",
+	SettingMemoryLimit:         "سقف حافظه",
+	SettingMemoryLimitHelp:     "بیشترین حافظه‌ای که سایت می‌تواند مصرف کند، دست‌کم به اندازهٔ حافظهٔ رزروشده؛ مثلاً 512Mi.",
+	SettingPHPMemory:           "سقف حافظهٔ PHP",
+	SettingPHPMemoryHelp:       "مثلاً 256M، کمتر از سقف حافظهٔ سایت. برای برداشتن سقف، منفی یک بنویسید.",
+	SettingPHPUpload:           "بزرگ‌ترین فایل بارگذاری",
+	SettingPHPUploadHelp:       "بزرگ‌ترین فایلی که ویرایشگران می‌توانند بارگذاری کنند، مثلاً 64M.",
+	SettingPHPTime:             "سقف زمان PHP (ثانیه)",
+	SettingPHPTimeHelp:         "مدتی که یک درخواست می‌تواند اجرا شود پیش از آنکه PHP آن را متوقف کند.",
+	SettingDebug:               "حالت اشکال‌زدایی",
+	SettingDebugHelp:           "خطاهای PHP را روی صفحه‌ها نشان می‌دهد. روی سایت اصلی خاموش بماند.",
+	SettingBlockHTTP:           "مسدود کردن اتصال‌های بیرونی",
+	SettingBlockHTTPHelp:       "وردپرس به جای انتظار، بی‌درنگ از تماس با سایت‌های دیگر دست می‌کشد. جایی که کلاستر به اینترنت دسترسی ندارد روشنش کنید.",
+	SettingAccessibleHosts:     "میزبان‌های بیرونی مجاز",
+	SettingAccessibleHostsHelp: "هر میزبان در یک خط؛ وقتی اتصال‌های بیرونی مسدود است همچنان در دسترس می‌ماند. ستاره به جای بخش نخست نشانی، همهٔ زیردامنه‌ها را در بر می‌گیرد.",
+	SettingBackup:              "پشتیبان‌گیری شبانه",
+	SettingBackupHelp:          "هر شب محتوا و فایل‌های بارگذاری‌شده را در فضای ذخیره‌سازی کپی می‌کند.",
+	SettingBackupHour:          "ساعت پشتیبان‌گیری",
+	SettingBackupHourHelp:      "ساعتی از شبانه‌روز که پشتیبان‌گیری آغاز می‌شود، از ۰ تا ۲۳، به وقت منطقهٔ زمانی پشتیبان‌گیری (UTC مگر آنکه طور دیگری تنظیم شده باشد).",
+	SettingKeepDays:            "نگهداری پشتیبان‌ها (روز)",
+	SettingKeepDaysHelp:        "پشتیبان‌های قدیمی‌تر پاک می‌شوند.",
+	SettingErrBool:             "روشن یا خاموش را انتخاب کنید.",
+	SettingErrInt:              "یک عدد صحیح بنویسید.",
+	SettingErrRange:            "عددی از %s تا %s بنویسید.",
+	SettingErrHost:             "هر مورد باید یک نشانی کامل مانند shop.example.com باشد.",
+	SettingErrTooMany:          "تعداد موارد بیش از حد است.",
+	SettingErrCPU:              "هسته یا هزارم هسته بنویسید، مثلاً 0.5 یا 250m.",
+	SettingErrMemory:           "مقداری مانند 256Mi یا 1Gi بنویسید.",
+	SettingErrPHPSize:          "اندازه‌ای مانند 64M یا 1G بنویسید.",
+	SettingErrSharedStorage:    "بیش از یک نسخه به فضای ذخیره‌سازی مشترک (ReadWriteMany) نیاز دارد که این سایت ندارد.",
+	SettingErrLimit:            "سقف حافظه نمی‌تواند از حافظهٔ رزروشده کمتر باشد.",
+	SettingErrInvalid:          "این مقدار قابل استفاده نیست.",
+	SettingsNoHash:             "فرم نگفت با کدام تنظیمات باز شده بود، پس چیزی ذخیره نشد. صفحه اکنون تنظیمات فعلی را نشان می‌دهد؛ تغییر خود را دوباره انجام دهید.",
+	SettingsIgnored:            "پشتیبان‌گیری در این محیط زمان‌بندی خودش را دارد، پس این ساعت اثری ندارد و اینجا تغییر نمی‌کند.",
+	SettingLeast:               "دست‌کم %s.",
+	SettingErrTooSmall:         "دست‌کم %s بنویسید.",
+	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
+	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
+	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",
 }

@@ -181,6 +181,7 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		Now:           nil,
 		Branding:      branding(srv.Branding, fleetClone.Dir),
 		Version:       o.version,
+		Settings:      web.FleetOps{Dir: fleetClone.Dir, Getenv: o.getenv, Authors: fleetClone},
 	})
 	if err != nil {
 		return err
