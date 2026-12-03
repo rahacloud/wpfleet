@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
@@ -103,8 +105,12 @@ func (s CronSchedule) Overdue() int {
 type CronRun struct {
 	// Due is how many events were due when it started.
 	Due int `json:"due"`
-	// Ran says wp-cli ran them; false when none was due.
+	// Ran says wp-cli ran them; false when none was due or another run
+	// held WP-Cron's lock.
 	Ran bool `json:"ran"`
+	// Busy says another WP-Cron run, from a visit or another wp-cli, held
+	// the lock, so wp-cli ran nothing; trying again later runs them.
+	Busy bool `json:"busy"`
 }
 
 // MaintenanceMode reads whether WordPress's maintenance mode is on (wp
@@ -239,7 +245,7 @@ func RunDueCron(
 		return CronRun{}, err
 	}
 
-	res := CronRun{Due: schedule.Due(), Ran: false}
+	res := CronRun{Due: schedule.Due(), Ran: false, Busy: false}
 
 	if res.Due == 0 {
 		c.log(progress, "No scheduled event is due; nothing to run.\n")
@@ -247,9 +253,29 @@ func RunDueCron(
 		return res, nil
 	}
 
-	err = c.run(ctx, progress, "cron", "event", "run", "--due-now")
+	args := []string{"cron", "event", "run", "--due-now"}
+	c.log(progress, "$ wp "+strings.Join(args, " ")+"\n")
+
+	out, err := c.output(ctx, args...)
 	if err != nil {
+		c.log(progress, err.Error()+"\n")
+
 		return res, fmt.Errorf("site %s: running the due cron events: %w", site.Name, err)
+	}
+
+	if out != "" {
+		c.log(progress, out+"\n")
+	}
+
+	// wp-cli ends a run with a Success line on stdout. When another run
+	// holds the doing_cron lock it only warns on stderr, which a run that
+	// went well drops, and exits 0 with nothing on stdout.
+	if !strings.HasPrefix(lastLine(out), "Success:") {
+		c.log(progress, "Another WP-Cron run is in progress; nothing ran.\n")
+
+		res.Busy = true
+
+		return res, nil
 	}
 
 	res.Ran = true
@@ -293,12 +319,34 @@ func (c wpSite) searchHidden(ctx context.Context) (bool, error) {
 }
 
 // cronEvent is one event as wp cron event list writes it in JSON.
-// Interval is in seconds, and null for an event that runs once.
 type cronEvent struct {
-	Hook       string `json:"hook"`
-	Time       int64  `json:"time"`
-	Recurrence string `json:"recurrence"`
-	Interval   int64  `json:"interval"`
+	Hook       string       `json:"hook"`
+	Time       int64        `json:"time"`
+	Recurrence string       `json:"recurrence"`
+	Interval   cronInterval `json:"interval"`
+}
+
+// cronInterval is an event's interval in seconds as WordPress stored it.
+// WordPress keeps what the plugin's schedule said, so besides an integer
+// it can be a float (0.5 * HOUR_IN_SECONDS), a numeric string, or null and
+// false for an event that runs once. One odd plugin must not hide every
+// event, so an interval that is none of these reads as 0.
+type cronInterval int64
+
+// UnmarshalJSON reads any of the forms WordPress stores.
+func (i *cronInterval) UnmarshalJSON(data []byte) error {
+	text := strings.Trim(string(data), `"`)
+
+	f, err := strconv.ParseFloat(text, 64)
+	if err != nil || f < 0 {
+		*i = 0
+
+		return nil //nolint:nilerr // an interval wpfleet cannot read is shown as running once
+	}
+
+	*i = cronInterval(f)
+
+	return nil
 }
 
 // cronEvents reads the site's clock and its scheduled events.
@@ -325,7 +373,7 @@ func (c wpSite) cronEvents(ctx context.Context) (CronSchedule, error) {
 	for _, e := range raw {
 		next := time.Unix(e.Time, 0)
 		schedule.Events = append(schedule.Events, CronEvent{
-			Hook: e.Hook, Next: next, Recurrence: e.Recurrence, Interval: e.Interval,
+			Hook: e.Hook, Next: next, Recurrence: e.Recurrence, Interval: int64(e.Interval),
 			Due: !next.After(now), Overdue: now.Sub(next) > CronOverdueAfter,
 		})
 	}

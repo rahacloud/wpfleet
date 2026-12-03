@@ -159,7 +159,8 @@ func serverTime(ctx context.Context, wp WP, pod, site string) (time.Time, error)
 		return time.Time{}, fmt.Errorf("reading the site's clock: %w", err)
 	}
 
-	sec, err := strconv.ParseInt(strings.TrimSpace(out), 10, 64)
+	// A PHP notice printed before the answer must not hide it.
+	sec, err := strconv.ParseInt(lastLine(out), 10, 64)
 	if err != nil {
 		return time.Time{}, fmt.Errorf("%w: %q", ErrBadClock, out)
 	}

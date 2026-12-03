@@ -17,6 +17,7 @@ const (
 	callBlogPublic  = "option get blog_public"
 	callCronList    = "cron event list --format=json --fields=hook,time,recurrence,interval"
 	callClock       = "eval echo time();"
+	callCronRun     = "cron event run --due-now"
 )
 
 // The answers of wp maintenance-mode status.
@@ -211,6 +212,30 @@ func TestListCronEvents(t *testing.T) {
 	testutil.NoError(t, err)
 	testutil.Equal(t, "no events", len(schedule.Events), 0)
 
+	// WordPress keeps the interval a plugin's schedule gave: a float, a
+	// numeric string, false, or something else, which reads as once.
+	w = newSwitchWP(map[string]string{callCronList: `[` +
+		`{"hook":"half_hour","time":1800003600,"recurrence":"30 minutes","interval":1800.0},` +
+		`{"hook":"weekly","time":1800003600,"recurrence":"1 week","interval":"604800"},` +
+		`{"hook":"once","time":1800003600,"recurrence":"Non-repeating","interval":false},` +
+		`{"hook":"odd","time":1800003600,"recurrence":"Non-repeating","interval":"often"}]`})
+	schedule, err = ops.ListCronEvents(t.Context(), env, site, withWP(opts, w))
+	testutil.NoError(t, err)
+
+	intervals := make([]int64, 0, len(schedule.Events))
+	for _, e := range schedule.Events {
+		intervals = append(intervals, e.Interval)
+	}
+
+	testutil.DeepEqual(t, "intervals", intervals, []int64{1800, 604800, 0, 0})
+
+	// A PHP notice before the clock's answer does not hide it.
+	w = newSwitchWP(map[string]string{callCronList: "[]"})
+	w.answers[callClock] = "PHP Deprecated: something in wp-config.php\n1800000000"
+	schedule, err = ops.ListCronEvents(t.Context(), env, site, withWP(opts, w))
+	testutil.NoError(t, err)
+	testutil.Equal(t, "clock after a notice", schedule.Now, time.Unix(siteClock, 0))
+
 	w = newSwitchWP(map[string]string{callCronList: "Error: no"})
 	_, err = ops.ListCronEvents(t.Context(), env, site, withWP(opts, w))
 	testutil.True(t, "unreadable", err != nil)
@@ -221,20 +246,35 @@ func TestRunDueCron(t *testing.T) {
 
 	env, site, opts := maintEnv(t, "", "")
 	w := newSwitchWP(map[string]string{
-		callCronList: cronList, "cron event run --due-now": "Executed the cron event 'publish_future_post' in 0.01s.",
+		callCronList: cronList,
+		callCronRun: "Executed the cron event 'publish_future_post' in 0.01s.\n" +
+			"Executed the cron event 'wp_scheduled_delete' in 0.02s.\nSuccess: Executed a total of 2 cron events.",
 	})
 
 	var log logs
 
 	res, err := ops.RunDueCron(t.Context(), env, site, withWP(opts, w), log.progress())
 	testutil.NoError(t, err)
-	testutil.Equal(t, "run", res, ops.CronRun{Due: 2, Ran: true})
-	testutil.DeepEqual(t, "changes", w.changes(), []string{"cron event run --due-now"})
+	testutil.Equal(t, "run", res, ops.CronRun{Due: 2, Ran: true, Busy: false})
+	testutil.DeepEqual(t, "changes", w.changes(), []string{callCronRun})
 	testutil.Contains(t, "log", log.String(), "$ wp cron event run --due-now", "Executed the cron event")
+
+	// Another run holds doing_cron: wp-cli warns on stderr, prints nothing
+	// on stdout and exits 0.
+	w = newSwitchWP(map[string]string{callCronList: cronList, callCronRun: ""})
+	res, err = ops.RunDueCron(t.Context(), env, site, withWP(opts, w), log.progress())
+	testutil.NoError(t, err)
+	testutil.Equal(t, "busy", res, ops.CronRun{Due: 2, Ran: false, Busy: true})
+	testutil.Contains(t, "busy log", log.String(), "Another WP-Cron run is in progress")
+
+	w = newSwitchWP(map[string]string{callCronList: cronList})
+	w.fail = callCronRun
+	_, err = ops.RunDueCron(t.Context(), env, site, withWP(opts, w), log.progress())
+	testutil.ErrorIs(t, err, errMaintWP)
 
 	w = newSwitchWP(map[string]string{callCronList: `[{"hook":"later","time":1800003600,"recurrence":"1 hour"}]`})
 	res, err = ops.RunDueCron(t.Context(), env, site, withWP(opts, w), log.progress())
 	testutil.NoError(t, err)
-	testutil.Equal(t, "nothing due", res, ops.CronRun{Due: 0, Ran: false})
+	testutil.Equal(t, "nothing due", res, ops.CronRun{Due: 0, Ran: false, Busy: false})
 	testutil.Equal(t, "nothing ran", len(w.changes()), 0)
 }
