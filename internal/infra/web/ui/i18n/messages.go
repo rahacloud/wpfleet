@@ -910,7 +910,8 @@ const (
 	SiteRestarted
 	// SiteRestartedNoPods says the restart is done but the site runs no pods.
 	SiteRestartedNoPods
-	// FailedRestart says the site did not come back after a restart.
+	// FailedRestart says a restart failed: refused, or the site did not come
+	// back in time.
 	FailedRestart
 
 	// keyCount is the number of messages; it stays last.
@@ -1369,7 +1370,7 @@ var english = [keyCount]string{
 	RestartingSite:        "Restarting the site and waiting until it answers…",
 	SiteRestarted:         "The site is restarted and answering again.",
 	SiteRestartedNoPods:   "The restart is done, but the site runs no copies.",
-	FailedRestart:         "The site did not answer in time after the restart. Its health section shows why.",
+	FailedRestart:         "The restart did not finish. The site's health section shows what each copy is doing.",
 }
 
 // persian is the Persian catalogue.
@@ -1824,5 +1825,5 @@ var persian = [keyCount]string{
 	RestartingSite:        "در حال راه‌اندازی دوبارهٔ سایت و انتظار برای پاسخ آن…",
 	SiteRestarted:         "سایت دوباره راه‌اندازی شد و پاسخ می‌دهد.",
 	SiteRestartedNoPods:   "راه‌اندازی دوباره انجام شد، اما هیچ نسخه‌ای از سایت اجرا نمی‌شود.",
-	FailedRestart:         "سایت پس از راه‌اندازی دوباره به‌موقع پاسخ نداد. بخش سلامت آن علت را نشان می‌دهد.",
+	FailedRestart:         "راه‌اندازی دوباره کامل نشد. بخش سلامت سایت نشان می‌دهد هر نسخه چه می‌کند.",
 }

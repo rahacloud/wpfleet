@@ -178,18 +178,20 @@ func TestRestartFails(t *testing.T) {
 	t.Parallel()
 
 	h := newMaintHarness(t)
-	h.ops.health.restartErr = ops.ErrRestartTimeout
+	h.ops.health.restartErr = ops.ErrPaused
+	// A refused restart patched nothing, so its result has no time.
+	h.ops.health.restart = ops.RestartResult{Deployment: siteBlog, RestartedAt: time.Time{}, Pods: nil, Took: 0}
 	cookie, csrf := h.as(maintainer(), "")
 
 	w := h.request(http.MethodPost, "/sites/staging/blog/restart", form(csrf), cookie)
 	events := h.events(w.Header().Get("Location"), cookie).Body.String()
-	testutil.Contains(t, "events", events, "The site did not answer in time after the restart.")
+	testutil.Contains(t, "events", events, "The restart did not finish.")
 
 	h.wait()
 
 	rec := h.audit.finished(t)
 	testutil.Equal(t, "result", rec.Result, audit.ResultFailed)
-	testutil.Contains(t, "detail", rec.Detail, ops.ErrRestartTimeout.Error())
+	testutil.Equal(t, "detail", rec.Detail, "deployment blog: "+ops.ErrPaused.Error())
 
 	// A restore holds the site: the restart waits for it.
 	release, err := h.locks.TryLock(envStaging, siteBlog, "restore")

@@ -145,7 +145,14 @@ func (s *Server) restart(c *echo.Context) error {
 		tk.lineFor(step, step)
 
 		res, err := s.deps.Ops.Restart(ctx, t.env, t.site, tk.progress())
-		detail := "deployment " + res.Deployment
+
+		// A restart that failed before its patch has no time, and one that
+		// failed before it knew the site's Deployment names none either.
+		detail := ""
+		if res.Deployment != "" {
+			detail = "deployment " + res.Deployment
+		}
+
 		if !res.RestartedAt.IsZero() {
 			detail += " restarted at " + res.RestartedAt.Format(time.RFC3339)
 		}

@@ -171,6 +171,7 @@ func TestSiteHealthWithoutMetrics(t *testing.T) {
 	testutil.True(t, "no metrics", !h.Metrics)
 	testutil.True(t, "the reason", strings.Contains(h.MetricsError, kube.ErrNoMetrics.Error()))
 	testutil.Equal(t, "no pods", h.State, ops.SiteNoPods)
+	testutil.True(t, "empty lists, not null in JSON", h.Pods != nil && h.Events != nil)
 
 	h, err = ops.SiteHealth(t.Context(), env, site, ops.HealthOptions{
 		Cluster: cluster.Client, Metrics: fakeMetrics{usage: nil, err: errNoMetricsServer},
@@ -201,10 +202,10 @@ func TestRestart(t *testing.T) {
 
 	// The controller: once the patch is seen, a new pod from the restarted
 	// template is ready and the rollout is done.
-	go func() {
-		ctx := context.Background()
+	ctx := t.Context()
 
-		for {
+	go func() {
+		for ctx.Err() == nil {
 			//nolint:exhaustruct_v5 // get options are all optional
 			d, err := cluster.Clientset.AppsV1().Deployments(healthNS).Get(ctx, "blog", metav1.GetOptions{})
 			if err == nil && d.Spec.Template.Annotations[ops.RestartedAtAnnotation] != "" {
@@ -273,6 +274,18 @@ func TestRestartFails(t *testing.T) {
 
 	_, err = ops.Restart(t.Context(), env, site, opts(kubetest.New(healthNS, stuck).Client), nil)
 	testutil.True(t, "deadline: "+errString(err), errors.Is(err, ops.ErrRolloutFailed))
+
+	paused := deployment(2, 1, 1)
+	paused.Spec.Paused = true
+	cluster = kubetest.New(healthNS, paused)
+
+	_, err = ops.Restart(t.Context(), env, site, opts(cluster.Client), nil)
+	testutil.True(t, "paused: "+errString(err), errors.Is(err, ops.ErrPaused))
+
+	//nolint:exhaustruct_v5 // get options are all optional
+	d, err := cluster.Clientset.AppsV1().Deployments(healthNS).Get(t.Context(), historySite, metav1.GetOptions{})
+	testutil.NoError(t, err)
+	testutil.Equal(t, "not patched", d.Spec.Template.Annotations[ops.RestartedAtAnnotation], "")
 }
 
 // errString is err's text, or "<nil>".

@@ -36,6 +36,10 @@ const explainTimeout = 10 * time.Second
 // ErrNoDeployment is returned when a site has no Deployment to restart.
 var ErrNoDeployment = errors.New("the site has no Deployment; deploy it first")
 
+// ErrPaused is returned when a site's Deployment is paused, so a restart
+// would replace no pod until someone resumes it.
+var ErrPaused = errors.New("the Deployment is paused; resume it with kubectl rollout resume first")
+
 // ErrRestartTimeout is returned when the new pods are not ready in time.
 var ErrRestartTimeout = errors.New("the new pods were not ready in time")
 
@@ -103,6 +107,9 @@ func Restart(
 
 	err = patchRestart(ctx, cluster, env.Env.Namespace, name, at)
 	if err != nil {
+		// Nothing was restarted, so the result carries no time.
+		res.RestartedAt = time.Time{}
+
 		return res, fmt.Errorf("site %s in %s: %w", site.Name, env.Env.Name, err)
 	}
 
@@ -125,13 +132,30 @@ func Restart(
 }
 
 // patchRestart writes the restart's time into the Deployment's pod template.
+// A paused Deployment is refused before the patch, as kubectl rollout restart
+// refuses it: its pods would not be replaced, and the wait would only time
+// out.
 func patchRestart(ctx context.Context, cluster Cluster, namespace, name string, at time.Time) error {
+	deployments := cluster.Clientset().AppsV1().Deployments(namespace)
+
+	//nolint:exhaustruct_v5 // get options are all optional
+	d, err := deployments.Get(ctx, name, metav1.GetOptions{})
+
+	switch {
+	case apierrors.IsNotFound(err):
+		return fmt.Errorf("%w: %s", ErrNoDeployment, name)
+	case err != nil:
+		return fmt.Errorf("reading deployment %s: %w", name, err)
+	case d.Spec.Paused:
+		return fmt.Errorf("%w: %s", ErrPaused, name)
+	}
+
 	// Both strings are ASCII without quotes, so Go's quoting is JSON's.
 	patch := fmt.Appendf(nil, `{"spec":{"template":{"metadata":{"annotations":{%q:%q}}}}}`,
 		RestartedAtAnnotation, at.Format(time.RFC3339))
 
 	//nolint:exhaustruct_v5 // the field manager is the only option needed
-	_, err := cluster.Clientset().AppsV1().Deployments(namespace).Patch(ctx, name, types.StrategicMergePatchType, patch,
+	_, err = deployments.Patch(ctx, name, types.StrategicMergePatchType, patch,
 		metav1.PatchOptions{FieldManager: RestartFieldManager})
 
 	switch {
