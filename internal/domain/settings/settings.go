@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/rahacloud/wpfleet/internal/domain/fleet"
 )
 
 // Kind is the type of a setting, which decides how its text is parsed and
@@ -146,6 +148,12 @@ var (
 	// domainSuffix, which leaves the site no host; the chart refuses to
 	// render it.
 	ErrNoDomain = errors.New("needs at least one domain, since the environment has no domainSuffix")
+	// ErrHostChange is a change of domains that changes the site's main
+	// host: the first domain, or the environment's host when there is none.
+	// The chart builds the site's URL from it, so the posts, the page
+	// builder's data and the caches that name the old host need a
+	// search-replace and a fix-up that a save does not run.
+	ErrHostChange = errors.New("changes the site's main host, which needs its content moved to the new host")
 	// ErrScheduleSet is a backup hour changed where backup.schedule is set,
 	// which the chart uses instead of the hour.
 	ErrScheduleSet = errors.New("has no effect while backup.schedule is set")
@@ -381,7 +389,9 @@ func parseHosts(text string, patterns bool) ([]string, error) {
 }
 
 // validHost reports whether host is a DNS name of at least two labels; with
-// patterns its first label may be "*".
+// patterns its first label may be "*". A site's host may not end in a label
+// of digits only, so an IP address, which an Ingress refuses as a host, is
+// refused before it is committed.
 func validHost(host string, patterns bool) bool {
 	if len(host) > maxHostLength {
 		return false
@@ -402,7 +412,12 @@ func validHost(host string, patterns bool) bool {
 		}
 	}
 
-	return true
+	return patterns || !allDigits(labels[len(labels)-1])
+}
+
+// allDigits reports whether label is digits only.
+func allDigits(label string) bool {
+	return strings.Trim(label, "0123456789") == ""
 }
 
 // cpuMillis is a CPU quantity in millicores.
@@ -585,6 +600,25 @@ func Check(r Reader) error {
 	}
 
 	return errors.Join(errs...)
+}
+
+// CheckHost refuses, with ErrHostChange, values after a change whose main
+// host differs from the one before: the first of domains, else the host the
+// chart makes from the environment's domainSuffix (fleet.Host). Adding,
+// removing or reordering the other domains keeps the main host and passes.
+// Values without a host on either side pass, since Check refuses those.
+func CheckHost(before, after Reader) error {
+	old, err := fleet.Host(before)
+	if err != nil {
+		return nil //nolint:nilerr // values without a host are Check's to refuse
+	}
+
+	host, err := fleet.Host(after)
+	if err != nil || strings.EqualFold(host, old) {
+		return nil //nolint:nilerr // values without a host are Check's to refuse
+	}
+
+	return &FieldError{Path: PathDomains, Err: fmt.Errorf("%w: %s to %s", ErrHostChange, old, host)}
 }
 
 // FieldErrors lists the *FieldError values in err, which may join several

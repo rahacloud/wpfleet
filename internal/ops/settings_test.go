@@ -220,6 +220,24 @@ func TestPlanSettingsLeavesUntouchedValuesAlone(t *testing.T) {
 	testutil.DeepEqual(t, "summary", p.Summary(), []string{"wordpress.debug: false -> true"})
 }
 
+func TestPlanSettingsRefusesAChangeOfTheMainHost(t *testing.T) {
+	t.Parallel()
+
+	f, site := settingsFleet(t)
+
+	for _, domains := range []string{"www.shop.example.com", "www.shop.example.com,shop.example.com"} {
+		_, err := ops.PlanSettings(f, site, map[string]string{settings.PathDomains: domains}, ops.SettingsOptions{Hash: ""})
+		testutil.ErrorIs(t, err, ops.ErrInvalidSettings)
+		testutil.ErrorIs(t, err, settings.ErrHostChange)
+	}
+
+	p, err := ops.PlanSettings(f, site, map[string]string{settings.PathDomains: "shop.example.com,www.shop.example.com"},
+		ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+	testutil.True(t, "another domain is planned", p.Changed())
+	testutil.Equal(t, "the file is untouched", testutil.ReadFile(t, site.File()), shopFile)
+}
+
 func TestPlanSettingsRefusesAnIgnoredSetting(t *testing.T) {
 	t.Parallel()
 

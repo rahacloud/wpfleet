@@ -1,6 +1,8 @@
 package web
 
 import (
+	"errors"
+
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
 	"github.com/rahacloud/wpfleet/internal/ops"
 )
@@ -31,7 +33,9 @@ func (o FleetOps) PlanSettings(env, site string, input map[string]string, hash s
 
 // ApplySettings saves input in the fleet at dir, which is the clone that
 // Repo.Commit hands its edit, and returns the plan it applied and the
-// changed file relative to dir.
+// changed file relative to dir. Values whose hash is no longer hash but
+// already hold every value of input are a plan without changes and no
+// files, so the branch is deployed as it is.
 func (o FleetOps) ApplySettings(
 	dir, env, site string, input map[string]string, hash string,
 ) (ops.SettingsPlan, []string, error) {
@@ -41,6 +45,17 @@ func (o FleetOps) ApplySettings(
 	}
 
 	p, err := ops.PlanSettings(f, s, input, ops.SettingsOptions{Hash: hash})
+	if errors.Is(err, ops.ErrSettingsChanged) {
+		// A push the remote took but answered with an error is retried on
+		// a clone that already holds the commit, whose hash differs: when
+		// the branch already has every value input asks for, there is
+		// nothing to commit, not a conflict.
+		held, again := ops.PlanSettings(f, s, input, ops.SettingsOptions{Hash: ""})
+		if again == nil && !held.Changed() {
+			return held, nil, nil
+		}
+	}
+
 	if err != nil || !p.Changed() {
 		return p, nil, err
 	}

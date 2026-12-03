@@ -32,7 +32,9 @@ type SettingsEditor interface {
 	PlanSettings(env, site string, input map[string]string, hash string) (ops.SettingsPlan, error)
 	// ApplySettings plans input again in the fleet at dir, which is the
 	// clone Repo.Commit hands its edit, writes it and returns the plan and
-	// the changed files relative to dir; no files when nothing changes.
+	// the changed files relative to dir; no files when nothing changes,
+	// including when the values moved but already hold every value of
+	// input.
 	ApplySettings(dir, env, site string, input map[string]string, hash string) (ops.SettingsPlan, []string, error)
 }
 
@@ -336,6 +338,7 @@ func settingError(l i18n.Lang, lowest, highest int, least string, err error) str
 		{settings.ErrLimitBelowRequest, i18n.SettingErrLimit},
 		{settings.ErrNoDomain, i18n.SettingErrNoDomain},
 		{settings.ErrScheduleSet, i18n.SettingErrScheduleSet},
+		{settings.ErrHostChange, i18n.SettingErrHostChange},
 	}
 
 	if errors.Is(err, settings.ErrOutOfRange) {

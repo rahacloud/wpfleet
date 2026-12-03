@@ -113,6 +113,9 @@ func parseCases() []parseCase {
 		{settings.PathDomains, "localhost", "", settings.ErrBadHost},
 		{settings.PathDomains, "*.example.com", "", settings.ErrBadHost},
 		{settings.PathDomains, "-bad.example.com", "", settings.ErrBadHost},
+		{settings.PathDomains, "10.0.0.1", "", settings.ErrBadHost},
+		{settings.PathDomains, "example.123", "", settings.ErrBadHost},
+		{settings.PathDomains, "123.example.com", "123.example.com", nil},
 		{settings.PathAccessibleHosts, "*.example.com api.example.org", "*.example.com,api.example.org", nil},
 		{settings.PathAccessibleHosts, "a.*.example.com", "", settings.ErrBadHost},
 		{settings.PathCPURequest, "250m", "250m", nil},
@@ -313,5 +316,48 @@ func TestCheckNeedsADomainOrASuffix(t *testing.T) {
 	err := settings.Check(mapReader{settings.PathReplicas: "1", "domainSuffix": "example.com"})
 	if err != nil {
 		t.Errorf("no domain but a suffix: %v", err)
+	}
+}
+
+func TestCheckHostKeepsTheMainHost(t *testing.T) {
+	t.Parallel()
+
+	site := func(domains, suffix string) mapReader {
+		return mapReader{"site": "shop", settings.PathDomains: domains, "domainSuffix": suffix}
+	}
+	before := site("shop.example.com,www.shop.example.com", "")
+
+	for name, after := range map[string]mapReader{
+		"another domain added": site("shop.example.com,www.shop.example.com,shop.example.org", ""),
+		"another domain gone":  site("shop.example.com", ""),
+		"the same in capitals": site("Shop.Example.com,www.shop.example.com", ""),
+		"no host left":         site("", ""),
+	} {
+		err := settings.CheckHost(before, after)
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+
+	for name, after := range map[string]mapReader{
+		"reordered":            site("www.shop.example.com,shop.example.com", ""),
+		"first replaced":       site("shop.example.org,www.shop.example.com", ""),
+		"emptied for a suffix": site("", "staging.example.com"),
+	} {
+		got := settings.FieldErrors(settings.CheckHost(before, after))
+		if len(got) != 1 || !errors.Is(got[0], settings.ErrHostChange) || got[0].Path != settings.PathDomains {
+			t.Errorf("%s: got %v, want %v", name, got, settings.ErrHostChange)
+		}
+	}
+
+	suffixed := site("", "staging.example.com")
+
+	err := settings.CheckHost(suffixed, site("shop.staging.example.com,shop.example.com", ""))
+	if err != nil {
+		t.Errorf("the environment's host kept first: %v", err)
+	}
+
+	if !errors.Is(settings.CheckHost(suffixed, site("shop.example.com", "staging.example.com")), settings.ErrHostChange) {
+		t.Error("a first domain in place of the environment's host is not refused")
 	}
 }

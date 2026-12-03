@@ -28,6 +28,16 @@ php:
 // groupShop is the editor's group.
 const groupShop = "shop-team"
 
+// groupConfigurers may configure staging, and nothing else.
+const groupConfigurers = "configurers"
+
+// configurer may change settings in staging but not deploy.
+func configurer() access.Identity {
+	return access.Identity{
+		Subject: "configurer", Email: "configurer@example.com", Name: "Configurer", Groups: []string{groupConfigurers},
+	}
+}
+
 // settingsPath is the settings page of blog in staging.
 const settingsPath = "/sites/staging/blog/settings"
 
@@ -49,7 +59,7 @@ func settingsHarness(t *testing.T) (*harness, string) {
 		d.Access = fakeAccess{
 			groupShop:     {envStaging: {access.View, access.Login}},
 			groupPlatform: {envDev: everything, envStaging: everything, envProd: everything},
-			"configurers": {envStaging: {access.Configure}},
+			groupConfigurers: {envStaging: {access.Configure}},
 		}
 		d.Settings = web.FleetOps{Dir: func() string { return dir }, Getenv: nil, Authors: nil}
 	})
@@ -326,4 +336,123 @@ func TestSettingsPageShowsAnIgnoredHourReadOnly(t *testing.T) {
 	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir), "backup.hour", "5"), cookie)
 	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
 	testutil.Contains(t, "page", w.Body.String(), "the hour cannot be changed")
+}
+
+func TestSaveSettingsRefusesAChangeOfTheMainHost(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	save := settingsForm(csrf, settingsHash(t, dir), "domains", "www.example.com\nblog.example.com")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "The first address is the site&#39;s main address.")
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "deploys", len(h.ops.called("Deploy")), 0)
+	testutil.Contains(t, "detail", h.audit.only(t).Detail, "domains")
+}
+
+// A push the remote took but answered with an error is retried on a clone
+// that already holds the settings: the save deploys the branch without a
+// second commit.
+func TestSaveSettingsDeploysABranchThatAlreadyHoldsThem(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	held := strings.Replace(blogSettingsFile, "memoryLimit: 256M ", "memoryLimit: 512M ", 1)
+	h.repo.onSync = func() { testutil.WriteFile(t, dir, stagingBlogFile, held) }
+	cookie, csrf := h.as(platform(), "")
+
+	save := settingsForm(csrf, settingsHash(t, dir), "php.memoryLimit", "512M")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
+
+	events := h.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "events", events, "The site already has these settings")
+
+	h.wait()
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), held)
+	testutil.Equal(t, "deploys", len(h.ops.called("Deploy")), 1)
+	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultOK)
+}
+
+// configure without deploy may save, and the save deploys, but the person
+// sees only the plain steps: no key paths and no errors behind a failure.
+func TestSaveSettingsWithConfigureOnly(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	who := configurer()
+	cookie, csrf := h.as(who, "")
+
+	keyPath := `dir="ltr">php.memoryLimit</code>`
+	platformCookie, _ := h.as(platform(), "")
+	deployer := h.request(http.MethodGet, settingsPath, nil, platformCookie).Body.String()
+	testutil.Contains(t, "key paths for deploy", deployer, keyPath)
+
+	page := h.request(http.MethodGet, settingsPath, nil, cookie)
+	testutil.Equal(t, "page", page.Code, http.StatusOK)
+	testutil.NotContains(t, "no key paths", page.Body.String(), keyPath)
+
+	save := settingsForm(csrf, settingsHash(t, dir), "wordpress.debug", "true")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
+
+	events := h.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "plain steps", events, "The new settings are saved.")
+	for _, engineering := range []string{"c0ffee10", "Committing the settings to Git", "Deployed revision"} {
+		testutil.NotContains(t, "no engineering steps", events, engineering)
+	}
+
+	h.wait()
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 1)
+	testutil.Equal(t, "author", h.repo.commits[0].author.Email, who.Email)
+	testutil.Equal(t, "deploys", len(h.ops.called("Deploy")), 1)
+	testutil.Equal(t, "result", h.audit.finished(t).Result, audit.ResultOK)
+}
+
+func TestSaveSettingsNeedsTheCSRFToken(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, _ := h.as(platform(), "")
+
+	for _, token := range []string{"", "wrong-token"} {
+		save := settingsForm(token, settingsHash(t, dir), "wordpress.debug", "true")
+		w := h.request(http.MethodPost, settingsPath, save, cookie)
+		testutil.Equal(t, "status", w.Code, http.StatusForbidden)
+	}
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "deploys", len(h.ops.called("Deploy")), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
+}
+
+// A failed save shows a person with configure only what failed, not the
+// error behind it.
+func TestFailedSaveHidesTheErrorWithoutDeploy(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	h.repo.onSync = func() { testutil.WriteFile(t, dir, stagingBlogFile, blogSettingsFile+"# pushed meanwhile\n") }
+	who := configurer()
+	cookie, csrf := h.as(who, "")
+
+	save := settingsForm(csrf, settingsHash(t, dir), "wordpress.debug", "true")
+	w := h.request(http.MethodPost, settingsPath, save, cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
+
+	events := h.events(w.Header().Get("Location"), cookie).Body.String()
+	testutil.Contains(t, "what failed", events, "The settings changed while saving")
+	testutil.NotContains(t, "no error behind it", events, "changed since its settings were read")
+
+	h.wait()
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Contains(t, "audit", h.audit.finished(t).Detail, "changed since its settings were read")
 }

@@ -188,7 +188,9 @@ type SettingsOptions struct {
 // PlanSettings plans setting the site's values from input, a value as text
 // by key. It refuses every key off the allow-list, a secret among them, and
 // every value that breaks its key's type, format or bounds or the chart's
-// rules between keys, all at once, wrapped in ErrInvalidSettings. A value
+// rules between keys, and a change of the site's main host, which needs a
+// rehost a save does not run (settings.CheckHost), all at once, wrapped in
+// ErrInvalidSettings. A value
 // given as the release sees it now is left alone without being parsed, and
 // only values that differ are planned; the edit keeps the site file's
 // comments and order. It writes nothing.
@@ -209,7 +211,7 @@ func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts Setti
 		after = values.Merge(after, nestedTree(c.Key, scalarOf(c.value)))
 	}
 
-	errs = append(errs, settings.Check(values.New(after)))
+	errs = append(errs, settings.Check(values.New(after)), settings.CheckHost(merged, values.New(after)))
 
 	err = errors.Join(errs...)
 	if err != nil {

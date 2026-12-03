@@ -571,6 +571,8 @@ const (
 	SettingErrNoDomain
 	// SettingErrScheduleSet says the backup hour has no effect while a schedule is set.
 	SettingErrScheduleSet
+	// SettingErrHostChange says the main address cannot be changed here.
+	SettingErrHostChange
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -811,7 +813,7 @@ var english = [keyCount]string{
 	SettingsGroupWordPress:     "WordPress",
 	SettingsGroupBackup:        "Backups",
 	SettingDomains:             "Addresses",
-	SettingDomainsHelp:         "One per line, the main address first. Leave it empty to use the environment's own address.",
+	SettingDomainsHelp:         "One per line. The first is the site's main address and cannot be changed here; add or remove the others below it.",
 	SettingIngress:             "Reachable from outside",
 	SettingIngressHelp:         "Off takes the site's address offline; the site keeps running.",
 	SettingReplicas:            "Copies of the site",
@@ -857,6 +859,7 @@ var english = [keyCount]string{
 	SettingErrTooSmall:         "Write at least %s.",
 	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
+	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
 }
 
 // persian is the Persian catalogue.
@@ -1094,7 +1097,7 @@ var persian = [keyCount]string{
 	SettingsGroupWordPress:     "وردپرس",
 	SettingsGroupBackup:        "پشتیبان‌گیری",
 	SettingDomains:             "نشانی‌ها",
-	SettingDomainsHelp:         "هر نشانی در یک خط، نشانی اصلی در خط اول. برای استفاده از نشانی خود محیط خالی بگذارید.",
+	SettingDomainsHelp:         "هر نشانی در یک خط. نشانی اول، نشانی اصلی سایت است و اینجا تغییر نمی‌کند؛ نشانی‌های دیگر را زیر آن بیفزایید یا بردارید.",
 	SettingIngress:             "در دسترس از بیرون",
 	SettingIngressHelp:         "خاموش کردن، نشانی سایت را از دسترس خارج می‌کند؛ سایت همچنان اجرا می‌شود.",
 	SettingReplicas:            "تعداد نسخه‌های سایت",
@@ -1140,4 +1143,5 @@ var persian = [keyCount]string{
 	SettingErrTooSmall:         "دست‌کم %s بنویسید.",
 	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
+	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",
 }
