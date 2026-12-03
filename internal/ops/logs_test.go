@@ -113,7 +113,7 @@ func TestSiteLogsReadsEveryStartedPod(t *testing.T) {
 	testutil.NoError(t, err)
 
 	logs := newFakeLogs(map[string][]string{
-		podA:     {accessLine[:10], accessLine[10:] + "\r\n" + errorLine + "\n"},
+		podA: {accessLine[:10], accessLine[10:] + "\r\n" + errorLine + "\n"},
 		podB: {"no line end"},
 	})
 
