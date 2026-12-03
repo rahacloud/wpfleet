@@ -35,7 +35,7 @@ const (
 func eventAction(action string) bool {
 	switch ui.Action(action) {
 	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore, ui.ActionRollback,
-		ui.ActionConfigure, ui.ActionUpdateDB, ui.ActionFlush, ui.ActionPlugin, ui.ActionCreate:
+		ui.ActionConfigure, ui.ActionUpdateDB, ui.ActionFlush, ui.ActionPlugin, ui.ActionCreate, ui.ActionRestart:
 		return true
 	case ui.ActionLogs: // reading logs changes nothing on the site
 		return false

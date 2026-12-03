@@ -830,6 +830,88 @@ const (
 	DomainTaken
 	// FailedRemovePartly says the site is offline but some of its parts may be left, so its settings are kept.
 	FailedRemovePartly
+	// HealthTitle heads the health section of a site's page.
+	HealthTitle
+	// HealthUnavailable says the site's pods could not be read.
+	HealthUnavailable
+	// HealthSiteHealthy says every pod of the site answers.
+	HealthSiteHealthy
+	// HealthSiteDegraded says some pods of the site answer and others do not.
+	HealthSiteDegraded
+	// HealthSiteDown says no pod of the site answers.
+	HealthSiteDown
+	// HealthSiteNoPods says the site has no pods.
+	HealthSiteNoPods
+	// PodStateReady says a pod runs and answers.
+	PodStateReady
+	// PodStateNotReady says a pod runs but fails its readiness check.
+	PodStateNotReady
+	// PodStateStarting says a pod is starting.
+	PodStateStarting
+	// PodStateCrashing says a pod's container keeps exiting (CrashLoopBackOff).
+	PodStateCrashing
+	// PodStateImageError says a pod's image cannot be pulled.
+	PodStateImageError
+	// PodStateConfigError says a pod's container cannot be made, usually for a missing secret or setting.
+	PodStateConfigError
+	// PodStateUnschedulable says no node can take a pod.
+	PodStateUnschedulable
+	// PodStateFailed says a pod ended in failure.
+	PodStateFailed
+	// PodStateCompleted says a pod's containers all exited.
+	PodStateCompleted
+	// PodStateStopping says a pod is being deleted.
+	PodStateStopping
+	// RestartsLabel heads the restart count column.
+	RestartsLabel
+	// StartedLabel heads the column of when a pod was made.
+	StartedLabel
+	// CPULabel heads the CPU column.
+	CPULabel
+	// MemoryLabel heads the memory column.
+	MemoryLabel
+	// LastStopLabel heads the column of how a container last stopped.
+	LastStopLabel
+	// UsageUsed is a container's current use of a resource (%s: the amount).
+	UsageUsed
+	// UsageRequested is what a container asks for of a resource (%s: the amount).
+	UsageRequested
+	// UsageLimit is a container's limit of a resource (%s: the amount).
+	UsageLimit
+	// UsageNoLimit says a container has no limit of a resource.
+	UsageNoLimit
+	// MetricsUnavailable says the metrics API could not be read.
+	MetricsUnavailable
+	// EndedOOM says a container ran out of memory and was stopped (%s: when, in words).
+	EndedOOM
+	// EndedWith says how a container stopped (%s: Kubernetes' reason, %s: exit code, %s: when, in words).
+	EndedWith
+	// NodeNone says a pod has no node yet.
+	NodeNone
+	// EventsTitle heads the site's recent Warning events.
+	EventsTitle
+	// NoWarnings says the cluster has no recent warnings about the site.
+	NoWarnings
+	// EventsUnavailable says the Warning events could not be read.
+	EventsUnavailable
+	// EventTimes says how many times an event happened (%s: the count).
+	EventTimes
+	// RestartSite is the button that restarts the site's pods.
+	RestartSite
+	// RestartSiteHelp says what restarting the site does.
+	RestartSiteHelp
+	// ActionRestart names a restart of the site.
+	ActionRestart
+	// TaskHeadingRestart heads a restart's progress (%s: site, %s: env).
+	TaskHeadingRestart
+	// RestartingSite says the site is being restarted, in plain words.
+	RestartingSite
+	// SiteRestarted says the site was restarted and answers.
+	SiteRestarted
+	// SiteRestartedNoPods says the restart is done but the site runs no pods.
+	SiteRestartedNoPods
+	// FailedRestart says the site did not come back after a restart.
+	FailedRestart
 
 	// keyCount is the number of messages; it stays last.
 	keyCount
@@ -1203,50 +1285,91 @@ var english = [keyCount]string{
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
 	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
 
-	ActionCreate:         "Add site",
-	ActionRemove:         "Remove site",
-	AddSite:              "Add a site to %s",
-	AddSiteHelp:          "Start a new, empty WordPress site in this environment.",
-	NewSiteIntro:         "The new site starts empty, with its own database and settings, unless a site of the same name was removed here before: then it comes back with that site's database and uploaded files. It is added to %s only; it reaches the next environment when it is published there.",
-	SiteNameLabel:        "Site name",
-	SiteNameHelp:         "Lowercase letters, digits and hyphens, at most 29, for example news. The name cannot be changed later.",
-	DomainsLabel:         "Addresses (optional)",
-	DomainsHelp:          "One address per line, the main one first, for example news.example.com. Leave it empty to use the address this environment gives every site.",
-	AddSiteSubmit:        "Add the site",
-	SiteNameInvalid:      "Use only lowercase letters, digits and hyphens, at most 29, starting and ending with a letter or a digit.",
-	SiteNameTaken:        "This environment already has a site called %s.",
-	DomainsInvalid:       "Write each address once, as a host name such as news.example.com.",
-	NotOnLive:            "Sites are not added to or removed from %s here, because visitors see it. Ask your support team.",
-	TaskHeadingCreate:    "Adding %s to %s",
-	TaskHeadingRemove:    "Removing %s from %s",
-	SavingNewSite:        "Saving the new site's settings…",
-	CommittingSiteFile:   "Committing the new site file to Git…",
-	NewSiteSaved:         "The new site's settings are saved.",
-	SiteFileCommitted:    "Committed the site file as %s.",
-	SiteAdded:            "The site is added and running.",
-	FailedAdd:            "Adding the site failed.",
-	TakingOffline:        "Taking the site offline…",
-	Uninstalling:         "Uninstalling the release %s…",
-	WasNotRunning:        "The site was not running here.",
-	NoReleaseToRemove:    "The site had no release to uninstall.",
-	DeletingSettings:     "Deleting the site's settings…",
-	DeletingSiteFile:     "Deleting the site file from Git…",
-	SiteRemoved:          "The site is removed. Its uploaded files, its database and its backups are kept until your support team deletes them.",
-	SiteFileDeleted:      "Deleted the site file in commit %s.",
-	FailedRemove:         "Taking the site offline failed; its settings are kept.",
-	FailedRemoveSettings: "The site is offline, but deleting its settings failed. Try again to finish.",
-	RemoveSite:           "Remove this site",
-	RemoveSiteHelp:       "Take the site offline in this environment and delete its settings.",
-	RemoveTitle:          "Remove %s from %s?",
-	RemoveIntro:          "The site goes offline in %s and its settings are deleted. Its uploaded files, its database and its backups are kept, so your support team can bring it back or delete them.",
-	RemoveWarning:        "From then on, anyone who opens this site's address here gets an error.",
-	RemoveMismatch:       "The name you typed is not the site's name, so nothing was removed.",
-	RemoveSubmit:         "Remove the site",
-	ImageTagLabel:        "Image tag (optional)",
-	ImageTagHelp:         "The tag of an image already built for this site, for example 2026-12-01. Leave it empty to start from the plain WordPress image this environment uses.",
-	ImageTagInvalid:      "Use only letters, digits, dots, hyphens and underscores, at most 128, not starting with a dot or a hyphen.",
-	DomainTaken:          "Another site already uses the address %s. Choose another address, or ask your support team.",
-	FailedRemovePartly:   "The site is offline, but some of its parts may not have been deleted, so its settings are kept. Ask your support team to delete what is left, then remove the site again.",
+	ActionCreate:          "Add site",
+	ActionRemove:          "Remove site",
+	AddSite:               "Add a site to %s",
+	AddSiteHelp:           "Start a new, empty WordPress site in this environment.",
+	NewSiteIntro:          "The new site starts empty, with its own database and settings, unless a site of the same name was removed here before: then it comes back with that site's database and uploaded files. It is added to %s only; it reaches the next environment when it is published there.",
+	SiteNameLabel:         "Site name",
+	SiteNameHelp:          "Lowercase letters, digits and hyphens, at most 29, for example news. The name cannot be changed later.",
+	DomainsLabel:          "Addresses (optional)",
+	DomainsHelp:           "One address per line, the main one first, for example news.example.com. Leave it empty to use the address this environment gives every site.",
+	AddSiteSubmit:         "Add the site",
+	SiteNameInvalid:       "Use only lowercase letters, digits and hyphens, at most 29, starting and ending with a letter or a digit.",
+	SiteNameTaken:         "This environment already has a site called %s.",
+	DomainsInvalid:        "Write each address once, as a host name such as news.example.com.",
+	NotOnLive:             "Sites are not added to or removed from %s here, because visitors see it. Ask your support team.",
+	TaskHeadingCreate:     "Adding %s to %s",
+	TaskHeadingRemove:     "Removing %s from %s",
+	SavingNewSite:         "Saving the new site's settings…",
+	CommittingSiteFile:    "Committing the new site file to Git…",
+	NewSiteSaved:          "The new site's settings are saved.",
+	SiteFileCommitted:     "Committed the site file as %s.",
+	SiteAdded:             "The site is added and running.",
+	FailedAdd:             "Adding the site failed.",
+	TakingOffline:         "Taking the site offline…",
+	Uninstalling:          "Uninstalling the release %s…",
+	WasNotRunning:         "The site was not running here.",
+	NoReleaseToRemove:     "The site had no release to uninstall.",
+	DeletingSettings:      "Deleting the site's settings…",
+	DeletingSiteFile:      "Deleting the site file from Git…",
+	SiteRemoved:           "The site is removed. Its uploaded files, its database and its backups are kept until your support team deletes them.",
+	SiteFileDeleted:       "Deleted the site file in commit %s.",
+	FailedRemove:          "Taking the site offline failed; its settings are kept.",
+	FailedRemoveSettings:  "The site is offline, but deleting its settings failed. Try again to finish.",
+	RemoveSite:            "Remove this site",
+	RemoveSiteHelp:        "Take the site offline in this environment and delete its settings.",
+	RemoveTitle:           "Remove %s from %s?",
+	RemoveIntro:           "The site goes offline in %s and its settings are deleted. Its uploaded files, its database and its backups are kept, so your support team can bring it back or delete them.",
+	RemoveWarning:         "From then on, anyone who opens this site's address here gets an error.",
+	RemoveMismatch:        "The name you typed is not the site's name, so nothing was removed.",
+	RemoveSubmit:          "Remove the site",
+	ImageTagLabel:         "Image tag (optional)",
+	ImageTagHelp:          "The tag of an image already built for this site, for example 2026-12-01. Leave it empty to start from the plain WordPress image this environment uses.",
+	ImageTagInvalid:       "Use only letters, digits, dots, hyphens and underscores, at most 128, not starting with a dot or a hyphen.",
+	DomainTaken:           "Another site already uses the address %s. Choose another address, or ask your support team.",
+	FailedRemovePartly:    "The site is offline, but some of its parts may not have been deleted, so its settings are kept. Ask your support team to delete what is left, then remove the site again.",
+	HealthTitle:           "Health",
+	HealthUnavailable:     "The site's health could not be read right now.",
+	HealthSiteHealthy:     "Running normally: every copy of the site answers.",
+	HealthSiteDegraded:    "Partly running: some copies of the site do not answer.",
+	HealthSiteDown:        "Down: no copy of the site answers.",
+	HealthSiteNoPods:      "Not running: the site has no copies running.",
+	PodStateReady:         "Running and answering",
+	PodStateNotReady:      "Running, but not answering its health check yet",
+	PodStateStarting:      "Starting",
+	PodStateCrashing:      "Crashing: it keeps stopping, and each restart comes later than the last",
+	PodStateImageError:    "Cannot start: its image cannot be downloaded",
+	PodStateConfigError:   "Cannot start: a setting or secret it needs is missing",
+	PodStateUnschedulable: "Waiting for room: no server can take it now",
+	PodStateFailed:        "Stopped with a failure",
+	PodStateCompleted:     "Stopped",
+	PodStateStopping:      "Stopping",
+	RestartsLabel:         "Restarts",
+	StartedLabel:          "Started",
+	CPULabel:              "CPU",
+	MemoryLabel:           "Memory",
+	LastStopLabel:         "Last stop",
+	UsageUsed:             "uses %s",
+	UsageRequested:        "requests %s",
+	UsageLimit:            "limit %s",
+	UsageNoLimit:          "no limit",
+	MetricsUnavailable:    "Current CPU and memory use is unavailable: the cluster's metrics could not be read.",
+	EndedOOM:              "Ran out of memory and was stopped, %s",
+	EndedWith:             "Stopped (%s, exit code %s), %s",
+	NodeNone:              "not placed yet",
+	EventsTitle:           "Recent warnings from the cluster",
+	NoWarnings:            "No recent warnings.",
+	EventsUnavailable:     "The cluster's warnings could not be read right now.",
+	EventTimes:            "%s times",
+	RestartSite:           "Restart the site",
+	RestartSiteHelp:       "Starts the site's copies again and waits until they answer. Use it when the site hangs or ran out of memory. Visitors may get an error for a short while.",
+	ActionRestart:         "Restart",
+	TaskHeadingRestart:    "Restarting %s in %s",
+	RestartingSite:        "Restarting the site and waiting until it answers…",
+	SiteRestarted:         "The site is restarted and answering again.",
+	SiteRestartedNoPods:   "The restart is done, but the site runs no copies.",
+	FailedRestart:         "The site did not answer in time after the restart. Its health section shows why.",
 }
 
 // persian is the Persian catalogue.
@@ -1617,48 +1740,89 @@ var persian = [keyCount]string{
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
 	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",
 
-	ActionCreate:         "افزودن سایت",
-	ActionRemove:         "حذف سایت",
-	AddSite:              "افزودن سایت به %s",
-	AddSiteHelp:          "یک سایت وردپرس تازه و خالی در این محیط راه‌اندازی کنید.",
-	NewSiteIntro:         "سایت تازه خالی و با پایگاه داده و تنظیمات خودش شروع می‌شود، مگر آنکه سایتی با همین نام پیش‌تر از اینجا حذف شده باشد؛ آن‌وقت با پایگاه داده و فایل‌های بارگذاری‌شدهٔ همان سایت برمی‌گردد. فقط به %s افزوده می‌شود و با انتشار به محیط بعدی می‌رسد.",
-	SiteNameLabel:        "نام سایت",
-	SiteNameHelp:         "حرف‌های کوچک لاتین، رقم و خط تیره، حداکثر ۲۹ نویسه، مثلاً news. این نام بعداً تغییر نمی‌کند.",
-	DomainsLabel:         "نشانی‌ها (اختیاری)",
-	DomainsHelp:          "هر نشانی در یک خط، نشانی اصلی اول، مثلاً news.example.com. اگر خالی بماند، نشانی‌ای که این محیط به هر سایت می‌دهد به کار می‌رود.",
-	AddSiteSubmit:        "افزودن سایت",
-	SiteNameInvalid:      "فقط حرف‌های کوچک لاتین، رقم و خط تیره بنویسید، حداکثر ۲۹ نویسه، که با حرف یا رقم شروع شود و تمام شود.",
-	SiteNameTaken:        "این محیط از پیش سایتی به نام %s دارد.",
-	DomainsInvalid:       "هر نشانی را یک بار و به شکل نام میزبان بنویسید، مثلاً news.example.com.",
-	NotOnLive:            "سایت‌ها از اینجا به %s افزوده یا از آن حذف نمی‌شوند، چون بازدیدکنندگان آن را می‌بینند. از تیم پشتیبانی بخواهید.",
-	TaskHeadingCreate:    "افزودن %s به %s",
-	TaskHeadingRemove:    "حذف %s از %s",
-	SavingNewSite:        "در حال ذخیرهٔ تنظیمات سایت تازه…",
-	CommittingSiteFile:   "در حال کامیت فایل سایت تازه در Git…",
-	NewSiteSaved:         "تنظیمات سایت تازه ذخیره شد.",
-	SiteFileCommitted:    "فایل سایت با کامیت %s ثبت شد.",
-	SiteAdded:            "سایت افزوده شد و در حال اجراست.",
-	FailedAdd:            "افزودن سایت ناموفق بود.",
-	TakingOffline:        "در حال خارج کردن سایت از دسترس…",
-	Uninstalling:         "در حال حذف نصب ریلیز %s…",
-	WasNotRunning:        "این سایت اینجا در حال اجرا نبود.",
-	NoReleaseToRemove:    "این سایت ریلیزی برای حذف نصب نداشت.",
-	DeletingSettings:     "در حال پاک کردن تنظیمات سایت…",
-	DeletingSiteFile:     "در حال پاک کردن فایل سایت از Git…",
-	SiteRemoved:          "سایت حذف شد. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی آن‌ها را پاک کند.",
-	SiteFileDeleted:      "فایل سایت با کامیت %s پاک شد.",
-	FailedRemove:         "خارج کردن سایت از دسترس ناموفق بود؛ تنظیمات آن سر جایش است.",
-	FailedRemoveSettings: "سایت از دسترس خارج شد، اما پاک کردن تنظیمات آن ناموفق بود. برای پایان کار دوباره تلاش کنید.",
-	RemoveSite:           "حذف این سایت",
-	RemoveSiteHelp:       "سایت را در این محیط از دسترس خارج کنید و تنظیمات آن را پاک کنید.",
-	RemoveTitle:          "%s از %s حذف شود؟",
-	RemoveIntro:          "سایت در %s از دسترس خارج می‌شود و تنظیمات آن پاک می‌شود. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی بتواند آن را برگرداند یا پاکشان کند.",
-	RemoveWarning:        "از آن پس هر کس نشانی این سایت را اینجا باز کند، با خطا روبه‌رو می‌شود.",
-	RemoveMismatch:       "نامی که نوشتید نام سایت نیست، پس چیزی حذف نشد.",
-	RemoveSubmit:         "حذف سایت",
-	ImageTagLabel:        "برچسب ایمیج (اختیاری)",
-	ImageTagHelp:         "برچسب ایمیجی که از پیش برای این سایت ساخته شده، مثلاً 2026-12-01. اگر خالی بماند، سایت با ایمیج سادهٔ وردپرس این محیط شروع می‌شود.",
-	ImageTagInvalid:      "فقط حرف لاتین، رقم، نقطه، خط تیره و زیرخط بنویسید، حداکثر ۱۲۸ نویسه، که با نقطه یا خط تیره شروع نشود.",
-	DomainTaken:          "سایت دیگری از پیش نشانی %s را به کار می‌برد. نشانی دیگری انتخاب کنید یا از تیم پشتیبانی بپرسید.",
-	FailedRemovePartly:   "سایت از دسترس خارج شد، اما شاید بخشی از آن پاک نشده باشد، پس تنظیمات آن سر جایش ماند. از تیم پشتیبانی بخواهید آنچه مانده را پاک کند و سپس سایت را دوباره حذف کنید.",
+	ActionCreate:          "افزودن سایت",
+	ActionRemove:          "حذف سایت",
+	AddSite:               "افزودن سایت به %s",
+	AddSiteHelp:           "یک سایت وردپرس تازه و خالی در این محیط راه‌اندازی کنید.",
+	NewSiteIntro:          "سایت تازه خالی و با پایگاه داده و تنظیمات خودش شروع می‌شود، مگر آنکه سایتی با همین نام پیش‌تر از اینجا حذف شده باشد؛ آن‌وقت با پایگاه داده و فایل‌های بارگذاری‌شدهٔ همان سایت برمی‌گردد. فقط به %s افزوده می‌شود و با انتشار به محیط بعدی می‌رسد.",
+	SiteNameLabel:         "نام سایت",
+	SiteNameHelp:          "حرف‌های کوچک لاتین، رقم و خط تیره، حداکثر ۲۹ نویسه، مثلاً news. این نام بعداً تغییر نمی‌کند.",
+	DomainsLabel:          "نشانی‌ها (اختیاری)",
+	DomainsHelp:           "هر نشانی در یک خط، نشانی اصلی اول، مثلاً news.example.com. اگر خالی بماند، نشانی‌ای که این محیط به هر سایت می‌دهد به کار می‌رود.",
+	AddSiteSubmit:         "افزودن سایت",
+	SiteNameInvalid:       "فقط حرف‌های کوچک لاتین، رقم و خط تیره بنویسید، حداکثر ۲۹ نویسه، که با حرف یا رقم شروع شود و تمام شود.",
+	SiteNameTaken:         "این محیط از پیش سایتی به نام %s دارد.",
+	DomainsInvalid:        "هر نشانی را یک بار و به شکل نام میزبان بنویسید، مثلاً news.example.com.",
+	NotOnLive:             "سایت‌ها از اینجا به %s افزوده یا از آن حذف نمی‌شوند، چون بازدیدکنندگان آن را می‌بینند. از تیم پشتیبانی بخواهید.",
+	TaskHeadingCreate:     "افزودن %s به %s",
+	TaskHeadingRemove:     "حذف %s از %s",
+	SavingNewSite:         "در حال ذخیرهٔ تنظیمات سایت تازه…",
+	CommittingSiteFile:    "در حال کامیت فایل سایت تازه در Git…",
+	NewSiteSaved:          "تنظیمات سایت تازه ذخیره شد.",
+	SiteFileCommitted:     "فایل سایت با کامیت %s ثبت شد.",
+	SiteAdded:             "سایت افزوده شد و در حال اجراست.",
+	FailedAdd:             "افزودن سایت ناموفق بود.",
+	TakingOffline:         "در حال خارج کردن سایت از دسترس…",
+	Uninstalling:          "در حال حذف نصب ریلیز %s…",
+	WasNotRunning:         "این سایت اینجا در حال اجرا نبود.",
+	NoReleaseToRemove:     "این سایت ریلیزی برای حذف نصب نداشت.",
+	DeletingSettings:      "در حال پاک کردن تنظیمات سایت…",
+	DeletingSiteFile:      "در حال پاک کردن فایل سایت از Git…",
+	SiteRemoved:           "سایت حذف شد. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی آن‌ها را پاک کند.",
+	SiteFileDeleted:       "فایل سایت با کامیت %s پاک شد.",
+	FailedRemove:          "خارج کردن سایت از دسترس ناموفق بود؛ تنظیمات آن سر جایش است.",
+	FailedRemoveSettings:  "سایت از دسترس خارج شد، اما پاک کردن تنظیمات آن ناموفق بود. برای پایان کار دوباره تلاش کنید.",
+	RemoveSite:            "حذف این سایت",
+	RemoveSiteHelp:        "سایت را در این محیط از دسترس خارج کنید و تنظیمات آن را پاک کنید.",
+	RemoveTitle:           "%s از %s حذف شود؟",
+	RemoveIntro:           "سایت در %s از دسترس خارج می‌شود و تنظیمات آن پاک می‌شود. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی بتواند آن را برگرداند یا پاکشان کند.",
+	RemoveWarning:         "از آن پس هر کس نشانی این سایت را اینجا باز کند، با خطا روبه‌رو می‌شود.",
+	RemoveMismatch:        "نامی که نوشتید نام سایت نیست، پس چیزی حذف نشد.",
+	RemoveSubmit:          "حذف سایت",
+	ImageTagLabel:         "برچسب ایمیج (اختیاری)",
+	ImageTagHelp:          "برچسب ایمیجی که از پیش برای این سایت ساخته شده، مثلاً 2026-12-01. اگر خالی بماند، سایت با ایمیج سادهٔ وردپرس این محیط شروع می‌شود.",
+	ImageTagInvalid:       "فقط حرف لاتین، رقم، نقطه، خط تیره و زیرخط بنویسید، حداکثر ۱۲۸ نویسه، که با نقطه یا خط تیره شروع نشود.",
+	DomainTaken:           "سایت دیگری از پیش نشانی %s را به کار می‌برد. نشانی دیگری انتخاب کنید یا از تیم پشتیبانی بپرسید.",
+	FailedRemovePartly:    "سایت از دسترس خارج شد، اما شاید بخشی از آن پاک نشده باشد، پس تنظیمات آن سر جایش ماند. از تیم پشتیبانی بخواهید آنچه مانده را پاک کند و سپس سایت را دوباره حذف کنید.",
+	HealthTitle:           "سلامت",
+	HealthUnavailable:     "سلامت سایت را الان نمی‌توان خواند.",
+	HealthSiteHealthy:     "به‌طور عادی در حال اجراست: همهٔ نسخه‌های سایت پاسخ می‌دهند.",
+	HealthSiteDegraded:    "بخشی از سایت در حال اجراست: برخی نسخه‌های سایت پاسخ نمی‌دهند.",
+	HealthSiteDown:        "از دسترس خارج است: هیچ نسخه‌ای از سایت پاسخ نمی‌دهد.",
+	HealthSiteNoPods:      "در حال اجرا نیست: هیچ نسخه‌ای از سایت اجرا نمی‌شود.",
+	PodStateReady:         "در حال اجرا و پاسخ‌گو",
+	PodStateNotReady:      "در حال اجراست، اما هنوز به بررسی سلامت پاسخ نمی‌دهد",
+	PodStateStarting:      "در حال راه‌اندازی",
+	PodStateCrashing:      "از کار می‌افتد: پیوسته متوقف می‌شود و هر راه‌اندازی دوباره دیرتر از قبلی است",
+	PodStateImageError:    "راه نمی‌افتد: ایمیج آن دریافت نمی‌شود",
+	PodStateConfigError:   "راه نمی‌افتد: تنظیم یا رازی که لازم دارد پیدا نمی‌شود",
+	PodStateUnschedulable: "در انتظار جا: الان هیچ سروری نمی‌تواند آن را بپذیرد",
+	PodStateFailed:        "با خطا متوقف شد",
+	PodStateCompleted:     "متوقف شده",
+	PodStateStopping:      "در حال توقف",
+	RestartsLabel:         "راه‌اندازی دوباره",
+	StartedLabel:          "شروع",
+	CPULabel:              "پردازنده",
+	MemoryLabel:           "حافظه",
+	LastStopLabel:         "آخرین توقف",
+	UsageUsed:             "مصرف %s",
+	UsageRequested:        "درخواست %s",
+	UsageLimit:            "سقف %s",
+	UsageNoLimit:          "بدون سقف",
+	MetricsUnavailable:    "مصرف کنونی پردازنده و حافظه در دسترس نیست: معیارهای کلاستر خوانده نشد.",
+	EndedOOM:              "حافظه‌اش تمام شد و متوقف شد، %s",
+	EndedWith:             "متوقف شد (%s، کد خروج %s)، %s",
+	NodeNone:              "هنوز جایی ندارد",
+	EventsTitle:           "هشدارهای اخیر کلاستر",
+	NoWarnings:            "هشدار تازه‌ای نیست.",
+	EventsUnavailable:     "هشدارهای کلاستر را الان نمی‌توان خواند.",
+	EventTimes:            "%s بار",
+	RestartSite:           "راه‌اندازی دوبارهٔ سایت",
+	RestartSiteHelp:       "نسخه‌های سایت را دوباره راه می‌اندازد و صبر می‌کند تا پاسخ دهند. وقتی سایت گیر کرده یا حافظه‌اش تمام شده، از آن استفاده کنید. ممکن است بازدیدکنندگان برای مدت کوتاهی با خطا روبه‌رو شوند.",
+	ActionRestart:         "راه‌اندازی دوباره",
+	TaskHeadingRestart:    "راه‌اندازی دوبارهٔ %s در %s",
+	RestartingSite:        "در حال راه‌اندازی دوبارهٔ سایت و انتظار برای پاسخ آن…",
+	SiteRestarted:         "سایت دوباره راه‌اندازی شد و پاسخ می‌دهد.",
+	SiteRestartedNoPods:   "راه‌اندازی دوباره انجام شد، اما هیچ نسخه‌ای از سایت اجرا نمی‌شود.",
+	FailedRestart:         "سایت پس از راه‌اندازی دوباره به‌موقع پاسخ نداد. بخش سلامت آن علت را نشان می‌دهد.",
 }

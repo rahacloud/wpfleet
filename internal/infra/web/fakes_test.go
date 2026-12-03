@@ -309,6 +309,7 @@ type fakeOps struct {
 	logLines   []ops.LogLine
 	logsErr    error
 	maint      *fakeMaint
+	health     *fakeHealth
 	rollback   fakeRollback
 	siteOps    fakeSiteOps
 }
@@ -335,7 +336,7 @@ func newFakeOps() *fakeOps {
 		applied:    nil,
 		logLines:   nil,
 		logsErr:    nil,
-		maint:      newFakeMaint(),
+		maint:      newFakeMaint(), health: newFakeHealth(),
 		siteOps:    fakeSiteOps{}, //nolint:exhaustruct_v5 // zero adds and removes without failing
 		historyErr: nil,
 		history: []ops.Revision{
@@ -415,7 +416,7 @@ func (o *fakeOps) ShowSite(_ context.Context, env, site string) (ops.SiteDetail,
 		Site: site, Env: env, Namespace: "wp-" + env, Host: site + "." + env + ".example.com",
 		URL: "http://" + site + "." + env + ".example.com", Image: o.image(env, site),
 		Release: nil,
-		Pods:    []ops.SitePod{{Name: site + "-wordpress-0", Node: "node-a", Phase: "Running", Ready: true}},
+		Pods:    []ops.SitePod{{Name: site + "-wordpress-0", Node: "node-a", Phase: phaseRunning, Ready: true}},
 		Volume: ops.SiteVolume{
 			Claim: site + "-uploads", Found: true, Phase: "Bound", Capacity: "10Gi", StorageClass: "standard",
 		},

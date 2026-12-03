@@ -115,6 +115,8 @@ const (
 	ActionCreate Action = "create"
 	// ActionRemove uninstalls a site and deletes its site file.
 	ActionRemove Action = "remove"
+	// ActionRestart replaces a site's pods and waits until they answer.
+	ActionRestart Action = "restart"
 )
 
 // Label names the action in l.
@@ -133,6 +135,7 @@ func (a Action) Label(l i18n.Lang) string {
 		ActionConfigure: i18n.ActionConfigure,
 		ActionCreate:    i18n.ActionCreate,
 		ActionRemove:    i18n.ActionRemove,
+		ActionRestart:   i18n.ActionRestart,
 	}[a]
 	if !ok {
 		return string(a)

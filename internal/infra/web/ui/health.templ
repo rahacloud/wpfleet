@@ -1,0 +1,157 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// healthSection is where the site page loads the health fragment, and loads
+// it again every ten seconds, so a person watching a site come back sees it
+// without reloading; people with maintain also get "Restart the site", kept
+// out of the fragment so a refresh never replaces a button under a click.
+templ healthSection(l i18n.Lang, s SiteView) {
+	<h2 id="health-title">{ l.T(i18n.HealthTitle) }</h2>
+	<section class="wf-stack wf-page-health" aria-labelledby="health-title">
+		<div hx-get={ ActionPath(s.Env, s.Site, "health") } hx-trigger="load, every 10s" hx-swap="innerHTML" class="wf-card wf-stack">
+			<p class="wf-muted">{ l.T(i18n.Loading) }</p>
+		</div>
+		if s.Perms.Maintain {
+			<div class="wf-card wf-stack">
+				<form method="post" action={ templ.SafeURL(ActionPath(s.Env, s.Site, "restart")) }>
+					<input type="hidden" name="csrf" value={ s.CSRF }/>
+					<button type="submit" class="wf-btn wf-btn-secondary" data-action="restart" aria-describedby="help-restart">{ l.T(i18n.RestartSite) }</button>
+				</form>
+				<p id="help-restart" class="wf-help">{ l.T(i18n.RestartSiteHelp) }</p>
+			</div>
+		}
+	</section>
+}
+
+// HealthFragment is the health of a site in words: how it is doing as a
+// whole, each pod's state, restarts, age, node, CPU and memory against what
+// it asked for, how it last stopped, and the cluster's recent warnings.
+templ HealthFragment(l i18n.Lang, h HealthView) {
+	if h.Failed {
+		<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.HealthUnavailable) }</span></p>
+	} else {
+		<p><span class={ siteStateBadge(h.State) }>{ siteStateText(l, h.State) }</span></p>
+		if len(h.Pods) > 0 {
+			if !h.Metrics {
+				<p class="wf-help">{ l.T(i18n.MetricsUnavailable) }</p>
+			}
+			@podHealthTable(l, h)
+		}
+		<h3>{ l.T(i18n.EventsTitle) }</h3>
+		switch  {
+			case h.EventsFailed:
+				<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.EventsUnavailable) }</span></p>
+			case len(h.Events) == 0:
+				<p class="wf-muted">{ l.T(i18n.NoWarnings) }</p>
+			default:
+				<ul class="wf-stack wf-page-events">
+					for _, e := range h.Events {
+						<li>
+							<span>{ l.Ago(e.Time, h.Now) }</span>
+							{ " · " }
+							<code dir="ltr">{ e.Object }</code>
+							{ " · " }
+							<strong dir="ltr">{ e.Reason }</strong>
+							if e.Count > 1 {
+								{ " " }
+								<span class="wf-badge">{ l.T(i18n.EventTimes, l.Int(e.Count)) }</span>
+							}
+							<br/>
+							<span class="wf-muted" dir="ltr">{ e.Message }</span>
+						</li>
+					}
+				</ul>
+		}
+	}
+}
+
+// podHealthTable is the site's pods with their state and usage.
+templ podHealthTable(l i18n.Lang, h HealthView) {
+	<div class="wf-page-table">
+		<table>
+			<thead>
+				<tr>
+					<th scope="col">{ l.T(i18n.PodLabel) }</th>
+					<th scope="col">{ l.T(i18n.StateLabel) }</th>
+					<th scope="col">{ l.T(i18n.RestartsLabel) }</th>
+					<th scope="col">{ l.T(i18n.StartedLabel) }</th>
+					<th scope="col">{ l.T(i18n.NodeLabel) }</th>
+					<th scope="col">{ l.T(i18n.CPULabel) }</th>
+					<th scope="col">{ l.T(i18n.MemoryLabel) }</th>
+					<th scope="col">{ l.T(i18n.LastStopLabel) }</th>
+				</tr>
+			</thead>
+			<tbody>
+				for _, p := range h.Pods {
+					<tr>
+						<td><code dir="ltr">{ p.Name }</code></td>
+						<td>
+							<span class={ podStateBadge(p.State) }>{ podStateText(l, p.State) }</span>
+							if p.Reason != "" {
+								{ " " }
+								<code dir="ltr">{ p.Reason }</code>
+							}
+							if p.Message != "" {
+								<br/>
+								<span class="wf-help" dir="ltr">{ p.Message }</span>
+							}
+						</td>
+						<td>{ l.Int(p.Restarts) }</td>
+						<td>{ l.Ago(p.Created, h.Now) }</td>
+						<td>
+							if p.Node != "" {
+								<span dir="ltr">{ p.Node }</span>
+							} else {
+								<span class="wf-muted">{ l.T(i18n.NodeNone) }</span>
+							}
+						</td>
+						<td>
+							for _, c := range p.Containers {
+								@resourceCell(l, c.Name, len(p.Containers) > 1, c.CPU, h.Metrics)
+							}
+						</td>
+						<td>
+							for _, c := range p.Containers {
+								@resourceCell(l, c.Name, len(p.Containers) > 1, c.Memory, h.Metrics)
+							}
+						</td>
+						<td>
+							if p.LastStop != nil {
+								if p.LastStop.OOM() {
+									<span class="wf-badge wf-badge-bad">{ stopText(l, *p.LastStop, h.Now) }</span>
+								} else {
+									{ stopText(l, *p.LastStop, h.Now) }
+								}
+							}
+						</td>
+					</tr>
+				}
+			</tbody>
+		</table>
+	</div>
+}
+
+// resourceCell is one container's use of a resource beside its request and
+// limit, one per line; the container is named when the pod has several.
+templ resourceCell(l i18n.Lang, name string, named bool, r ResourceView, metrics bool) {
+	<div>
+		if named {
+			<code dir="ltr">{ name }</code>
+			<br/>
+		}
+		if metrics {
+			if r.Usage != "" {
+				<strong>{ l.T(i18n.UsageUsed, r.Usage) }</strong>
+			} else {
+				<span class="wf-muted">{ l.T(i18n.UsageUsed, l.T(i18n.Unknown)) }</span>
+			}
+			<br/>
+		}
+		if r.Request != "" {
+			<span>{ l.T(i18n.UsageRequested, r.Request) }</span>
+			<br/>
+		}
+		<span>{ limitText(l, r) }</span>
+	</div>
+}

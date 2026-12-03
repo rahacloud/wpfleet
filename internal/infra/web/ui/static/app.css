@@ -770,6 +770,7 @@ th {
 }
 
 .wf-page-backups,
+.wf-page-events,
 .wf-page-steps {
   margin: 0;
   padding-inline-start: 1.25rem;

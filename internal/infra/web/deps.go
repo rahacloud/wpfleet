@@ -111,6 +111,7 @@ type Operations interface {
 	FleetRunner
 	LogReader
 	FleetMaintainer
+	FleetHealth
 	RollbackPlanner
 	FleetSites
 }
