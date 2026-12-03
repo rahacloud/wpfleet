@@ -192,6 +192,11 @@ func (s *Server) routes() {
 	site.POST("/admin", s.admin)
 	site.POST("/backup", s.backup)
 	site.POST("/restore", s.restore)
+
+	g.GET("/envs/:env/new", s.newSitePage)
+	g.POST("/envs/:env/new", s.newSite)
+	site.GET("/remove", s.removePage)
+	site.POST("/remove", s.removeSite)
 }
 
 // securityHeaders sets the headers every response carries; dynamic pages

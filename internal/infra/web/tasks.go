@@ -422,7 +422,6 @@ func (s *Server) events(c *echo.Context) error {
 	l := s.lang(c)
 	engineering := s.allows(sessionOf(c), t.env, t.site, access.Deploy)
 	envs := s.envLabels(l)
-	back := ui.SitePath(t.env, t.site)
 	w := c.Response()
 	rc := http.NewResponseController(w)
 
@@ -443,7 +442,7 @@ func (s *Server) events(c *echo.Context) error {
 		evs, done, changed := t.since(sent)
 
 		for _, e := range evs {
-			err := writeEvent(ctx, w, e.kind, e.render(l, envs, engineering, back, s.support()))
+			err := writeEvent(ctx, w, e.kind, e.render(l, envs, engineering, taskBack(t, e), s.support()))
 			if err != nil {
 				return nil // the browser went away; there is nobody to tell
 			}

@@ -830,3 +830,16 @@ th {
   border-color: var(--wf-bad);
   border-width: 2px;
 }
+
+/* Adding and removing a site */
+
+.wf-page-site-form input[type="text"],
+.wf-page-site-form textarea {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+}
+
+.wf-page-site-form [aria-invalid="true"] {
+  border-color: var(--wf-bad);
+  border-width: 2px;
+}

@@ -10,6 +10,9 @@ templ HomePage(p Page, v HomeView) {
 		if p.Brand.Welcome != "" {
 			<p class="wf-page-welcome" lang={ p.Brand.WelcomeLang.Code() } dir={ p.Brand.WelcomeLang.Dir() }>{ p.Brand.Welcome }</p>
 		}
+		if len(v.NewSite) > 0 {
+			@newSiteLinks(p.L, v.NewSite)
+		}
 		if v.Total == 0 {
 			<section class="wf-card wf-stack wf-page-empty">
 				<p>{ p.L.T(i18n.NoSitesYet) }</p>
@@ -40,6 +43,16 @@ templ HomePage(p Page, v HomeView) {
 			</section>
 		}
 	}
+}
+
+// newSiteLinks lead to adding a site, one link per environment the person
+// may add one to.
+templ newSiteLinks(l i18n.Lang, envs []EnvLink) {
+	<nav class="wf-row" aria-label={ l.T(i18n.AddSiteHelp) }>
+		for _, e := range envs {
+			<a class="wf-btn wf-btn-secondary" href={ templ.SafeURL(NewSitePath(e.Env)) } data-action="create">{ l.T(i18n.AddSite, e.Label) }</a>
+		}
+	</nav>
 }
 
 // siteSearch filters the cards. It is a plain GET form that works without

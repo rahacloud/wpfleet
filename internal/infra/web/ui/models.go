@@ -95,6 +95,10 @@ const (
 	ActionBackup Action = "backup"
 	// ActionRestore restores a backup.
 	ActionRestore Action = "restore"
+	// ActionCreate adds a site to an environment and deploys it.
+	ActionCreate Action = "create"
+	// ActionRemove uninstalls a site and deletes its site file.
+	ActionRemove Action = "remove"
 )
 
 // Label names the action in l.
@@ -110,6 +114,10 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionBackup)
 	case ActionRestore:
 		return l.T(i18n.ActionRestore)
+	case ActionCreate:
+		return l.T(i18n.ActionCreate)
+	case ActionRemove:
+		return l.T(i18n.ActionRemove)
 	default:
 		return string(a)
 	}
@@ -126,6 +134,8 @@ type Perms struct {
 	Backup bool
 	// Restore allows restoring a backup.
 	Restore bool
+	// Remove allows removing the site from the environment.
+	Remove bool
 }
 
 // Pod is one pod of a site.

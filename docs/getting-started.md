@@ -145,6 +145,8 @@ Every deploy writes the fleet repository's commit into the Helm release (`wpflee
 
 `diff` exits with code 1 when a deploy would change something, so it fits in CI as a drift check. Secret values never print: each shows as a tag that changes when the value changes.
 
+To add a second site, `wpfleet sites new news -e development --domain news.example.com` writes `environments/development/news.yaml` with a fresh database password and salts, which it never prints; add `--tag` to run an image you already pushed. Commit the file, then deploy it as above. In the web UI, a person with the `create` permission does the same with "Add a site", and the server commits and deploys for them.
+
 The first time you open the site, WordPress asks for the site's title and the first administrator, as on any new install. wpfleet has no import command for a site that lives somewhere else today: load its database into the site's database and its uploads into the site's uploads volume yourself, and build its code into an image with `wpfleet build`. Once a site has run its first backup, `backup restore` and `copy` (below) move its data around.
 
 ## Open a site's admin

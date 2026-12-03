@@ -23,7 +23,11 @@ templ TaskPage(p Page, t TaskView) {
 				<pre id="log" sse-swap="log" hx-swap="beforeend"></pre>
 			</details>
 		</div>
-		<p><a href={ templ.SafeURL(SitePath(t.Env, t.Site)) }>{ p.L.T(i18n.Back) }</a></p>
+		if t.Action == ActionRemove || t.Action == ActionCreate {
+			<p><a href="/">{ p.L.T(i18n.GoHome) }</a></p>
+		} else {
+			<p><a href={ templ.SafeURL(SitePath(t.Env, t.Site)) }>{ p.L.T(i18n.Back) }</a></p>
+		}
 	}
 }
 
@@ -56,7 +60,7 @@ templ TaskResult(l i18n.Lang, o TaskOutcome) {
 			@supportBlock(l, o.Support)
 		}
 		if o.Back != "" {
-			<p><a class="wf-btn wf-btn-primary" href={ templ.SafeURL(o.Back) }>{ l.T(i18n.Back) }</a></p>
+			<p><a class="wf-btn wf-btn-primary" href={ templ.SafeURL(o.Back) }>{ backText(l, o.Back) }</a></p>
 		}
 	</div>
 }

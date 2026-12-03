@@ -84,6 +84,9 @@ type HomeView struct {
 	CSRF string
 	// Support is whom to ask when the person has no sites.
 	Support Support
+	// NewSite are the environments the person may add a site to: not the
+	// live one, in the order of the cards.
+	NewSite []EnvLink
 }
 
 // Searchable says whether the page shows the search box: with more sites

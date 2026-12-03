@@ -43,12 +43,14 @@ func (s *Server) home(c *echo.Context) error {
 func (s *Server) homeView(
 	ctx context.Context, sess session.Session, l i18n.Lang, query string,
 ) (ui.HomeView, bool, error) {
-	view := ui.HomeView{Cards: nil, Total: 0, Query: query, CSRF: sess.CSRF, Support: s.support()}
+	view := ui.HomeView{Cards: nil, Total: 0, Query: query, CSRF: sess.CSRF, Support: s.support(), NewSite: nil}
 
 	envs, err := s.deps.Ops.Environments()
 	if err != nil {
 		return view, false, err
 	}
+
+	view.NewSite = s.newSiteEnvironments(sess.Identity.Groups, chainOrder(envs), l)
 
 	listed, anySite, err := s.visibleEnvironments(sess, envs)
 	if err != nil {
@@ -56,7 +58,8 @@ func (s *Server) homeView(
 	}
 
 	if len(listed) == 0 {
-		return view, anySite, nil
+		// A person who may add a site is not refused for having none yet.
+		return view, anySite && len(view.NewSite) == 0, nil
 	}
 
 	rows, err := s.deps.Ops.ListSites(ctx, listed)

@@ -129,6 +129,12 @@ templ siteActions(l i18n.Lang, s SiteView) {
 				<p id="help-restore" class="wf-help">{ l.T(i18n.RestoreBackupHelp) }</p>
 			</div>
 		}
+		if s.Perms.Remove && !s.Live {
+			<div class="wf-card wf-stack">
+				<a class="wf-btn wf-btn-danger" href={ templ.SafeURL(ActionPath(s.Env, s.Site, "remove")) } aria-describedby="help-remove">{ l.T(i18n.RemoveSite) }</a>
+				<p id="help-remove" class="wf-help">{ l.T(i18n.RemoveSiteHelp) }</p>
+			</div>
+		}
 	</section>
 }
 

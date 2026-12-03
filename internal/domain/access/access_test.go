@@ -183,7 +183,10 @@ func TestPermissions(t *testing.T) {
 		site   string
 		want   []access.Permission
 	}{
-		{"everything", list("platform"), prod, shop, access.All()},
+		{
+			"everything the rule names", list("platform"), prod, shop,
+			[]access.Permission{access.View, access.Deploy, access.Login, access.Backup, access.Restore},
+		},
 		{"view and login", list("shop-team"), staging, shop, []access.Permission{access.View, access.Login}},
 		{"login implies view", list("editors"), staging, blog, []access.Permission{access.View, access.Login}},
 		{

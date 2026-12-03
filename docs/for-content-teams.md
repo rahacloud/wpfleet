@@ -82,6 +82,10 @@ A restore replaces the website's posts, pages, users and plugin settings with th
 
 When you restore the uploaded files too, images and documents changed or deleted since the backup are put back as they were; files uploaded after the backup stay.
 
+## Add or remove a website
+
+Some people may also add a website to a copy that visitors do not see, or remove one from it; most editors do not see these buttons. **Add a site to …** on the home page asks for the website's name (small letters, digits and hyphens; it cannot be changed later), its addresses if it has its own, and the image tag if the platform team gave you one. The new website starts empty, with its own database, and WordPress asks for its title and first administrator when you open it. **Remove this site** on a website's page takes it offline in that copy and deletes its settings, after you type its name. Its uploaded files, its database and its backups are kept until the platform team deletes them, so ask them if you removed the wrong one. The live website is never added or removed here.
+
 ## While an action runs
 
 After you press **Publish now**, **Back up now** or **Restore the site**, a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.

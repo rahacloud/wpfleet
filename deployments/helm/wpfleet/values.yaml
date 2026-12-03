@@ -74,6 +74,11 @@ config:
     #    environments: ["*"]
     #    sites: ["*"]
     #    allow: [view, deploy, login, backup, restore]
+    #  # create and remove add and remove sites from the UI; never on live.
+    #  - group: platform
+    #    environments: [development, staging]
+    #    sites: ["*"]
+    #    allow: [create, remove]
     # The client's own look in the UI. The footer, which names wpfleet, its
     # license and its repository, is always shown.
     branding:

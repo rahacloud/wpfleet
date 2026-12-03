@@ -30,11 +30,14 @@ const (
 )
 
 // eventAction reports whether an action puts an Event on the site's
-// Deployment. A promote deploys, so it gets one too.
+// Deployment. A promote and a new site deploy, so they get one too; a
+// removal leaves no Deployment to put it on.
 func eventAction(action string) bool {
 	switch ui.Action(action) {
-	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore:
+	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore, ui.ActionCreate:
 		return true
+	case ui.ActionRemove:
+		return false
 	default:
 		return false
 	}

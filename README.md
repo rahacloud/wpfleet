@@ -19,12 +19,13 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 - **Promote, do not edit live.** Plugins, themes and core ship in the site's image. You build it once and promote the same image from development to staging to production.
 - **Admin without a password.** `wpfleet admin` gives a one-time link into a site's dashboard. Nobody shares or resets a password.
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
-- **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. Every action is in an audit log.
+- **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. The platform team can add a site to a non-live environment, or remove one, without touching Git; the server commits for them. Every action is in an audit log.
 
 ## A quick look
 
 ```bash
 wpfleet sites list                        # every site, its address, image and status
+wpfleet sites new news -e development --domain news.example.com   # a new site file with fresh secrets
 wpfleet diff blog -e development           # what a deploy would change
 wpfleet deploy blog -e development
 wpfleet promote blog --to staging && wpfleet deploy blog -e staging
