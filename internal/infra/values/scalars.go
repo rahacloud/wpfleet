@@ -19,6 +19,9 @@ var ErrKeptValueMismatch = errors.New("a kept value is set in the earlier site f
 // nullTag is the tag of a YAML null, which a key without a value has.
 const nullTag = "!!null"
 
+// strTag is the tag of a YAML string.
+const strTag = "!!str"
+
 // scalar is a scalar value node found at a path, and whether the mapping
 // that holds it is a flow mapping.
 type scalar struct {
@@ -80,7 +83,7 @@ func KeepScalars(src, from []byte, paths []string) ([]byte, error) {
 	}
 
 	ed := newEditor(src)
-	wanted := map[string]string{}
+	wanted := map[string]*yaml.Node{}
 
 	var missing []string
 
@@ -108,10 +111,12 @@ func KeepScalars(src, from []byte, paths []string) ([]byte, error) {
 // keepScalar queues on ed the edit that sets the value at path under
 // srcRoot to the value under fromRoot, and records that value in wanted
 // for checkScalars. Nothing is queued when both leave it unset or both
-// hold the same value. add is true when srcRoot has no key at path, so the
-// caller must add it.
+// hold the same value of the same type: a plain 0123 and a quoted "0123"
+// have the same text but Helm reads the first as a number, so the second
+// replaces it. add is true when srcRoot has no key at path, so the caller
+// must add it.
 func keepScalar(
-	ed *editor, srcRoot, fromRoot *yaml.Node, path string, wanted map[string]string,
+	ed *editor, srcRoot, fromRoot *yaml.Node, path string, wanted map[string]*yaml.Node,
 ) (bool, error) {
 	have, err := scalarAt(srcRoot, path)
 	if err != nil {
@@ -130,24 +135,66 @@ func keepScalar(
 		return false, fmt.Errorf("%w: %s", ErrKeptValueMismatch, path)
 	}
 
-	wanted[path] = want.node.Value
+	wanted[path] = want.node
 
 	switch {
 	case have.node == nil:
 		return true, nil
-	case have.node.Value == want.node.Value:
+	case sameScalar(have.node, want.node):
 		return false, nil
 	case have.node.Tag == nullTag:
 		return false, fmt.Errorf("%w: %s on line %d has no value to replace",
 			ErrUnsupportedLayout, path, have.node.Line)
 	}
 
-	err = ed.replaceScalar(have.node, have.flow, want.node.Value)
+	err = ed.replaceKept(have, want.node)
 	if err != nil {
 		return false, fmt.Errorf("%s: %w", path, err)
 	}
 
 	return false, nil
+}
+
+// sameScalar reports whether a and b hold the same value: the same text
+// and the same type.
+func sameScalar(a, b *yaml.Node) bool {
+	return a.Value == b.Value && a.Tag == b.Tag
+}
+
+// replaceKept queues on e the edit that replaces the scalar have with the
+// value of want: a string in have's quoting, anything else plain.
+func (e *editor) replaceKept(have scalar, want *yaml.Node) error {
+	if want.Tag == strTag {
+		return e.replaceScalar(have.node, have.flow, want.Value)
+	}
+
+	return e.replacePlain(have.node, have.flow, want)
+}
+
+// replacePlain queues on e the edit that replaces the scalar node, in a
+// flow mapping when flow is set, with want written plain, as the current
+// file has it, so a value that is not a string (an unquoted 0123) keeps
+// its type. A value that is not a plain scalar, such as a tagged one, is
+// ErrUnsupportedLayout.
+func (e *editor) replacePlain(node *yaml.Node, flow bool, want *yaml.Node) error {
+	if want.Style != 0 || node.Anchor != "" {
+		return fmt.Errorf("%w: the value on line %d is neither a string nor a plain scalar",
+			ErrUnsupportedLayout, want.Line)
+	}
+
+	start, err := e.offset(node.Line, node.Column)
+	if err != nil {
+		return err
+	}
+
+	end, err := e.scalarEnd(node, start, flow)
+	if err != nil {
+		return err
+	}
+
+	e.edits = append(e.edits, edit{start: start, end: end, text: want.Value})
+
+	return nil
 }
 
 // additions are the keys a rollback adds to a site file, grouped by their
@@ -162,7 +209,7 @@ type additions struct {
 // groupAdditions groups paths, two-level dot-separated paths, by their
 // parent key, with their values from wanted. A path of another depth is
 // ErrUnsupportedLayout.
-func groupAdditions(paths []string, wanted map[string]string) (additions, error) {
+func groupAdditions(paths []string, wanted map[string]*yaml.Node) (additions, error) {
 	add := additions{parents: nil, keys: map[string][]string{}, values: map[string]map[string]string{}}
 
 	for _, path := range paths {
@@ -177,7 +224,7 @@ func groupAdditions(paths []string, wanted map[string]string) (additions, error)
 		}
 
 		add.keys[parent] = append(add.keys[parent], key)
-		add.values[parent][key] = wanted[path]
+		add.values[parent][key] = wanted[path].Value
 	}
 
 	return add, nil
@@ -187,8 +234,9 @@ func groupAdditions(paths []string, wanted map[string]string) (additions, error)
 // does not have, with their values from wanted. Each key goes under its
 // parent key when root has that as a block mapping or an empty value, and
 // the parents root does not have are appended at the end of the file, in
-// the order of paths.
-func (e *editor) addScalars(root *yaml.Node, paths []string, wanted map[string]string) error {
+// the order of paths. Every value is written as a string, so one that is
+// not a string fails checkScalars rather than change its type.
+func (e *editor) addScalars(root *yaml.Node, paths []string, wanted map[string]*yaml.Node) error {
 	if len(paths) == 0 {
 		return nil
 	}
@@ -308,8 +356,9 @@ func RedactScalars(src []byte, paths []string, mask string) ([]byte, error) {
 }
 
 // checkScalars parses out again and checks that every path holds the value
-// wanted, so an edit that went wrong is never written.
-func checkScalars(out []byte, wanted map[string]string) error {
+// wanted, with the same text and type, so an edit that went wrong is never
+// written.
+func checkScalars(out []byte, wanted map[string]*yaml.Node) error {
 	root, _, err := parseRoot(out)
 	if err != nil {
 		return fmt.Errorf("the edited file does not parse: %w", err)
@@ -321,7 +370,7 @@ func checkScalars(out []byte, wanted map[string]string) error {
 			return err
 		}
 
-		if !got.set() || got.node.Value != value {
+		if !got.set() || !sameScalar(got.node, value) {
 			return fmt.Errorf("%w: %s did not read back as written", ErrUnsupportedLayout, path)
 		}
 	}

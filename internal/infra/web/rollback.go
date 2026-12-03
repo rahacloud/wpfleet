@@ -115,8 +115,9 @@ func (s *Server) rollback(c *echo.Context) error {
 }
 
 // rollBack syncs, plans the rollback on the branch as it is, commits it
-// unless the file already is that way, and deploys the commit. A plan
-// whose digest is not the one shown fails without a commit.
+// unless the file already is that way, and deploys the commit. A plan that
+// changes something and whose digest is not the one shown fails without a
+// commit.
 func (s *Server) rollBack(ctx context.Context, tk *task, t target, to, expect string) outcome {
 	detail := "to " + to
 
@@ -132,14 +133,19 @@ func (s *Server) rollBack(ctx context.Context, tk *task, t target, to, expect st
 		return failed(i18n.FailedRollback, err, "", detail)
 	}
 
-	if plan.Digest != expect {
-		return failed(i18n.RollbackChanged, errRollbackMoved, "", detail)
-	}
-
+	// A plan that changes nothing never has the digest shown, since the
+	// page offers no button for one: the file already is as the commit
+	// left it, with today's secrets, because someone pushed the same
+	// rollback after the page was shown. Deploying the branch gives the
+	// person what they confirmed.
 	if !plan.Changed {
 		tk.lineFor(say(i18n.AlreadyRolledBack), say(i18n.AlreadyRolledBack))
 
 		return s.deployAt(ctx, tk, t, sha, detail)
+	}
+
+	if plan.Digest != expect {
+		return failed(i18n.RollbackChanged, errRollbackMoved, "", detail)
 	}
 
 	msg := fmt.Sprintf("Roll back %s in %s to %s\n\n%s goes back as commit %s left it (%s), "+

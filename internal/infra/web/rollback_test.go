@@ -157,13 +157,15 @@ func TestRollbackCommitsAsThePersonAndDeploys(t *testing.T) {
 	testutil.Equal(t, "detail", rec.Detail, "to "+oldCommit)
 }
 
-// The file already is that way, which only the sync showed: nothing is
+// Someone pushed the same rollback after the page was shown, which only
+// the sync showed: the plan changes nothing, so its digest is not the one
+// the person confirmed, as ops.PlanRollback computes it. Nothing is
 // committed and the commit the branch holds is deployed.
 func TestRollbackWithoutChangeOnlyDeploys(t *testing.T) {
 	t.Parallel()
 
 	h := newHarness(t)
-	h.ops.rollback.plan.Changed = false
+	h.ops.rollback.plan.Changed, h.ops.rollback.plan.Digest = false, movedDigest
 	cookie, csrf := h.as(platform(), "")
 
 	w := h.request(http.MethodPost, rollbackPath, form(csrf, "to", oldCommit, "expect", planDigest), cookie)

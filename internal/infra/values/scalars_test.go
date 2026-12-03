@@ -125,6 +125,54 @@ func TestKeepScalarsAddsWhatTheOldFileLacks(t *testing.T) {
 	}
 }
 
+// A kept value with the same text but another type is not the same value:
+// Helm reads a plain 0123 as a number and a quoted one as a string.
+func TestKeepScalarsKeepsTheType(t *testing.T) {
+	t.Parallel()
+
+	const (
+		quoted = "database:\n  password: '0123'\n"
+		plain  = "database:\n  password: 0123\n"
+	)
+
+	for name, tc := range map[string]struct{ old, current, want string }{
+		"a quoted value replaces a plain one": {
+			old:     "database:\n  password: 0123 # then\n",
+			current: "database:\n  password: \"0123\"\n",
+			want:    "database:\n  password: \"0123\" # then\n",
+		},
+		"a plain number replaces a quoted one": {
+			old:     quoted,
+			current: plain,
+			want:    plain,
+		},
+		"a plain number replaces another in a flow mapping": {
+			old:     "database: {password: 0777, user: u}\n",
+			current: plain,
+			want:    "database: {password: 0123, user: u}\n",
+		},
+		"the same quoted value stays": {
+			old:     quoted,
+			current: "database:\n  password: \"0123\"\n",
+			want:    quoted,
+		},
+	} {
+		out, err := values.KeepScalars([]byte(tc.old), []byte(tc.current), fleet.SecretPaths())
+		testutil.NoError(t, err)
+		testutil.Equal(t, name, string(out), tc.want)
+	}
+
+	// A number cannot be added without changing its type, so it is refused
+	// rather than written as a string.
+	_, err := values.KeepScalars([]byte("site: blog\n"), []byte(plain), fleet.SecretPaths())
+	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
+
+	// Nor can a value with a tag of its own be kept.
+	_, err = values.KeepScalars([]byte("database:\n  password: x\n"), []byte("database:\n  password: !!int 12\n"),
+		fleet.SecretPaths())
+	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
+}
+
 func TestRedactScalars(t *testing.T) {
 	t.Parallel()
 
