@@ -327,14 +327,21 @@ func (h *taskHub) create(env, site string, action ui.Action, who access.Identity
 	return t
 }
 
-// list reads every task the hub holds: the running ones first, newest
-// first, then the finished ones, the latest to end first.
+// list reads every task the hub holds, except the ones finished more than
+// taskKeep ago, which only the next create forgets: the running ones first,
+// newest first, then the finished ones, the latest to end first.
 func (h *taskHub) list() []taskState {
+	cutoff := h.now().Add(-taskKeep)
+
 	h.mu.Lock()
 
 	states := make([]taskState, 0, len(h.tasks))
+
 	for _, t := range h.tasks {
-		states = append(states, t.state())
+		st := t.state()
+		if !st.done || !st.finished.Before(cutoff) {
+			states = append(states, st)
+		}
 	}
 
 	h.mu.Unlock()

@@ -12,7 +12,7 @@ import (
 
 // The task hub keeps the running tasks, forgets finished ones after
 // taskKeep, keeps at most taskHistory finished ones, and lists the running
-// first, then the latest to end.
+// first, then the latest to end, never one that expired.
 func TestTaskHubIsBounded(t *testing.T) {
 	t.Parallel()
 
@@ -49,4 +49,8 @@ func TestTaskHubIsBounded(t *testing.T) {
 	testutil.Equal(t, "who", states[0].who, "Platform Person")
 	testutil.Equal(t, "email", states[0].email, "ops@example.com")
 	testutil.True(t, "ended well", states[2].done && states[2].ok)
+
+	now = now.Add(2 * taskKeep)
+	states = hub.list()
+	testutil.Equal(t, "the list leaves out what expired before the next create", len(states), 2)
 }
