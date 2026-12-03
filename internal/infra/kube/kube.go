@@ -17,6 +17,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/clientcmd"
+	metricsclient "k8s.io/metrics/pkg/client/clientset/versioned"
 
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
 )
@@ -127,6 +128,8 @@ type Client struct {
 	clientset kubernetes.Interface
 	namespace string
 	executor  Executor
+	// metrics reads metrics.k8s.io; nil when the client has none.
+	metrics metricsclient.Interface
 	// PollInterval is how often WaitJob looks at a Job.
 	PollInterval time.Duration
 }
@@ -154,13 +157,23 @@ func NewForConfig(config *rest.Config, namespace string) (*Client, error) {
 		return nil, fmt.Errorf("creating Kubernetes client: %w", err)
 	}
 
-	return NewForClientset(clientset, namespace, NewRemoteExecutor(config, clientset.CoreV1().RESTClient())), nil
+	metrics, err := metricsclient.NewForConfig(config)
+	if err != nil {
+		return nil, fmt.Errorf("creating the metrics client: %w", err)
+	}
+
+	client := NewForClientset(clientset, namespace, NewRemoteExecutor(config, clientset.CoreV1().RESTClient()))
+	client.metrics = metrics
+
+	return client, nil
 }
 
 // NewForClientset makes a client from a clientset and an executor; kubetest
-// uses it with the fake clientset.
+// uses it with the fake clientset. It has no metrics API until SetMetrics.
 func NewForClientset(clientset kubernetes.Interface, namespace string, executor Executor) *Client {
-	return &Client{clientset: clientset, namespace: namespace, executor: executor, PollInterval: defaultPollInterval}
+	return &Client{
+		clientset: clientset, namespace: namespace, executor: executor, metrics: nil, PollInterval: defaultPollInterval,
+	}
 }
 
 // Namespace is the namespace the client works in.
