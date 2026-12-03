@@ -17,6 +17,7 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 
 - **One chart for every site.** A site is a small values file. `wpfleet diff` shows what a deploy would change before it changes anything.
 - **Promote, do not edit live.** Plugins, themes and core ship in the site's image. You build it once and promote the same image from development to staging to production.
+- **Roll back through Git.** `wpfleet rollback` and a button in the site's history put a site's file back as an earlier commit held it, keeping its database settings and salts, as a new commit you then deploy.
 - **Admin without a password.** `wpfleet admin` gives a one-time link into a site's dashboard. Nobody shares or resets a password.
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
 - **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. Every action is in an audit log.

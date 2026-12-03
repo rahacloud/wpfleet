@@ -305,6 +305,7 @@ type fakeOps struct {
 	logLines   []ops.LogLine
 	logsErr    error
 	maint      *fakeMaint
+	rollback   fakeRollback
 }
 
 // fakeRelease is the release ShowSite reports.
@@ -371,6 +372,7 @@ func newFakeOps() *fakeOps {
 			Current: fleet.ImageRef{Repository: "registry.example.com/sites/blog", Tag: tagOld, Digest: ""},
 			Target:  fleet.ImageRef{Repository: "registry.example.com/sites/blog", Tag: tagNew, Digest: ""},
 		},
+		rollback: newFakeRollback(),
 	}
 }
 

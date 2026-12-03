@@ -424,6 +424,45 @@ const (
 	PublishNow
 	// NothingToPublish says the target already has the source's version (%s: to, %s: from).
 	NothingToPublish
+	// ActionRollback names the rollback action.
+	ActionRollback
+	// TaskHeadingRollback heads a rollback's progress (%s: site, %s: environment).
+	TaskHeadingRollback
+	// HistoryActionLabel heads the column of the actions on a version of the site file.
+	HistoryActionLabel
+	// RollbackToThis leads from a version in the site file's history to the page that asks before a rollback to it.
+	RollbackToThis
+	// RollbackTitle heads the page that asks before a rollback (%s: site).
+	RollbackTitle
+	// RollbackIntro says what a rollback changes (%s: site, %s: environment).
+	RollbackIntro
+	// RollbackSecretsKept says a rollback keeps the database settings (server,
+	// name, user, password) and the WordPress keys.
+	RollbackSecretsKept
+	// RollbackSharedNote says only the site's own file goes back (%s: environment).
+	RollbackSharedNote
+	// RollbackLive says the environment is the live site, so visitors see the rollback at once (%s: environment).
+	RollbackLive
+	// RollbackDiffTitle heads what a rollback changes in the site file.
+	RollbackDiffTitle
+	// RollbackNow is the button that rolls back after the person read what it changes.
+	RollbackNow
+	// NothingToRollBack says the site already has the settings of the version (%s: site, %s: environment).
+	NothingToRollBack
+	// RollbackUnavailable says the site cannot be rolled back to the version.
+	RollbackUnavailable
+	// FailedRollback says committing the rollback failed.
+	FailedRollback
+	// RollbackChanged says the site file changed since the person saw the rollback, so nothing was done.
+	RollbackChanged
+	// RollbackNoRevision says no version was chosen, so nothing was rolled back.
+	RollbackNoRevision
+	// SettingsRolledBack says the earlier settings are saved, in plain words.
+	SettingsRolledBack
+	// RolledBack says the rollback was committed (%s: the commit).
+	RolledBack
+	// AlreadyRolledBack says the site already has the version's settings, so it is only updated again.
+	AlreadyRolledBack
 
 	// ActionLogs names reading a site's logs.
 	ActionLogs
@@ -764,23 +803,43 @@ var english = [keyCount]string{
 	PublishConfirmLive:  "%s is the live site: visitors see the new version as soon as it is done.",
 	PublishNow:          "Publish now",
 	NothingToPublish:    "%s already has the same version as %s; there is nothing new to publish.",
-	ActionLogs:          "Logs",
-	ReadLogs:            "Read the logs",
-	ReadLogsHelp:        "See what the web server and PHP write as it happens, to find an error.",
-	LogsTitle:           "Logs of %s in %s",
-	LogsIntro:           "The lines the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
-	LogsPrivate:         "These lines can hold visitors' addresses, what they searched for and other personal data. Do not paste them into a ticket or a chat as they are.",
-	LogsFilterLabel:     "Show",
-	LogsAll:             "All lines",
-	LogsErrorsOnly:      "Errors only",
-	LogsWaiting:         "Following new lines as they come…",
-	LogsNoPods:          "The site has no running pod, so there is no log to read. Check the site's state and try again in a minute.",
-	LogsUnavailable:     "The logs could not be read right now. Try again in a minute.",
-	LogsEnded:           "The log stopped, perhaps because the site restarted. Reload the page to follow it again.",
-	LogsStopped:         "Stopped",
-	LogsServerStopped:   "The log stopped because wpfleet is restarting. Reload the page in a minute to follow it again.",
-	LogsIntroErrors:     "The errors the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
-	LogsFull:            "The log stopped after %s lines, so that the page stays fast. Reload the page to follow the newest lines.",
+	ActionRollback:      "Roll back",
+	TaskHeadingRollback: "Rolling back %s in %s",
+	HistoryActionLabel:  "Action",
+	RollbackToThis:      "Roll back to this version",
+	RollbackTitle:       "Roll %s back to an earlier version?",
+	RollbackIntro:       "The settings of %s in %s go back to how they were after this change:",
+	RollbackSecretsKept: "The database settings (its server, name, user and password) and the WordPress keys stay as they are now, so the site keeps its database and nobody is signed out.",
+	RollbackSharedNote:  "Only this site's own settings file goes back. The settings every site in %s shares, and the chart, stay as they are now.",
+	RollbackLive:        "%s is the live site: visitors see the earlier version as soon as it is done.",
+	RollbackDiffTitle:   "What changes in the settings file",
+	RollbackNow:         "Roll back now",
+	NothingToRollBack:   "%s in %s already has the settings of this version; there is nothing to roll back.",
+	RollbackUnavailable: "The site cannot be rolled back to this version.",
+	FailedRollback:      "Rolling back the settings failed; nothing was deployed.",
+	RollbackChanged:     "The site's settings changed since you looked at them, so nothing was changed. Open the version history and try again.",
+	RollbackNoRevision:  "Choose a version to roll back to; nothing was changed.",
+	SettingsRolledBack:  "The earlier settings are saved.",
+	RolledBack:          "Rolled back as commit %s.",
+	AlreadyRolledBack:   "The site already has these settings; updating it again.",
+
+	ActionLogs:        "Logs",
+	ReadLogs:          "Read the logs",
+	ReadLogsHelp:      "See what the web server and PHP write as it happens, to find an error.",
+	LogsTitle:         "Logs of %s in %s",
+	LogsIntro:         "The lines the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
+	LogsPrivate:       "These lines can hold visitors' addresses, what they searched for and other personal data. Do not paste them into a ticket or a chat as they are.",
+	LogsFilterLabel:   "Show",
+	LogsAll:           "All lines",
+	LogsErrorsOnly:    "Errors only",
+	LogsWaiting:       "Following new lines as they come…",
+	LogsNoPods:        "The site has no running pod, so there is no log to read. Check the site's state and try again in a minute.",
+	LogsUnavailable:   "The logs could not be read right now. Try again in a minute.",
+	LogsEnded:         "The log stopped, perhaps because the site restarted. Reload the page to follow it again.",
+	LogsStopped:       "Stopped",
+	LogsServerStopped: "The log stopped because wpfleet is restarting. Reload the page in a minute to follow it again.",
+	LogsIntroErrors:   "The errors the web server and PHP write on this site: the last %s of each pod, then new ones as they come.",
+	LogsFull:          "The log stopped after %s lines, so that the page stays fast. Reload the page to follow the newest lines.",
 
 	// The maintenance actions.
 	ActionUpdateDB:          "Database update",
@@ -833,7 +892,7 @@ var english = [keyCount]string{
 
 // persian is the Persian catalogue.
 //
-//nolint:dupl,gochecknoglobals,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide
+//nolint:dupl,gochecknoglobals,gosec,lll,staticcheck // as english; Persian spelling needs the zero-width non-joiner U+200C, which escapes would hide; G101 takes the Persian word for password in a sentence for a credential
 var persian = [keyCount]string{
 	SignOut:            "خروج",
 	LanguageLabel:      "زبان",
@@ -1037,23 +1096,43 @@ var persian = [keyCount]string{
 	PublishConfirmLive:  "%s سایت اصلی است: بازدیدکنندگان نسخهٔ تازه را به محض پایان کار می‌بینند.",
 	PublishNow:          "همین حالا منتشر شود",
 	NothingToPublish:    "%s همان نسخهٔ %s را دارد؛ چیز تازه‌ای برای انتشار نیست.",
-	ActionLogs:          "گزارش‌ها",
-	ReadLogs:            "خواندن گزارش‌ها",
-	ReadLogsHelp:        "آنچه وب‌سرور و PHP همین حالا می‌نویسند را ببینید تا خطا را پیدا کنید.",
-	LogsTitle:           "گزارش‌های %s در %s",
-	LogsIntro:           "سطرهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s سطر آخر هر پاد، و سپس سطرهای تازه به محض رسیدن.",
-	LogsPrivate:         "این سطرها ممکن است نشانی بازدیدکنندگان، آنچه جست‌وجو کرده‌اند و دیگر داده‌های شخصی را در خود داشته باشند. آن‌ها را همان‌طور که هستند در تیکت یا گفت‌وگو نگذارید.",
-	LogsFilterLabel:     "نمایش",
-	LogsAll:             "همهٔ سطرها",
-	LogsErrorsOnly:      "فقط خطاها",
-	LogsWaiting:         "در حال دنبال کردن سطرهای تازه…",
-	LogsNoPods:          "این سایت هیچ پاد در حال اجرایی ندارد، پس گزارشی برای خواندن نیست. وضعیت سایت را بررسی کنید و یک دقیقهٔ دیگر دوباره امتحان کنید.",
-	LogsUnavailable:     "گزارش‌ها الان خوانده نشد. یک دقیقهٔ دیگر دوباره امتحان کنید.",
-	LogsEnded:           "گزارش متوقف شد، شاید چون سایت دوباره راه‌اندازی شد. برای دنبال کردن دوباره، صفحه را تازه کنید.",
-	LogsStopped:         "متوقف شد",
-	LogsServerStopped:   "گزارش متوقف شد چون wpfleet در حال راه‌اندازی دوباره است. یک دقیقهٔ دیگر صفحه را تازه کنید تا دوباره دنبالش کنید.",
-	LogsIntroErrors:     "خطاهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s خطای آخر هر پاد، و سپس خطاهای تازه به محض رسیدن.",
-	LogsFull:            "گزارش پس از %s سطر متوقف شد تا صفحه کند نشود. برای دنبال کردن تازه‌ترین سطرها، صفحه را تازه کنید.",
+	ActionRollback:      "بازگشت به نسخهٔ قبلی",
+	TaskHeadingRollback: "بازگرداندن %s در %s به نسخهٔ قبلی",
+	HistoryActionLabel:  "اقدام",
+	RollbackToThis:      "بازگشت به این نسخه",
+	RollbackTitle:       "%s به نسخهٔ قبلی برگردد؟",
+	RollbackIntro:       "تنظیمات %s در %s به همان حالتی برمی‌گردد که پس از این تغییر بود:",
+	RollbackSecretsKept: "تنظیمات پایگاه داده (سرور، نام، کاربر و گذرواژهٔ آن) و کلیدهای وردپرس همان که اکنون هست می‌ماند؛ پس سایت پایگاه داده‌اش را نگه می‌دارد و کسی از حساب خود بیرون نمی‌افتد.",
+	RollbackSharedNote:  "فقط فایل تنظیمات خود این سایت برمی‌گردد. تنظیماتی که همهٔ سایت‌های %s با هم دارند، و چارت، همان که اکنون هست می‌ماند.",
+	RollbackLive:        "%s سایت اصلی است: بازدیدکنندگان نسخهٔ قبلی را به محض پایان کار می‌بینند.",
+	RollbackDiffTitle:   "آنچه در فایل تنظیمات تغییر می‌کند",
+	RollbackNow:         "همین حالا برگردانده شود",
+	NothingToRollBack:   "%s در %s همین حالا تنظیمات این نسخه را دارد؛ چیزی برای بازگرداندن نیست.",
+	RollbackUnavailable: "سایت را نمی‌توان به این نسخه برگرداند.",
+	FailedRollback:      "بازگرداندن تنظیمات ناموفق بود؛ چیزی مستقر نشد.",
+	RollbackChanged:     "تنظیمات سایت پس از آنکه آن را دیدید تغییر کرد، پس چیزی تغییر نکرد. تاریخچهٔ نسخه‌ها را باز کنید و دوباره امتحان کنید.",
+	RollbackNoRevision:  "نسخه‌ای را برای بازگشت انتخاب کنید؛ چیزی تغییر نکرد.",
+	SettingsRolledBack:  "تنظیمات قبلی ذخیره شد.",
+	RolledBack:          "با کامیت %s برگردانده شد.",
+	AlreadyRolledBack:   "سایت همین تنظیمات را دارد؛ دوباره به‌روز می‌شود.",
+
+	ActionLogs:        "گزارش‌ها",
+	ReadLogs:          "خواندن گزارش‌ها",
+	ReadLogsHelp:      "آنچه وب‌سرور و PHP همین حالا می‌نویسند را ببینید تا خطا را پیدا کنید.",
+	LogsTitle:         "گزارش‌های %s در %s",
+	LogsIntro:         "سطرهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s سطر آخر هر پاد، و سپس سطرهای تازه به محض رسیدن.",
+	LogsPrivate:       "این سطرها ممکن است نشانی بازدیدکنندگان، آنچه جست‌وجو کرده‌اند و دیگر داده‌های شخصی را در خود داشته باشند. آن‌ها را همان‌طور که هستند در تیکت یا گفت‌وگو نگذارید.",
+	LogsFilterLabel:   "نمایش",
+	LogsAll:           "همهٔ سطرها",
+	LogsErrorsOnly:    "فقط خطاها",
+	LogsWaiting:       "در حال دنبال کردن سطرهای تازه…",
+	LogsNoPods:        "این سایت هیچ پاد در حال اجرایی ندارد، پس گزارشی برای خواندن نیست. وضعیت سایت را بررسی کنید و یک دقیقهٔ دیگر دوباره امتحان کنید.",
+	LogsUnavailable:   "گزارش‌ها الان خوانده نشد. یک دقیقهٔ دیگر دوباره امتحان کنید.",
+	LogsEnded:         "گزارش متوقف شد، شاید چون سایت دوباره راه‌اندازی شد. برای دنبال کردن دوباره، صفحه را تازه کنید.",
+	LogsStopped:       "متوقف شد",
+	LogsServerStopped: "گزارش متوقف شد چون wpfleet در حال راه‌اندازی دوباره است. یک دقیقهٔ دیگر صفحه را تازه کنید تا دوباره دنبالش کنید.",
+	LogsIntroErrors:   "خطاهایی که وب‌سرور و PHP در این سایت می‌نویسند: %s خطای آخر هر پاد، و سپس خطاهای تازه به محض رسیدن.",
+	LogsFull:          "گزارش پس از %s سطر متوقف شد تا صفحه کند نشود. برای دنبال کردن تازه‌ترین سطرها، صفحه را تازه کنید.",
 
 	// The maintenance actions.
 	ActionUpdateDB:          "به‌روزرسانی پایگاه داده",

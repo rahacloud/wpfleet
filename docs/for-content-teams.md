@@ -51,7 +51,7 @@ A website's page starts with its status, its address and its last backup. Below 
 
 Then comes the list of backups, in words, for example "Yesterday at 03:12 UTC", with the size of each and until when it is kept. Times on the page are in UTC.
 
-People in the platform team also see **Technical details**, a closed section with the version numbers, the release history and what a deploy would change. You do not need it.
+People in the platform team also see **Technical details**, a closed section with the version numbers, the release history, what a deploy would change and the earlier versions of the website's settings, each with **Roll back to this version**. You do not need it.
 
 ## Open a website's admin without a password
 

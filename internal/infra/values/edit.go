@@ -54,7 +54,7 @@ func SetImage(path, repository, tag string) error {
 
 // ImageEdit is the edit SetImage makes to one site file, computed but not yet
 // written, so that a caller editing several files can refuse them all before
-// it writes any.
+// it writes any. PlanContent makes the same kind of edit for a rollback.
 type ImageEdit struct {
 	// Path is the site file.
 	Path string
@@ -195,9 +195,10 @@ func (e *editor) lineEnd(off int) int {
 }
 
 // apply returns the source with every edit made, last first so the offsets
-// stay valid.
+// stay valid. Edits at the same offset keep their order, so the text of the
+// first one queued ends up last.
 func (e *editor) apply() []byte {
-	slices.SortFunc(e.edits, func(a, b edit) int { return b.start - a.start })
+	slices.SortStableFunc(e.edits, func(a, b edit) int { return b.start - a.start })
 
 	out := slices.Clone(e.src)
 	for _, ed := range e.edits {

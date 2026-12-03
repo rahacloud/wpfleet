@@ -108,6 +108,7 @@ type Operations interface {
 	FleetRunner
 	LogReader
 	FleetMaintainer
+	RollbackPlanner
 }
 
 // FleetReader reads the fleet and its clusters without changing anything.
@@ -136,6 +137,13 @@ type FleetReader interface {
 	PlanPromotion(to, site string) (fleet.PromotionPlan, error)
 }
 
+// RollbackPlanner plans a rollback of a site file without writing.
+type RollbackPlanner interface {
+	// PlanRollback says what putting site's file in env back as the commit
+	// rev held it changes, secrets kept, without writing.
+	PlanRollback(ctx context.Context, env, site, rev string) (ops.Rollback, error)
+}
+
 // FleetRunner runs the operations that change a site, its files or its
 // database.
 type FleetRunner interface {
@@ -152,6 +160,10 @@ type FleetRunner interface {
 	RunBackup(ctx context.Context, env, site string, progress ops.Progress) (ops.BackupRun, error)
 	// Restore restores the backup stamp, the uploads too when asked.
 	Restore(ctx context.Context, env, site, stamp string, uploads bool, progress ops.Progress) error
+	// Rollback puts site's file in env back as the commit rev held it, in
+	// the fleet at dir, and returns the rollback it applied and the files it
+	// changed, relative to dir; no files when the file already is that way.
+	Rollback(ctx context.Context, dir, env, site, rev string) (ops.Rollback, []string, error)
 }
 
 // Locker lets one operation run per site and environment, except those it
@@ -167,9 +179,9 @@ type Locker interface {
 }
 
 // Beside is the rule the server's ops.Locks runs actions together by. "Open
-// admin" runs beside a deploy, a publish, a backup and other logins: it
-// only writes one short-lived option through wp-cli, which a deploy's new
-// pod and a backup's dump do not mind, and an editor should not wait
+// admin" runs beside a deploy, a publish, a rollback, a backup and other
+// logins: it only writes one short-lived option through wp-cli, which a
+// deploy's new pod and a backup's dump do not mind, and an editor should not wait
 // minutes for a deploy to open the admin. Nothing runs beside a restore,
 // which replaces the database the login writes into, and every other pair
 // stays one at a time.

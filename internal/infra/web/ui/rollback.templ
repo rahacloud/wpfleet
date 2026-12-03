@@ -1,0 +1,55 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// RollbackPage asks before a rollback: the version the site's settings go
+// back to (only its hash when it cannot be read), that the secrets stay, what changes in the site file, and, for
+// the live site, that visitors see it at once. A rollback puts other
+// settings on a site, so a link in the history must never do it by itself.
+templ RollbackPage(p Page, v RollbackView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.RollbackTitle, v.Site) }</h1>
+		<section class="wf-card wf-stack wf-page-rollback">
+			<p>{ p.L.T(i18n.RollbackIntro, v.Site, v.EnvLabel) }</p>
+			<dl class="wf-page-facts">
+				if v.Error == "" {
+					<dt>{ p.L.T(i18n.WhenLabel) }</dt>
+					<dd>{ p.L.Time(v.When) }</dd>
+					<dt>{ p.L.T(i18n.AuthorLabel) }</dt>
+					<dd>{ v.Author }</dd>
+					<dt>{ p.L.T(i18n.ChangeLabel) }</dt>
+					<dd>{ v.Subject }</dd>
+				}
+				<dt>{ p.L.T(i18n.CommitLabel) }</dt>
+				<dd><code>{ v.Short }</code></dd>
+			</dl>
+			switch  {
+				case v.Error != "":
+					<p class="wf-page-restore-error" role="alert">{ v.Error }</p>
+					if v.Detail != "" {
+						<details>
+							<summary>{ p.L.T(i18n.TechnicalDetails) }</summary>
+							<pre>{ v.Detail }</pre>
+						</details>
+					}
+				case !v.Changed:
+					<p>{ p.L.T(i18n.NothingToRollBack, v.Site, v.EnvLabel) }</p>
+				default:
+					<p>{ p.L.T(i18n.RollbackSecretsKept) }</p>
+					<p class="wf-help">{ p.L.T(i18n.RollbackSharedNote, v.EnvLabel) }</p>
+					if v.Live {
+						<p class="wf-page-restore-warning">{ p.L.T(i18n.RollbackLive, v.EnvLabel) }</p>
+					}
+					<h2>{ p.L.T(i18n.RollbackDiffTitle) }</h2>
+					<pre dir="ltr">{ v.Diff }</pre>
+					<form method="post" action={ templ.SafeURL(ActionPath(v.Env, v.Site, "rollback")) }>
+						<input type="hidden" name="csrf" value={ v.CSRF }/>
+						<input type="hidden" name="to" value={ v.To }/>
+						<input type="hidden" name="expect" value={ v.Digest }/>
+						<button type="submit" class="wf-btn wf-btn-primary" data-action="rollback">{ p.L.T(i18n.RollbackNow) }</button>
+					</form>
+			}
+		</section>
+		<p><a href={ templ.SafeURL(SitePath(v.Env, v.Site)) }>{ p.L.T(i18n.Cancel) }</a></p>
+	}
+}
