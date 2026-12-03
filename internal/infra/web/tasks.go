@@ -2,11 +2,13 @@ package web
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -24,6 +26,12 @@ import (
 
 // taskKeep is how long a finished task's progress stays to be read.
 const taskKeep = time.Hour
+
+// taskHistory is how many finished tasks the server keeps at most, within
+// taskKeep, for their pages and the activity page. The tasks are in memory,
+// not a database: a busy hour must not grow the server without bound, and a
+// restart forgets them all. The audit log keeps every action.
+const taskHistory = 100
 
 // taskIDBytes is the entropy of a task's ID.
 const taskIDBytes = 16
@@ -169,11 +177,36 @@ type task struct {
 	site   string
 	action ui.Action
 
+	// who and email name the person who started it, and started says when.
+	who     string
+	email   string
+	started time.Time
+
 	mu       sync.Mutex
 	events   []taskEvent
 	done     bool
+	ok       bool
 	finished time.Time
 	changed  chan struct{}
+}
+
+// taskState is a task as the activity page lists it, read under its lock.
+type taskState struct {
+	id, env, site, who, email string
+	action                    ui.Action
+	started, finished         time.Time
+	done, ok                  bool
+}
+
+// state reads the task for the activity page.
+func (t *task) state() taskState {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	return taskState{
+		id: t.id, env: t.env, site: t.site, who: t.who, email: t.email, action: t.action,
+		started: t.started, finished: t.finished, done: t.done, ok: t.ok,
+	}
 }
 
 // add appends an event and wakes every reader.
@@ -193,6 +226,7 @@ func (t *task) finish(e taskEvent, at time.Time) {
 
 	t.events = append(t.events, e)
 	t.done = true
+	t.ok = e.ok
 	t.finished = at
 	close(t.changed)
 	t.changed = make(chan struct{})
@@ -249,14 +283,17 @@ func newTaskHub(now func() time.Time) *taskHub {
 	return &taskHub{mu: sync.Mutex{}, tasks: map[string]*task{}, now: now}
 }
 
-// create registers a new task and forgets the ones finished long ago.
-func (h *taskHub) create(env, site string, action ui.Action) *task {
+// create registers a new task of the person who, and forgets the ones
+// finished more than taskKeep ago, and the oldest finished ones beyond
+// taskHistory.
+func (h *taskHub) create(env, site string, action ui.Action, who access.Identity) *task {
 	b := make([]byte, taskIDBytes)
 	_, _ = rand.Read(b) // crypto/rand.Read never fails since Go 1.24
 
 	t := &task{
 		id: hex.EncodeToString(b), env: env, site: site, action: action,
-		mu: sync.Mutex{}, events: nil, done: false, finished: time.Time{}, changed: make(chan struct{}),
+		who: displayName(who), email: who.Email, started: h.now(),
+		mu: sync.Mutex{}, events: nil, done: false, ok: false, finished: time.Time{}, changed: make(chan struct{}),
 	}
 
 	h.mu.Lock()
@@ -264,19 +301,60 @@ func (h *taskHub) create(env, site string, action ui.Action) *task {
 
 	cutoff := h.now().Add(-taskKeep)
 
-	for id, old := range h.tasks {
-		old.mu.Lock()
-		expired := old.done && old.finished.Before(cutoff)
-		old.mu.Unlock()
+	var finished []taskState
 
-		if expired {
+	for id, old := range h.tasks {
+		st := old.state()
+
+		switch {
+		case st.done && st.finished.Before(cutoff):
 			delete(h.tasks, id)
+		case st.done:
+			finished = append(finished, st)
+		}
+	}
+
+	if extra := len(finished) - taskHistory; extra > 0 {
+		slices.SortFunc(finished, func(a, b taskState) int { return a.finished.Compare(b.finished) })
+
+		for _, st := range finished[:extra] {
+			delete(h.tasks, st.id)
 		}
 	}
 
 	h.tasks[t.id] = t
 
 	return t
+}
+
+// list reads every task the hub holds: the running ones first, newest
+// first, then the finished ones, the latest to end first.
+func (h *taskHub) list() []taskState {
+	h.mu.Lock()
+
+	states := make([]taskState, 0, len(h.tasks))
+	for _, t := range h.tasks {
+		states = append(states, t.state())
+	}
+
+	h.mu.Unlock()
+
+	slices.SortFunc(states, func(a, b taskState) int {
+		switch {
+		case a.done != b.done:
+			if a.done {
+				return 1
+			}
+
+			return -1
+		case a.done:
+			return cmp.Or(b.finished.Compare(a.finished), strings.Compare(a.id, b.id))
+		default:
+			return cmp.Or(b.started.Compare(a.started), strings.Compare(a.id, b.id))
+		}
+	})
+
+	return states
 }
 
 // get finds a task by ID.
@@ -327,7 +405,7 @@ func (s *Server) start(
 	c *echo.Context, sess session.Session, env, site string, action ui.Action,
 	release func(), work func(context.Context, *task) outcome,
 ) error {
-	t := s.tasks.create(env, site, action)
+	t := s.tasks.create(env, site, action, sess.Identity)
 	s.metrics.running.Inc()
 
 	started := s.record(sess, action, env, site)
