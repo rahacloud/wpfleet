@@ -115,7 +115,7 @@ templ activityCommits(l i18n.Lang, v ActivityView) {
 					for _, c := range v.Commits {
 						<tr>
 							<td>{ c.When }</td>
-							<td><span title={ c.Email }>{ c.Author }</span></td>
+							<td class="wf-page-activity-nowrap"><span title={ c.Email }>{ c.Author }</span></td>
 							<td>
 								<ul class="wf-page-activity-touches">
 									for _, t := range c.Touches {
@@ -136,7 +136,7 @@ templ activityCommits(l i18n.Lang, v ActivityView) {
 									{ c.Subject }
 								}
 							</td>
-							<td>
+							<td class="wf-page-activity-nowrap">
 								if c.SHA != "" {
 									<code>{ c.SHA }</code>
 								}
