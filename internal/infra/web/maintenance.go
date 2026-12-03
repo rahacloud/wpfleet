@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 
@@ -120,11 +121,14 @@ func (s *Server) databaseBadge(c *echo.Context) error {
 }
 
 // databaseState reads whether the site's database needs an update, through
-// the cache unless fresh is set; a failure is logged and shows as unknown.
+// the cache unless fresh is set; a failure shows as unknown and is logged
+// when it happens, not each time the cache gives it back.
 func (s *Server) databaseState(ctx context.Context, env, site string, fresh bool) ui.DatabaseState {
 	status, err := s.databases.status(ctx, env, site, fresh)
 
 	switch {
+	case errors.Is(err, errEarlierRead):
+		return ui.DatabaseUnknown
 	case err != nil:
 		s.log.WarnContext(ctx, "reading a site's database version", "env", env, "site", site, "error", err)
 
@@ -156,8 +160,6 @@ func (s *Server) updateDatabase(c *echo.Context) error {
 	}
 
 	return s.start(c, t.sess, t.env, t.site, t.action, release, func(ctx context.Context, tk *task) outcome {
-		defer s.databases.forget(t.env, t.site)
-
 		before, err := s.databases.status(ctx, t.env, t.site, true)
 		if err != nil {
 			return failed(i18n.FailedUpdateDB, err, "", "reading the database version")

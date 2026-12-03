@@ -98,20 +98,103 @@ func TestDatabaseCacheReusesARecentRead(t *testing.T) {
 	})
 }
 
-func TestDatabaseCacheKeepsNoFailure(t *testing.T) {
+func TestDatabaseCacheKeepsAFailureBriefly(t *testing.T) {
 	t.Parallel()
 
 	synctest.Test(t, func(t *testing.T) {
 		r := &countedReader{err: errRead} //nolint:exhaustruct_v5 // a reader that fails at once
 		c := newDatabaseCache(r.read, time.Now)
+		ctx := t.Context()
 
-		for range 2 {
-			_, err := c.status(t.Context(), "staging", "blog", false)
-			testutil.ErrorIs(t, err, errRead)
-		}
+		_, err := c.status(ctx, "staging", "blog", false)
+		testutil.ErrorIs(t, err, errRead)
+		testutil.True(t, "reported as new", !errors.Is(err, errEarlierRead))
+
+		_, err = c.status(ctx, "staging", "blog", false)
+		testutil.ErrorIs(t, err, errRead)
+		testutil.ErrorIs(t, err, errEarlierRead)
 
 		reads, _ := r.count()
-		testutil.Equal(t, "read again", reads, 2)
+		testutil.Equal(t, "given back", reads, 1)
+
+		_, err = c.status(ctx, "staging", "blog", true)
+		testutil.ErrorIs(t, err, errRead)
+		testutil.True(t, "a fresh read is new", !errors.Is(err, errEarlierRead))
+
+		synctest.Sleep(databaseFailureTTL + time.Second)
+
+		_, err = c.status(ctx, "staging", "blog", false)
+		testutil.True(t, "expired", !errors.Is(err, errEarlierRead))
+
+		reads, _ = r.count()
+		testutil.Equal(t, "fresh and expired read again", reads, 3)
+	})
+}
+
+func TestDatabaseCacheFreshReadDoesNotJoin(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := &countedReader{release: make(chan struct{})} //nolint:exhaustruct_v5 // a reader that waits
+		c := newDatabaseCache(r.read, time.Now)
+
+		var wg sync.WaitGroup
+
+		// A badge read starts, perhaps on a pod a deploy is replacing.
+		wg.Go(func() {
+			_, err := c.status(t.Context(), "staging", "blog", false)
+			testutil.NoError(t, err)
+		})
+
+		synctest.Wait()
+
+		// The update task reads again rather than trust it.
+		wg.Go(func() {
+			_, err := c.status(t.Context(), "staging", "blog", true)
+			testutil.NoError(t, err)
+		})
+
+		synctest.Wait()
+
+		reads, _ := r.count()
+		testutil.Equal(t, "a read of its own", reads, 2)
+
+		close(r.release)
+		wg.Wait()
+
+		// The fresh read is the one kept.
+		_, err := c.status(t.Context(), "staging", "blog", false)
+		testutil.NoError(t, err)
+
+		reads, _ = r.count()
+		testutil.Equal(t, "reused", reads, 2)
+	})
+}
+
+func TestDatabaseCacheForgetsARunningRead(t *testing.T) {
+	t.Parallel()
+
+	synctest.Test(t, func(t *testing.T) {
+		r := &countedReader{release: make(chan struct{})} //nolint:exhaustruct_v5 // a reader that waits
+		c := newDatabaseCache(r.read, time.Now)
+
+		var wg sync.WaitGroup
+
+		wg.Go(func() {
+			_, err := c.status(t.Context(), "staging", "blog", false)
+			testutil.NoError(t, err)
+		})
+
+		synctest.Wait()
+		c.forget("staging", "blog")
+		close(r.release)
+		wg.Wait()
+
+		_, err := c.status(t.Context(), "staging", "blog", false)
+		testutil.NoError(t, err)
+
+		reads, _ := r.count()
+		testutil.Equal(t, "not reused", reads, 2)
 	})
 }
 

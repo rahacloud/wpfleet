@@ -175,9 +175,10 @@ func siteCards(
 			}
 
 			p := perms(e.Name, name)
+			h := health(r.Ready)
 			card.Envs = append(card.Envs, ui.CardEnv{
-				Env: e.Name, Label: e.In(l), Live: e.Live, Health: health(r.Ready), Host: r.Host, URL: r.URL,
-				CanLogin: p.Login, AdminBlockedBy: "", CanMaintain: p.Maintain,
+				Env: e.Name, Label: e.In(l), Live: e.Live, Health: h, Host: r.Host, URL: r.URL,
+				CanLogin: p.Login, AdminBlockedBy: "", CanMaintain: asksDatabase(p.Maintain, h),
 			})
 
 			source, ok := byKey[key{e.PromoteFrom, name}]
@@ -202,6 +203,13 @@ func health(ready string) ui.Health {
 	}
 
 	return ui.HealthOf(ready)
+}
+
+// asksDatabase says a card loads the database badge: for people with
+// maintain, when the site's health h says a pod is ready for wp-cli to run
+// in. A site without one would only fail the read on every render.
+func asksDatabase(maintain bool, h ui.Health) bool {
+	return maintain && (h == ui.HealthOnline || h == ui.HealthStarting)
 }
 
 // filterCards keeps the cards whose site name or one of whose addresses

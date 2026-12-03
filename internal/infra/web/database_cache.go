@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -15,6 +16,11 @@ import (
 // each render, the search box's included.
 const databaseTTL = 5 * time.Minute
 
+// databaseFailureTTL is how long a failed read is given back instead of
+// reading again, so a site whose pod does not answer is not asked on every
+// render of the home page.
+const databaseFailureTTL = time.Minute
+
 // databaseReads is how many database states the server reads at once, so a
 // home page of many sites does not start a wp-cli run in every pod at the
 // same moment.
@@ -24,6 +30,10 @@ const databaseReads = 4
 // waiting for the same site, so it does not end when the request that
 // started it goes away.
 const databaseReadTimeout = time.Minute
+
+// errEarlierRead marks a failure given back from an earlier read, which
+// was already reported when it happened.
+var errEarlierRead = errors.New("an earlier read failed")
 
 // siteRef names one site in one environment.
 type siteRef struct {
@@ -67,22 +77,31 @@ func newDatabaseCache(
 	}
 }
 
-// status is the site's database state. A state read less than databaseTTL
-// ago is reused unless fresh is set; a read in progress is joined either
-// way. A failed read is not kept.
+// status is the site's database state. Unless fresh is set, a state read
+// less than databaseTTL ago is reused, a failure less than
+// databaseFailureTTL ago is given back wrapped in errEarlierRead, and a read
+// in progress is joined. A fresh request always starts a read of its own,
+// since one in progress may have begun before a change it must see.
 func (c *databaseCache) status(ctx context.Context, env, site string, fresh bool) (ops.DatabaseStatus, error) {
 	ref := siteRef{env: env, site: site}
 
 	c.mu.Lock()
 
 	r, ok := c.reads[ref]
-	if ok {
+	if ok && !fresh && !r.stale {
 		select {
 		case <-r.done:
-			if !fresh && r.err == nil && !r.stale && c.now().Sub(r.at) < databaseTTL {
+			age := c.now().Sub(r.at)
+
+			switch {
+			case r.err == nil && age < databaseTTL:
 				c.mu.Unlock()
 
 				return r.status, nil
+			case r.err != nil && age < databaseFailureTTL:
+				c.mu.Unlock()
+
+				return noStatus(), fmt.Errorf("%w: %w", errEarlierRead, r.err)
 			}
 		default:
 			c.mu.Unlock()
@@ -128,7 +147,7 @@ func (c *databaseCache) wait(ctx context.Context, r *databaseRead) (ops.Database
 }
 
 // run reads the state for r once a slot is free, and drops r again when
-// the read failed.
+// it was forgotten while it ran.
 func (c *databaseCache) run(ctx context.Context, ref siteRef, r *databaseRead) {
 	ctx, cancel := context.WithTimeout(ctx, databaseReadTimeout)
 	defer cancel()
@@ -152,7 +171,7 @@ func (c *databaseCache) run(ctx context.Context, ref siteRef, r *databaseRead) {
 	r.status, r.err, r.at = status, err, c.now()
 	close(r.done)
 
-	if (err != nil || r.stale) && c.reads[ref] == r {
+	if r.stale && c.reads[ref] == r {
 		delete(c.reads, ref)
 	}
 }

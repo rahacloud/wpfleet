@@ -241,7 +241,14 @@ func TestDatabaseBadgeOnTheHomePage(t *testing.T) {
 		testutil.NotContains(t, "unknown", badge, "Database update needed")
 	}
 
-	testutil.Equal(t, "a failure is not kept", len(h2.ops.called("DatabaseStatus")), 2)
+	testutil.Equal(t, "a failure is kept briefly", len(h2.ops.called("DatabaseStatus")), 1)
+
+	// A site with no ready pod has nobody to ask.
+	h3 := newMaintHarness(t)
+	h3.ops.ready = "0/1"
+	cookie3, _ := h3.as(maintainer(), "")
+	home = h3.request(http.MethodGet, "/", nil, cookie3).Body.String()
+	testutil.NotContains(t, "down", home, "/database")
 
 	cookie, _ = h.as(editor(), "")
 	home = h.request(http.MethodGet, "/", nil, cookie).Body.String()

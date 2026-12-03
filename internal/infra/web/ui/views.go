@@ -136,7 +136,7 @@ type CardEnv struct {
 	// busy right now (only a restore does); empty when the admin can open.
 	AdminBlockedBy Action
 	// CanMaintain loads whether the site's database needs an update, for
-	// people with maintain.
+	// people with maintain, when the site has a ready pod to ask.
 	CanMaintain bool
 }
 
