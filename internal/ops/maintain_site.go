@@ -55,6 +55,9 @@ type CronEvent struct {
 	// Recurrence is how often it repeats, in wp-cli's words ("1 hour"), or
 	// "Non-repeating".
 	Recurrence string `json:"recurrence"`
+	// Interval is the time between two runs in seconds, as WordPress keeps
+	// it; 0 for an event that runs once.
+	Interval int64 `json:"interval"`
 	// Due says its time has come.
 	Due bool `json:"due"`
 	// Overdue says it is more than CronOverdueAfter late, so WP-Cron did not
@@ -290,10 +293,12 @@ func (c wpSite) searchHidden(ctx context.Context) (bool, error) {
 }
 
 // cronEvent is one event as wp cron event list writes it in JSON.
+// Interval is in seconds, and null for an event that runs once.
 type cronEvent struct {
 	Hook       string `json:"hook"`
 	Time       int64  `json:"time"`
 	Recurrence string `json:"recurrence"`
+	Interval   int64  `json:"interval"`
 }
 
 // cronEvents reads the site's clock and its scheduled events.
@@ -303,7 +308,7 @@ func (c wpSite) cronEvents(ctx context.Context) (CronSchedule, error) {
 		return CronSchedule{}, fmt.Errorf("site %s: %w", c.site, err)
 	}
 
-	out, err := c.output(ctx, "cron", "event", "list", "--format=json", "--fields=hook,time,recurrence")
+	out, err := c.output(ctx, "cron", "event", "list", "--format=json", "--fields=hook,time,recurrence,interval")
 	if err != nil {
 		return CronSchedule{}, fmt.Errorf("site %s: listing cron events: %w", c.site, err)
 	}
@@ -320,7 +325,7 @@ func (c wpSite) cronEvents(ctx context.Context) (CronSchedule, error) {
 	for _, e := range raw {
 		next := time.Unix(e.Time, 0)
 		schedule.Events = append(schedule.Events, CronEvent{
-			Hook: e.Hook, Next: next, Recurrence: e.Recurrence,
+			Hook: e.Hook, Next: next, Recurrence: e.Recurrence, Interval: e.Interval,
 			Due: !next.After(now), Overdue: now.Sub(next) > CronOverdueAfter,
 		})
 	}

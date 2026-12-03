@@ -15,7 +15,7 @@ import (
 const (
 	callMaintStatus = "maintenance-mode status"
 	callBlogPublic  = "option get blog_public"
-	callCronList    = "cron event list --format=json --fields=hook,time,recurrence"
+	callCronList    = "cron event list --format=json --fields=hook,time,recurrence,interval"
 	callClock       = "eval echo time();"
 )
 
@@ -176,9 +176,9 @@ func TestSearchVisibility(t *testing.T) {
 
 // cronList is a schedule with one event overdue, one due a minute ago and
 // one in an hour, out of order.
-const cronList = `[{"hook":"wp_version_check","time":1800003600,"recurrence":"12 hours"},` +
-	`{"hook":"publish_future_post","time":1799990000,"recurrence":"Non-repeating"},` +
-	`{"hook":"wp_scheduled_delete","time":1799999940,"recurrence":"1 day"}]`
+const cronList = `[{"hook":"wp_version_check","time":1800003600,"recurrence":"12 hours","interval":43200},` +
+	`{"hook":"publish_future_post","time":1799990000,"recurrence":"Non-repeating","interval":null},` +
+	`{"hook":"wp_scheduled_delete","time":1799999940,"recurrence":"1 day","interval":86400}]`
 
 func TestListCronEvents(t *testing.T) {
 	t.Parallel()
@@ -191,11 +191,17 @@ func TestListCronEvents(t *testing.T) {
 	testutil.Equal(t, "now", schedule.Now, time.Unix(siteClock, 0))
 	testutil.DeepEqual(t, "events", schedule.Events, []ops.CronEvent{
 		{
-			Hook: "publish_future_post", Next: time.Unix(1799990000, 0), Recurrence: "Non-repeating",
+			Hook: "publish_future_post", Next: time.Unix(1799990000, 0), Recurrence: "Non-repeating", Interval: 0,
 			Due: true, Overdue: true,
 		},
-		{Hook: "wp_scheduled_delete", Next: time.Unix(1799999940, 0), Recurrence: "1 day", Due: true, Overdue: false},
-		{Hook: "wp_version_check", Next: time.Unix(1800003600, 0), Recurrence: "12 hours", Due: false, Overdue: false},
+		{
+			Hook: "wp_scheduled_delete", Next: time.Unix(1799999940, 0), Recurrence: "1 day", Interval: 86400,
+			Due: true, Overdue: false,
+		},
+		{
+			Hook: "wp_version_check", Next: time.Unix(1800003600, 0), Recurrence: "12 hours", Interval: 43200,
+			Due: false, Overdue: false,
+		},
 	})
 	testutil.Equal(t, "due", schedule.Due(), 2)
 	testutil.Equal(t, "overdue", schedule.Overdue(), 1)
