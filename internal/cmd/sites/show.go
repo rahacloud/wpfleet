@@ -117,11 +117,11 @@ func fieldColumns() []cmdutil.Column[field] {
 // fields lays the detail out as lines for people.
 func fields(d Detail) []field {
 	return []field{
-		{"site", d.Site},
-		{"env", d.Env},
+		{headerSite, d.Site},
+		{headerEnv, d.Env},
 		{"namespace", d.Namespace},
 		{"host", d.Host},
-		{"image", d.Image},
+		{headerImage, d.Image},
 		{"release", releaseText(d)},
 		{"pods", podsText(d)},
 		{"node", nodesText(d)},

@@ -192,6 +192,9 @@ func (s *Server) routes() {
 	g.GET("/tasks/:id", s.taskPage)
 	g.GET("/events", s.events)
 
+	g.GET("/envs/:env/new", s.newSitePage)
+	g.POST("/envs/:env/new", s.newSite)
+
 	s.siteRoutes(g.Group("/sites/:env/:site"))
 }
 
@@ -216,6 +219,8 @@ func (s *Server) siteRoutes(site *echo.Group) {
 	site.POST("/rollback", s.rollback)
 	site.GET("/settings", s.settingsPage)
 	site.POST("/settings", s.saveSettings)
+	site.GET("/remove", s.removePage)
+	site.POST("/remove", s.removeSite)
 }
 
 // securityHeaders sets the headers every response carries; dynamic pages

@@ -310,6 +310,7 @@ type fakeOps struct {
 	logsErr    error
 	maint      *fakeMaint
 	rollback   fakeRollback
+	siteOps    fakeSiteOps
 }
 
 // fakeRelease is the release ShowSite reports.
@@ -335,6 +336,7 @@ func newFakeOps() *fakeOps {
 		logLines:   nil,
 		logsErr:    nil,
 		maint:      newFakeMaint(),
+		siteOps:    fakeSiteOps{}, //nolint:exhaustruct_v5 // zero adds and removes without failing
 		historyErr: nil,
 		history: []ops.Revision{
 			{

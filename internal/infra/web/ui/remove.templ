@@ -1,0 +1,48 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// RemovePage removes a site from an environment: it says what goes and
+// what stays, and asks for the site's name to be typed before it starts.
+// The server checks the name again.
+templ RemovePage(p Page, v RemoveView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.RemoveTitle, v.Site, v.EnvLabel) }</h1>
+		<section class="wf-card wf-stack">
+			<p>{ p.L.T(i18n.RemoveIntro, v.EnvLabel) }</p>
+			<p class="wf-page-restore-warning">{ p.L.T(i18n.RemoveWarning) }</p>
+		</section>
+		<form class="wf-card wf-stack wf-page-site-form" method="post" action={ templ.SafeURL(ActionPath(v.Env, v.Site, "remove")) }>
+			<input type="hidden" name="csrf" value={ v.CSRF }/>
+			<div class="wf-stack">
+				<label for="remove-confirm">{ p.L.T(i18n.RestoreConfirmLabel, v.Site) }</label>
+				<input
+					id="remove-confirm"
+					type="text"
+					name="confirm"
+					value={ v.Typed }
+					required
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					dir="ltr"
+					if v.Error != "" {
+						aria-invalid="true"
+						aria-describedby="remove-confirm-error remove-confirm-help"
+					} else {
+						aria-describedby="remove-confirm-help"
+					}
+				/>
+				if v.Error != "" {
+					<p id="remove-confirm-error" class="wf-page-restore-error" role="alert">{ v.Error }</p>
+				}
+				<p id="remove-confirm-help" class="wf-help">{ p.L.T(i18n.RestoreConfirmHelp, v.Site) }</p>
+			</div>
+			<div class="wf-row">
+				<button type="submit" class="wf-btn wf-btn-danger" data-action="remove">{ p.L.T(i18n.RemoveSubmit) }</button>
+			</div>
+		</form>
+		<p><a href={ templ.SafeURL(SitePath(v.Env, v.Site)) }>{ p.L.T(i18n.Cancel) }</a></p>
+	}
+}

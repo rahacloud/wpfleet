@@ -16,10 +16,10 @@ type Row = ops.SiteRow
 // rowColumns are the columns of sites list.
 func rowColumns() []cmdutil.Column[Row] {
 	return []cmdutil.Column[Row]{
-		{Header: "site", Value: func(r Row) string { return r.Site }},
-		{Header: "env", Value: func(r Row) string { return r.Env }},
+		{Header: headerSite, Value: func(r Row) string { return r.Site }},
+		{Header: headerEnv, Value: func(r Row) string { return r.Env }},
 		{Header: "host", Value: func(r Row) string { return r.Host }},
-		{Header: "image", Value: func(r Row) string { return r.Image }},
+		{Header: headerImage, Value: func(r Row) string { return r.Image }},
 		{Header: "ready", Value: func(r Row) string { return r.Ready }},
 	}
 }

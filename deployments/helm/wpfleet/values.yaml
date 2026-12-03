@@ -74,6 +74,11 @@ config:
     #    environments: ["*"]
     #    sites: ["*"]
     #    allow: [view, deploy, login, backup, restore, logs, maintain, configure]
+    #  # create and remove add and remove sites from the UI; never on live.
+    #  - group: platform
+    #    environments: [development, staging]
+    #    sites: ["*"]
+    #    allow: [create, remove]
     # The client's own look in the UI. The footer, which names wpfleet, its
     # license and its repository, is always shown.
     branding:
@@ -138,7 +143,9 @@ rbac:
   # operations touch there (Secrets, ConfigMaps, Services,
   # PersistentVolumeClaims, Deployments, Ingresses, CronJobs, Jobs, Pods with
   # exec and log, ReplicaSets to read, and Events). A fleet whose own chart makes other kinds
-  # needs them here.
+  # needs them here, with every verb Helm uses (get, list, watch, create, update, patch,
+  # delete), for example NetworkPolicies in networking.k8s.io. Without them a deploy fails
+  # on that kind, and removing a site from the UI leaves it in the cluster.
   extraRules: []
 
 serviceAccount:

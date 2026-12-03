@@ -41,6 +41,14 @@ const (
 	// Configure allows changing a site's settings from the allow-list of the
 	// settings package, which commits the site file and deploys the site.
 	Configure Permission = "configure"
+	// Create allows adding a site to the environment: a new site file in
+	// Git, then a deploy. The server never adds a site to the live
+	// environment.
+	Create Permission = "create"
+	// Remove allows removing a site from the environment: its release is
+	// uninstalled and its site file deleted from Git. The server never
+	// removes a site from the live environment.
+	Remove Permission = "remove"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -52,7 +60,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore, Logs, Maintain, Configure}
+	return []Permission{View, Deploy, Login, Backup, Restore, Logs, Maintain, Configure, Create, Remove}
 }
 
 // Known reports whether p is one of the permissions above.
@@ -222,5 +230,21 @@ func (p Policy) Any(groups []string) bool {
 	return slices.ContainsFunc(p.Rules, func(r Rule) bool {
 		return r.Group != "" && slices.Contains(groups, r.Group) && r.grants(View) &&
 			len(r.Environments) > 0 && len(r.Sites) > 0
+	})
+}
+
+// AllowsSomeSite reports whether a person in groups may do perm with some
+// site of the environment: a rule for one of their groups covers the
+// environment and grants perm, whichever sites it names. The server asks it
+// before a site has a name, to offer "Add a site"; the name typed then is
+// checked with Allows.
+func (p Policy) AllowsSomeSite(groups []string, env string, perm Permission) bool {
+	if !perm.Known() || env == "" {
+		return false
+	}
+
+	return slices.ContainsFunc(p.Rules, func(r Rule) bool {
+		return r.Group != "" && slices.Contains(groups, r.Group) && matches(r.Environments, env) &&
+			len(r.Sites) > 0 && r.grants(perm)
 	})
 }

@@ -28,7 +28,7 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 
 **Anonymized copies.** `copy` into a non-production environment replaces personal data (user emails and passwords, sessions, shop customers) with built-in rules plus your own rules in `wpfleet.yaml`, unless you pass `--no-sanitize`. (M)
 
-**Import an existing site.** `wpfleet import` takes a site from another host, as a files tree and a SQL dump, and makes it a fleet site: the code tree for `build`, a site file with fresh salts and passwords, the database, the uploads and the host move. It generalizes the migration tooling that wpfleet grew out of. (M)
+**Import an existing site.** `wpfleet import` takes a site from another host, as a files tree and a SQL dump, and makes it a fleet site: the code tree for `build`, a site file with fresh salts and passwords, the database, the uploads and the host move. It starts from the site file that `wpfleet sites new` writes, and generalizes the migration tooling that wpfleet grew out of. (M)
 
 **Fleet health report.** `wpfleet report` and a page for the platform team: per site, readiness, image age, core and PHP versions, vulnerabilities, last backup, certificate expiry, pending publications and a few hardening checks, as a table, JSON, or Markdown for a monthly summary. (M)
 

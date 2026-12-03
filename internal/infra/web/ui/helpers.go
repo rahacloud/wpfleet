@@ -141,6 +141,8 @@ func taskHeading(l i18n.Lang, t TaskView) string {
 		ActionUpdateDB:  i18n.TaskHeadingUpdateDB,
 		ActionFlush:     i18n.TaskHeadingFlush,
 		ActionPlugin:    i18n.TaskHeadingPlugin,
+		ActionCreate:    i18n.TaskHeadingCreate,
+		ActionRemove:    i18n.TaskHeadingRemove,
 	}[t.Action]
 	if !ok {
 		return l.T(i18n.TaskTitle, t.Action.Label(l), t.Site, t.EnvLabel)

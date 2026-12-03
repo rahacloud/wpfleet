@@ -111,6 +111,10 @@ const (
 	ActionRollback Action = "rollback"
 	// ActionConfigure saves a site's settings and deploys it.
 	ActionConfigure Action = "configure"
+	// ActionCreate adds a site to an environment and deploys it.
+	ActionCreate Action = "create"
+	// ActionRemove uninstalls a site and deletes its site file.
+	ActionRemove Action = "remove"
 )
 
 // Label names the action in l.
@@ -127,6 +131,8 @@ func (a Action) Label(l i18n.Lang) string {
 		ActionPlugin:    i18n.ActionPlugin,
 		ActionRollback:  i18n.ActionRollback,
 		ActionConfigure: i18n.ActionConfigure,
+		ActionCreate:    i18n.ActionCreate,
+		ActionRemove:    i18n.ActionRemove,
 	}[a]
 	if !ok {
 		return string(a)
@@ -153,6 +159,8 @@ type Perms struct {
 	Maintain bool
 	// Configure allows changing the site's settings.
 	Configure bool
+	// Remove allows removing the site from the environment.
+	Remove bool
 }
 
 // Pod is one pod of a site.

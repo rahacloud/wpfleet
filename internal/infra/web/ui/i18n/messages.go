@@ -742,6 +742,95 @@ const (
 	// SettingErrHostChange says the main address cannot be changed here.
 	SettingErrHostChange
 
+	// ActionCreate names adding a site.
+	ActionCreate
+	// ActionRemove names removing a site.
+	ActionRemove
+	// AddSite leads to the page that adds a site, and heads it (%s: environment).
+	AddSite
+	// AddSiteHelp explains adding a site.
+	AddSiteHelp
+	// NewSiteIntro says what a new site is and where it goes (%s: environment).
+	NewSiteIntro
+	// SiteNameLabel labels the new site's name.
+	SiteNameLabel
+	// SiteNameHelp says how to write a site's name.
+	SiteNameHelp
+	// DomainsLabel labels the new site's addresses.
+	DomainsLabel
+	// DomainsHelp says how to write the new site's addresses.
+	DomainsHelp
+	// AddSiteSubmit adds the site.
+	AddSiteSubmit
+	// SiteNameInvalid says the typed name cannot be a site's name.
+	SiteNameInvalid
+	// SiteNameTaken says the environment already has a site by the typed name (%s: the name).
+	SiteNameTaken
+	// DomainsInvalid says an address is not a host name or is written twice.
+	DomainsInvalid
+	// NotOnLive refuses adding or removing a site in the environment visitors see (%s: environment).
+	NotOnLive
+	// TaskHeadingCreate heads adding a site (%s: site, %s: environment).
+	TaskHeadingCreate
+	// TaskHeadingRemove heads removing a site (%s: site, %s: environment).
+	TaskHeadingRemove
+	// SavingNewSite says the new site's settings are being saved, in plain words.
+	SavingNewSite
+	// CommittingSiteFile says the new site file is being committed.
+	CommittingSiteFile
+	// NewSiteSaved says the new site's settings are saved, in plain words.
+	NewSiteSaved
+	// SiteFileCommitted says the new site file is committed (%s: commit).
+	SiteFileCommitted
+	// SiteAdded says a new site is added and up, in plain words.
+	SiteAdded
+	// FailedAdd says adding a site failed.
+	FailedAdd
+	// TakingOffline says the site is being taken offline, in plain words.
+	TakingOffline
+	// Uninstalling says the site's release is being uninstalled (%s: site).
+	Uninstalling
+	// WasNotRunning says the site had nothing running to take offline, in plain words.
+	WasNotRunning
+	// NoReleaseToRemove says the site had no release to uninstall.
+	NoReleaseToRemove
+	// DeletingSettings says the site's settings are being deleted, in plain words.
+	DeletingSettings
+	// DeletingSiteFile says the site file is being deleted from Git.
+	DeletingSiteFile
+	// SiteRemoved says the site is removed and what is kept.
+	SiteRemoved
+	// SiteFileDeleted says the site file is deleted (%s: commit).
+	SiteFileDeleted
+	// FailedRemove says taking the site offline failed.
+	FailedRemove
+	// FailedRemoveSettings says the site is offline but deleting its settings failed.
+	FailedRemoveSettings
+	// RemoveSite leads to the page that removes a site.
+	RemoveSite
+	// RemoveSiteHelp explains removing a site.
+	RemoveSiteHelp
+	// RemoveTitle heads the page that removes a site (%s: site, %s: environment).
+	RemoveTitle
+	// RemoveIntro says what removing a site does and keeps (%s: environment).
+	RemoveIntro
+	// RemoveWarning says visitors can no longer open the site.
+	RemoveWarning
+	// RemoveMismatch says the typed name did not match, so nothing was removed.
+	RemoveMismatch
+	// RemoveSubmit removes the site.
+	RemoveSubmit
+	// ImageTagLabel labels the new site's image tag.
+	ImageTagLabel
+	// ImageTagHelp says what the image tag is and when to leave it empty.
+	ImageTagHelp
+	// ImageTagInvalid says the typed image tag cannot be a tag.
+	ImageTagInvalid
+	// DomainTaken says another site of the fleet already serves an address (%s: the address).
+	DomainTaken
+	// FailedRemovePartly says the site is offline but some of its parts may be left, so its settings are kept.
+	FailedRemovePartly
+
 	// keyCount is the number of messages; it stays last.
 	keyCount
 )
@@ -1113,6 +1202,51 @@ var english = [keyCount]string{
 	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
 	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
+
+	ActionCreate:         "Add site",
+	ActionRemove:         "Remove site",
+	AddSite:              "Add a site to %s",
+	AddSiteHelp:          "Start a new, empty WordPress site in this environment.",
+	NewSiteIntro:         "The new site starts empty, with its own database and settings, unless a site of the same name was removed here before: then it comes back with that site's database and uploaded files. It is added to %s only; it reaches the next environment when it is published there.",
+	SiteNameLabel:        "Site name",
+	SiteNameHelp:         "Lowercase letters, digits and hyphens, at most 29, for example news. The name cannot be changed later.",
+	DomainsLabel:         "Addresses (optional)",
+	DomainsHelp:          "One address per line, the main one first, for example news.example.com. Leave it empty to use the address this environment gives every site.",
+	AddSiteSubmit:        "Add the site",
+	SiteNameInvalid:      "Use only lowercase letters, digits and hyphens, at most 29, starting and ending with a letter or a digit.",
+	SiteNameTaken:        "This environment already has a site called %s.",
+	DomainsInvalid:       "Write each address once, as a host name such as news.example.com.",
+	NotOnLive:            "Sites are not added to or removed from %s here, because visitors see it. Ask your support team.",
+	TaskHeadingCreate:    "Adding %s to %s",
+	TaskHeadingRemove:    "Removing %s from %s",
+	SavingNewSite:        "Saving the new site's settings…",
+	CommittingSiteFile:   "Committing the new site file to Git…",
+	NewSiteSaved:         "The new site's settings are saved.",
+	SiteFileCommitted:    "Committed the site file as %s.",
+	SiteAdded:            "The site is added and running.",
+	FailedAdd:            "Adding the site failed.",
+	TakingOffline:        "Taking the site offline…",
+	Uninstalling:         "Uninstalling the release %s…",
+	WasNotRunning:        "The site was not running here.",
+	NoReleaseToRemove:    "The site had no release to uninstall.",
+	DeletingSettings:     "Deleting the site's settings…",
+	DeletingSiteFile:     "Deleting the site file from Git…",
+	SiteRemoved:          "The site is removed. Its uploaded files, its database and its backups are kept until your support team deletes them.",
+	SiteFileDeleted:      "Deleted the site file in commit %s.",
+	FailedRemove:         "Taking the site offline failed; its settings are kept.",
+	FailedRemoveSettings: "The site is offline, but deleting its settings failed. Try again to finish.",
+	RemoveSite:           "Remove this site",
+	RemoveSiteHelp:       "Take the site offline in this environment and delete its settings.",
+	RemoveTitle:          "Remove %s from %s?",
+	RemoveIntro:          "The site goes offline in %s and its settings are deleted. Its uploaded files, its database and its backups are kept, so your support team can bring it back or delete them.",
+	RemoveWarning:        "From then on, anyone who opens this site's address here gets an error.",
+	RemoveMismatch:       "The name you typed is not the site's name, so nothing was removed.",
+	RemoveSubmit:         "Remove the site",
+	ImageTagLabel:        "Image tag (optional)",
+	ImageTagHelp:         "The tag of an image already built for this site, for example 2026-12-01. Leave it empty to start from the plain WordPress image this environment uses.",
+	ImageTagInvalid:      "Use only letters, digits, dots, hyphens and underscores, at most 128, not starting with a dot or a hyphen.",
+	DomainTaken:          "Another site already uses the address %s. Choose another address, or ask your support team.",
+	FailedRemovePartly:   "The site is offline, but some of its parts may not have been deleted, so its settings are kept. Ask your support team to delete what is left, then remove the site again.",
 }
 
 // persian is the Persian catalogue.
@@ -1482,4 +1616,49 @@ var persian = [keyCount]string{
 	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
 	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",
+
+	ActionCreate:         "افزودن سایت",
+	ActionRemove:         "حذف سایت",
+	AddSite:              "افزودن سایت به %s",
+	AddSiteHelp:          "یک سایت وردپرس تازه و خالی در این محیط راه‌اندازی کنید.",
+	NewSiteIntro:         "سایت تازه خالی و با پایگاه داده و تنظیمات خودش شروع می‌شود، مگر آنکه سایتی با همین نام پیش‌تر از اینجا حذف شده باشد؛ آن‌وقت با پایگاه داده و فایل‌های بارگذاری‌شدهٔ همان سایت برمی‌گردد. فقط به %s افزوده می‌شود و با انتشار به محیط بعدی می‌رسد.",
+	SiteNameLabel:        "نام سایت",
+	SiteNameHelp:         "حرف‌های کوچک لاتین، رقم و خط تیره، حداکثر ۲۹ نویسه، مثلاً news. این نام بعداً تغییر نمی‌کند.",
+	DomainsLabel:         "نشانی‌ها (اختیاری)",
+	DomainsHelp:          "هر نشانی در یک خط، نشانی اصلی اول، مثلاً news.example.com. اگر خالی بماند، نشانی‌ای که این محیط به هر سایت می‌دهد به کار می‌رود.",
+	AddSiteSubmit:        "افزودن سایت",
+	SiteNameInvalid:      "فقط حرف‌های کوچک لاتین، رقم و خط تیره بنویسید، حداکثر ۲۹ نویسه، که با حرف یا رقم شروع شود و تمام شود.",
+	SiteNameTaken:        "این محیط از پیش سایتی به نام %s دارد.",
+	DomainsInvalid:       "هر نشانی را یک بار و به شکل نام میزبان بنویسید، مثلاً news.example.com.",
+	NotOnLive:            "سایت‌ها از اینجا به %s افزوده یا از آن حذف نمی‌شوند، چون بازدیدکنندگان آن را می‌بینند. از تیم پشتیبانی بخواهید.",
+	TaskHeadingCreate:    "افزودن %s به %s",
+	TaskHeadingRemove:    "حذف %s از %s",
+	SavingNewSite:        "در حال ذخیرهٔ تنظیمات سایت تازه…",
+	CommittingSiteFile:   "در حال کامیت فایل سایت تازه در Git…",
+	NewSiteSaved:         "تنظیمات سایت تازه ذخیره شد.",
+	SiteFileCommitted:    "فایل سایت با کامیت %s ثبت شد.",
+	SiteAdded:            "سایت افزوده شد و در حال اجراست.",
+	FailedAdd:            "افزودن سایت ناموفق بود.",
+	TakingOffline:        "در حال خارج کردن سایت از دسترس…",
+	Uninstalling:         "در حال حذف نصب ریلیز %s…",
+	WasNotRunning:        "این سایت اینجا در حال اجرا نبود.",
+	NoReleaseToRemove:    "این سایت ریلیزی برای حذف نصب نداشت.",
+	DeletingSettings:     "در حال پاک کردن تنظیمات سایت…",
+	DeletingSiteFile:     "در حال پاک کردن فایل سایت از Git…",
+	SiteRemoved:          "سایت حذف شد. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی آن‌ها را پاک کند.",
+	SiteFileDeleted:      "فایل سایت با کامیت %s پاک شد.",
+	FailedRemove:         "خارج کردن سایت از دسترس ناموفق بود؛ تنظیمات آن سر جایش است.",
+	FailedRemoveSettings: "سایت از دسترس خارج شد، اما پاک کردن تنظیمات آن ناموفق بود. برای پایان کار دوباره تلاش کنید.",
+	RemoveSite:           "حذف این سایت",
+	RemoveSiteHelp:       "سایت را در این محیط از دسترس خارج کنید و تنظیمات آن را پاک کنید.",
+	RemoveTitle:          "%s از %s حذف شود؟",
+	RemoveIntro:          "سایت در %s از دسترس خارج می‌شود و تنظیمات آن پاک می‌شود. فایل‌های بارگذاری‌شده، پایگاه داده و پشتیبان‌های آن می‌مانند تا تیم پشتیبانی بتواند آن را برگرداند یا پاکشان کند.",
+	RemoveWarning:        "از آن پس هر کس نشانی این سایت را اینجا باز کند، با خطا روبه‌رو می‌شود.",
+	RemoveMismatch:       "نامی که نوشتید نام سایت نیست، پس چیزی حذف نشد.",
+	RemoveSubmit:         "حذف سایت",
+	ImageTagLabel:        "برچسب ایمیج (اختیاری)",
+	ImageTagHelp:         "برچسب ایمیجی که از پیش برای این سایت ساخته شده، مثلاً 2026-12-01. اگر خالی بماند، سایت با ایمیج سادهٔ وردپرس این محیط شروع می‌شود.",
+	ImageTagInvalid:      "فقط حرف لاتین، رقم، نقطه، خط تیره و زیرخط بنویسید، حداکثر ۱۲۸ نویسه، که با نقطه یا خط تیره شروع نشود.",
+	DomainTaken:          "سایت دیگری از پیش نشانی %s را به کار می‌برد. نشانی دیگری انتخاب کنید یا از تیم پشتیبانی بپرسید.",
+	FailedRemovePartly:   "سایت از دسترس خارج شد، اما شاید بخشی از آن پاک نشده باشد، پس تنظیمات آن سر جایش ماند. از تیم پشتیبانی بخواهید آنچه مانده را پاک کند و سپس سایت را دوباره حذف کنید.",
 }

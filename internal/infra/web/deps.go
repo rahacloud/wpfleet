@@ -59,6 +59,9 @@ type Authorizer interface {
 	// Any reports whether groups may see anything at all; a person for whom
 	// it is false is refused at sign-in.
 	Any(groups []string) bool
+	// AllowsSomeSite reports whether one of groups may use perm on some site
+	// of env, before the site has a name: adding a site asks it.
+	AllowsSomeSite(groups []string, env string, perm access.Permission) bool
 }
 
 // Repo is the server's clone of the fleet repository.
@@ -109,6 +112,7 @@ type Operations interface {
 	LogReader
 	FleetMaintainer
 	RollbackPlanner
+	FleetSites
 }
 
 // FleetReader reads the fleet and its clusters without changing anything.

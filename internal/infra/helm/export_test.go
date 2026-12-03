@@ -8,6 +8,7 @@ import (
 	"helm.sh/helm/v4/pkg/action"
 	"helm.sh/helm/v4/pkg/chart/common"
 	chartv2 "helm.sh/helm/v4/pkg/chart/v2"
+	helmkube "helm.sh/helm/v4/pkg/kube"
 	kubefake "helm.sh/helm/v4/pkg/kube/fake"
 	releasei "helm.sh/helm/v4/pkg/release"
 	releasev1 "helm.sh/helm/v4/pkg/release/v1"
@@ -18,6 +19,12 @@ import (
 // NewInMemory makes a client whose releases live in memory and whose cluster
 // is Helm's printing fake, so install and upgrade run without a cluster.
 func NewInMemory(ch *chartv2.Chart) *Client {
+	return NewInMemoryWith(ch, &kubefake.PrintingKubeClient{Out: io.Discard, LogOutput: io.Discard})
+}
+
+// NewInMemoryWith is NewInMemory with kc as the cluster, such as Helm's
+// failing fake.
+func NewInMemoryWith(ch *chartv2.Chart, kc helmkube.Interface) *Client {
 	mem := driver.NewMemory()
 
 	return &Client{
@@ -26,7 +33,7 @@ func NewInMemory(ch *chartv2.Chart) *Client {
 			mem.SetNamespace(namespace)
 
 			cfg := action.NewConfiguration(action.ConfigurationSetLogger(slog.DiscardHandler))
-			cfg.KubeClient = &kubefake.PrintingKubeClient{Out: io.Discard, LogOutput: io.Discard}
+			cfg.KubeClient = kc
 			cfg.Releases = storage.Init(mem)
 			cfg.Capabilities = common.DefaultCapabilities.Copy()
 
@@ -54,4 +61,9 @@ func (c *Client) Store(namespace string, rel *releasev1.Release) error {
 	}
 
 	return nil
+}
+
+// SkippedInInfo is skippedInInfo, for tests.
+func SkippedInInfo(info string) string {
+	return skippedInInfo(info)
 }

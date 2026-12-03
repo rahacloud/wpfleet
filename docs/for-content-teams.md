@@ -90,6 +90,10 @@ If your team may maintain a website, its page has a **Maintenance** section, and
 - **Clear cache and refresh permalinks** helps when pages show old content or links lead to "not found".
 - **Plugins** lists the plugins installed on the website, each with **Turn on** or **Turn off**. Plugins marked **Always on** are part of the website and cannot be turned off here. Installing, updating or removing a plugin is not possible here: it reaches the website with a new version, as the platform team publishes it.
 
+## Add or remove a website
+
+Some people may also add a website to a copy that visitors do not see, or remove one from it; most editors do not see these buttons. **Add a site to …** on the home page asks for the website's name (small letters, digits and hyphens; it cannot be changed later), its addresses if it has its own, and the image tag if the platform team gave you one. The name has at most 29 characters, and the addresses must not be ones another website already uses. The new website starts empty, with its own database, and WordPress asks for its title and first administrator when you open it. If a website of the same name was removed from that copy before, it comes back instead, with its old database and uploaded files. **Remove this site** on a website's page takes it offline in that copy and deletes its settings, after you type its name. Its uploaded files, its database and its backups are kept until the platform team deletes them, so ask them if you removed the wrong one. The live website is never added or removed here.
+
 ## While an action runs
 
 After you press **Publish now**, **Back up now**, **Restore the site** or a maintenance button, a page shows the steps in plain words as they happen. This can take a few minutes. You may leave the page; the work goes on.

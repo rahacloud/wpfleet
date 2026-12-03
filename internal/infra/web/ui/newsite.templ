@@ -1,0 +1,96 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// NewSitePage adds a site to an environment: its name and, optionally, its
+// addresses and the tag of an image already built. The server checks both again and, when one is wrong, shows
+// the page again with what was typed and the error under its field.
+templ NewSitePage(p Page, v NewSiteView) {
+	@Layout(p) {
+		<h1>{ p.L.T(i18n.AddSite, v.EnvLabel) }</h1>
+		<section class="wf-card wf-stack">
+			<p>{ p.L.T(i18n.NewSiteIntro, v.EnvLabel) }</p>
+		</section>
+		<form class="wf-card wf-stack wf-page-site-form" method="post" action={ templ.SafeURL(NewSitePath(v.Env)) }>
+			<input type="hidden" name="csrf" value={ v.CSRF }/>
+			<div class="wf-stack">
+				<label for="site-name">{ p.L.T(i18n.SiteNameLabel) }</label>
+				<input
+					id="site-name"
+					type="text"
+					name="name"
+					value={ v.Name }
+					required
+					maxlength="29"
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					dir="ltr"
+					if v.NameError != "" {
+						aria-invalid="true"
+						aria-describedby="site-name-error site-name-help"
+					} else {
+						aria-describedby="site-name-help"
+					}
+				/>
+				if v.NameError != "" {
+					<p id="site-name-error" class="wf-page-restore-error" role="alert">{ v.NameError }</p>
+				}
+				<p id="site-name-help" class="wf-help">{ p.L.T(i18n.SiteNameHelp) }</p>
+			</div>
+			<div class="wf-stack">
+				<label for="site-domains">{ p.L.T(i18n.DomainsLabel) }</label>
+				<textarea
+					id="site-domains"
+					name="domains"
+					rows="3"
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					dir="ltr"
+					if v.DomainsError != "" {
+						aria-invalid="true"
+						aria-describedby="site-domains-error site-domains-help"
+					} else {
+						aria-describedby="site-domains-help"
+					}
+				>{ v.Domains }</textarea>
+				if v.DomainsError != "" {
+					<p id="site-domains-error" class="wf-page-restore-error" role="alert">{ v.DomainsError }</p>
+				}
+				<p id="site-domains-help" class="wf-help">{ p.L.T(i18n.DomainsHelp) }</p>
+			</div>
+			<div class="wf-stack">
+				<label for="site-tag">{ p.L.T(i18n.ImageTagLabel) }</label>
+				<input
+					id="site-tag"
+					type="text"
+					name="tag"
+					value={ v.Tag }
+					maxlength="128"
+					autocomplete="off"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					dir="ltr"
+					if v.TagError != "" {
+						aria-invalid="true"
+						aria-describedby="site-tag-error site-tag-help"
+					} else {
+						aria-describedby="site-tag-help"
+					}
+				/>
+				if v.TagError != "" {
+					<p id="site-tag-error" class="wf-page-restore-error" role="alert">{ v.TagError }</p>
+				}
+				<p id="site-tag-help" class="wf-help">{ p.L.T(i18n.ImageTagHelp) }</p>
+			</div>
+			<div class="wf-row">
+				<button type="submit" class="wf-btn wf-btn-primary" data-action="create">{ p.L.T(i18n.AddSiteSubmit) }</button>
+			</div>
+		</form>
+		<p><a href="/">{ p.L.T(i18n.Cancel) }</a></p>
+	}
+}

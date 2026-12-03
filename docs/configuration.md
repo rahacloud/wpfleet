@@ -111,7 +111,7 @@ Each rule in `server.access` has these keys:
 | `group` | string | The group, from the groups claim, that the rule applies to. |
 | `environments` | list of strings | The environments the rule covers, by name, or `*` for all. |
 | `sites` | list of strings | The sites the rule covers, by name, or `*` for all. |
-| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment, deploy there, and roll a site back to an earlier version of its file), `login` (the one-time admin login), `backup` (run a backup now), `restore` (restore a backup over the site), `logs` (read the site's web server and PHP log), `maintain` (the maintenance actions run with wp-cli in the site's pod: see whether the database needs an update and run it, flush the cache and rewrite rules, and turn installed plugins on or off; a database update takes a safety backup first when asked, without `backup`, but only when the database needs the update) and `configure` (change the site's settings from the UI, which commits the site file and deploys the site). Every permission includes `view`. Give `logs` to the people who run the platform, not to editors: the lines can hold visitors' addresses, search terms and other personal data. |
+| `allow` | list of strings | The permissions it gives: `view` (see the site, its details, history and backups), `deploy` (promote into the environment, deploy there, and roll a site back to an earlier version of its file), `login` (the one-time admin login), `backup` (run a backup now), `restore` (restore a backup over the site), `logs` (read the site's web server and PHP log), `maintain` (the maintenance actions run with wp-cli in the site's pod: see whether the database needs an update and run it, flush the cache and rewrite rules, and turn installed plugins on or off; a database update takes a safety backup first when asked, without `backup`, but only when the database needs the update), `configure` (change the site's settings from the UI, which commits the site file and deploys the site), `create` (add a site to the environment from the UI: a new site file in Git, then a deploy) and `remove` (remove a site from the environment from the UI: its release uninstalled and its site file deleted). Every permission includes `view`. Give `logs` to the people who run the platform, not to editors: the lines can hold visitors' addresses, search terms and other personal data. The server never adds or removes a site in the environment with `live: true`, whatever the rules allow. A rule with `create` on `*` lets the group add a site of any name; one that names sites lets it add only those. |
 
 A person's permissions are the union of every rule that matches one of their groups. For example:
 
@@ -134,6 +134,10 @@ server:
       environments: [development, staging]
       sites: [shop]
       allow: [view, login]
+    - group: platform
+      environments: [development, staging]
+      sites: ["*"]
+      allow: [create, remove]
   branding:
     name: Northwind Media
     logo: brand/logo.svg
