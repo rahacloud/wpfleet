@@ -95,6 +95,13 @@ const (
 	ActionBackup Action = "backup"
 	// ActionRestore restores a backup.
 	ActionRestore Action = "restore"
+	// ActionUpdateDB runs WordPress's database update, after a safety
+	// backup when asked.
+	ActionUpdateDB Action = "updatedb"
+	// ActionFlush flushes the object cache and the rewrite rules.
+	ActionFlush Action = "flush"
+	// ActionPlugin turns an installed plugin on or off.
+	ActionPlugin Action = "plugin"
 )
 
 // Label names the action in l.
@@ -110,6 +117,12 @@ func (a Action) Label(l i18n.Lang) string {
 		return l.T(i18n.ActionBackup)
 	case ActionRestore:
 		return l.T(i18n.ActionRestore)
+	case ActionUpdateDB:
+		return l.T(i18n.ActionUpdateDB)
+	case ActionFlush:
+		return l.T(i18n.ActionFlush)
+	case ActionPlugin:
+		return l.T(i18n.ActionPlugin)
 	default:
 		return string(a)
 	}
@@ -126,6 +139,9 @@ type Perms struct {
 	Backup bool
 	// Restore allows restoring a backup.
 	Restore bool
+	// Maintain allows the maintenance actions: the database update,
+	// flushing the cache and turning plugins on or off.
+	Maintain bool
 }
 
 // Pod is one pod of a site.

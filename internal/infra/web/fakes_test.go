@@ -302,6 +302,7 @@ type fakeOps struct {
 	block      bool
 	plan       fleet.PromotionPlan
 	applied    *fleet.PromotionPlan
+	maint      *fakeMaint
 }
 
 // fakeRelease is the release ShowSite reports.
@@ -324,6 +325,7 @@ func newFakeOps() *fakeOps {
 		showErr:    nil,
 		block:      false,
 		applied:    nil,
+		maint:      newFakeMaint(),
 		historyErr: nil,
 		history: []ops.Revision{
 			{

@@ -29,6 +29,11 @@ const (
 	// Restore allows backup restore, which overwrites the site's database and,
 	// if asked, its uploads.
 	Restore Permission = "restore"
+	// Maintain allows the maintenance actions run with wp-cli in the site's
+	// pod: the database update, flushing the cache and rewrite rules, and
+	// turning installed plugins on or off. It also shows whether the
+	// database needs an update and lists the plugins.
+	Maintain Permission = "maintain"
 )
 
 // Wildcard matches every environment or every site. It stands for a whole
@@ -40,7 +45,7 @@ var ErrInvalidRule = errors.New("invalid access rule")
 
 // All lists every known permission in the order the UI shows them.
 func All() []Permission {
-	return []Permission{View, Deploy, Login, Backup, Restore}
+	return []Permission{View, Deploy, Login, Backup, Restore, Maintain}
 }
 
 // Known reports whether p is one of the permissions above.

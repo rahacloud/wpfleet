@@ -177,7 +177,7 @@ func siteCards(
 			p := perms(e.Name, name)
 			card.Envs = append(card.Envs, ui.CardEnv{
 				Env: e.Name, Label: e.In(l), Live: e.Live, Health: health(r.Ready), Host: r.Host, URL: r.URL,
-				CanLogin: p.Login, AdminBlockedBy: "",
+				CanLogin: p.Login, AdminBlockedBy: "", CanMaintain: p.Maintain,
 			})
 
 			source, ok := byKey[key{e.PromoteFrom, name}]

@@ -73,7 +73,7 @@ config:
     #  - group: platform
     #    environments: ["*"]
     #    sites: ["*"]
-    #    allow: [view, deploy, login, backup, restore]
+    #    allow: [view, deploy, login, backup, restore, maintain]
     # The client's own look in the UI. The footer, which names wpfleet, its
     # license and its repository, is always shown.
     branding:

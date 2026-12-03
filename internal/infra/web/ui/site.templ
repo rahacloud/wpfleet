@@ -66,6 +66,9 @@ templ SitePage(p Page, s SiteView) {
 			}
 		</section>
 		@siteActions(p.L, s)
+		if s.Perms.Maintain {
+			@maintenanceSection(p.L, s)
+		}
 		<h2>{ p.L.T(i18n.BackupsTitle) }</h2>
 		<div hx-get={ ActionPath(s.Env, s.Site, "backups") } hx-trigger="load" hx-swap="outerHTML" class="wf-muted">{ p.L.T(i18n.Loading) }</div>
 		if s.Engineering {
