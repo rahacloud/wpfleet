@@ -51,6 +51,7 @@ func TestStatementsCore(t *testing.T) {
 			"`comment_author_IP` = '', `comment_agent` = ''",
 		"UPDATE `wp_options` SET `option_value` = 'admin@example.invalid' " +
 			"WHERE `option_name` IN ('admin_email', 'new_admin_email')",
+		"DELETE FROM `wp_options` WHERE `option_name` = 'auto_core_update_notified'",
 		"UPDATE `wp_postmeta` SET `meta_value` = '' WHERE `meta_key` IN ('_customer_ip_address', " +
 			`'_customer_user_agent') OR ` + "`meta_key`" + ` LIKE '\\_billing\\_%' OR ` + "`meta_key`" +
 			` LIKE '\\_shipping\\_%'`,

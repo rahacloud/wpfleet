@@ -299,6 +299,11 @@ func rules(hash string) []rule {
 			where:  "`option_name` IN ('admin_email', 'new_admin_email')",
 			needs:  []string{"option_name"},
 			delete: false},
+		// WordPress keeps the address it mailed about its last automatic
+		// update here, serialized, so it is dropped rather than rewritten;
+		// WordPress writes it again after the next update.
+		{table: "options", set: nil, where: "`option_name` = 'auto_core_update_notified'",
+			needs: []string{"option_name"}, delete: true},
 		{table: "postmeta", set: []assignment{{column: colMetaValue, expr: "''", uses: nil}},
 			where: orderMeta(), needs: meta, delete: false},
 		{table: "wc_orders_meta", set: []assignment{{column: colMetaValue, expr: "''", uses: nil}},
