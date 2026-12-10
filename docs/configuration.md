@@ -43,7 +43,7 @@ Secrets never go in `wpfleet.yaml`. The S3 keys come only from the two variables
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `build.base` | string | `docker.io/library/wordpress:7.0.2-php8.4-apache` | The image every site image is built on. `wpfleet build` copies the site's code tree into `/var/www/html` on top of it. |
+| `build.base` | string | `docker.io/library/wordpress:7.2.0-php8.5-apache` | The image every site image is built on. `wpfleet build` copies the site's code tree into `/var/www/html` on top of it. |
 
 ## wpcli
 

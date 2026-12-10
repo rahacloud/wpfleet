@@ -16,8 +16,8 @@ func chartDefaults() vals {
 	return vals{
 		backup.ValueDBHost:       "mariadb",
 		backup.ValueDBPort:       "3306",
-		backup.ValueMariaDBImage: "docker.io/library/mariadb:12.3.3",
-		backup.ValueRcloneImage:  "docker.io/rclone/rclone:1.72.0",
+		backup.ValueMariaDBImage: "docker.io/library/mariadb:12.3.4",
+		backup.ValueRcloneImage:  "docker.io/rclone/rclone:1.76.1",
 		backup.ValueS3Secret:     "backup-s3",
 	}
 }

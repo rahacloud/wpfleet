@@ -156,7 +156,7 @@ func Default() Config {
 	return Config{
 		Chart:        "",
 		Registry:     "",
-		Build:        Build{Base: "docker.io/library/wordpress:7.0.2-php8.4-apache"},
+		Build:        Build{Base: "docker.io/library/wordpress:7.2.0-php8.5-apache"},
 		WPCLI:        WPCLI{URL: DefaultWPCLIURL, SHA512: DefaultWPCLISHA512, AllowUnverified: false},
 		Environments: nil,
 		Backup:       Backup{S3: S3{Endpoint: "", Bucket: "", Region: ""}},

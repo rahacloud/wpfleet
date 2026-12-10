@@ -33,7 +33,7 @@ const (
 	envStaging   = "staging"
 	groupCmd     = "sites"
 	showCmd      = "show"
-	defaultImage = "docker.io/library/wordpress:7.0.2-php8.4-apache"
+	defaultImage = "docker.io/library/wordpress:7.2.0-php8.5-apache"
 )
 
 // errUnreachable is what an unreachable fake cluster fails with.

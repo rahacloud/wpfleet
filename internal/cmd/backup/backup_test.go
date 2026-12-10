@@ -162,8 +162,8 @@ func TestRestoreDatabase(t *testing.T) {
 	testutil.True(t, "no affinity without the uploads", pod.Affinity == nil)
 
 	fetch, imp := pod.InitContainers[0], pod.Containers[0]
-	testutil.Equal(t, "rclone image", fetch.Image, "docker.io/rclone/rclone:1.72.0")
-	testutil.Equal(t, "mariadb image", imp.Image, "docker.io/library/mariadb:12.3.3")
+	testutil.Equal(t, "rclone image", fetch.Image, "docker.io/rclone/rclone:1.76.1")
+	testutil.Equal(t, "mariadb image", imp.Image, "docker.io/library/mariadb:12.3.4")
 
 	for name, want := range map[string]string{
 		"BUCKET":                    bt.Bucket,

@@ -124,8 +124,8 @@ wpfleet sites list
 
 ```text
 SITE  ENV          HOST                      IMAGE                                            READY
-blog  development  blog-dev.example.com      docker.io/library/wordpress:7.0.2-php8.4-apache  0/0
-blog  staging      blog-staging.example.com  docker.io/library/wordpress:7.0.2-php8.4-apache  0/0
+blog  development  blog-dev.example.com      docker.io/library/wordpress:7.2.0-php8.5-apache  0/0
+blog  staging      blog-staging.example.com  docker.io/library/wordpress:7.2.0-php8.5-apache  0/0
 ```
 
 This is the example fleet before anything is deployed: no pods yet, so READY is `0/0`. `sites list` reads the values files and asks each environment's cluster how many of the site's pods are ready. If it cannot reach a cluster, it prints a warning and shows READY as `unknown`, and the rest of the list still prints, so you can check a new fleet before any cluster is set up. Run it from the fleet directory, or point at the fleet from anywhere with `--fleet ~/fleet` or `WPFLEET_FLEET`.

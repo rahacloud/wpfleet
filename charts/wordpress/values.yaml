@@ -19,7 +19,7 @@ image:
   # The official image; a site built with `wpfleet build` runs its own
   # immutable image on top of build.base instead.
   repository: docker.io/library/wordpress
-  tag: 7.0.2-php8.4-apache
+  tag: 7.2.0-php8.5-apache
   pullPolicy: IfNotPresent
 imagePullSecrets: []
 
@@ -59,7 +59,7 @@ database:
     rootSecret:
       name: mariadb
       key: root-password
-    image: docker.io/library/mariadb:12.3.3
+    image: docker.io/library/mariadb:12.3.4
 
 # Required, all eight. Changing any of them logs every user out.
 salts:
@@ -94,7 +94,7 @@ backup:
   timeZone: Etc/UTC
   # Database dumps and replaced upload files older than this are deleted.
   keepDays: 14
-  image: docker.io/rclone/rclone:1.72.0
+  image: docker.io/rclone/rclone:1.76.1
   s3:
     endpoint: ""
     bucket: ""

@@ -18,7 +18,7 @@ This page groups the chart's values by purpose. [charts/wordpress/values.yaml](.
 | Value | Default | Meaning |
 | --- | --- | --- |
 | `image.repository` | `docker.io/library/wordpress` | The site's image. `wpfleet build --set` and `wpfleet promote` write this and `image.tag` in the site file. |
-| `image.tag` | `7.0.2-php8.4-apache` | The image's tag. |
+| `image.tag` | `7.2.0-php8.5-apache` | The image's tag. |
 | `image.pullPolicy` | `IfNotPresent` | Kubernetes' image pull policy. |
 | `imagePullSecrets` | `[]` | Secrets for a private registry, as Kubernetes takes them: `[{name: registry-pull}]`. |
 | `replicas` | `1` | The number of pods. More than one needs `uploads.accessMode: ReadWriteMany`; rendering refuses otherwise. |
@@ -46,7 +46,7 @@ The site uses a MariaDB or MySQL server that the chart does not install.
 | `database.provision.enabled` | `true` | Before every install and upgrade, a hook creates the database and the user, and sets the user's password, with the server's root password. Turn it off to create them yourself. |
 | `database.provision.rootSecret.name` | `mariadb` | The Secret in the namespace that holds the root password. |
 | `database.provision.rootSecret.key` | `root-password` | The key of the root password in that Secret. |
-| `database.provision.image` | `docker.io/library/mariadb:12.3.3` | The image of the provisioning hook. The backup dump and the restore import use it too. |
+| `database.provision.image` | `docker.io/library/mariadb:12.3.4` | The image of the provisioning hook. The backup dump and the restore import use it too. |
 
 ## Salts
 
@@ -76,7 +76,7 @@ A nightly CronJob dumps the database with the site's own user and copies the dum
 | `backup.hour` | `3` | The hour of the default schedule. |
 | `backup.timeZone` | `Etc/UTC` | An IANA time zone for the schedule. Empty uses the cluster's. |
 | `backup.keepDays` | `14` | Dumps and replaced upload files older than this are deleted. |
-| `backup.image` | `docker.io/rclone/rclone:1.72.0` | The rclone image. |
+| `backup.image` | `docker.io/rclone/rclone:1.76.1` | The rclone image. |
 | `backup.s3.endpoint` | `""` | Required when backups are on. The S3 service's URL as the cluster reaches it. |
 | `backup.s3.bucket` | `""` | Required when backups are on. The bucket; the same as `backup.s3.bucket` in `wpfleet.yaml`. |
 | `backup.s3.secretName` | `backup-s3` | A Secret in the namespace, made by hand, with the keys `access-key-id` and `secret-access-key`. |

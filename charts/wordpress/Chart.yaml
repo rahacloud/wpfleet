@@ -3,7 +3,7 @@ name: wordpress
 description: One WordPress site, installed once per site per environment by wpfleet.
 type: application
 version: 0.1.0
-appVersion: "7.0.2"
+appVersion: "7.2.0"
 home: https://github.com/rahacloud/wpfleet
 sources:
   - https://github.com/rahacloud/wpfleet

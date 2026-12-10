@@ -73,7 +73,7 @@ func spec(dir string) docker.Spec {
 	return docker.Spec{
 		Site:    "shop",
 		Source:  dir,
-		Base:    "docker.io/library/wordpress:7.0.2-php8.4-apache",
+		Base:    "docker.io/library/wordpress:7.2.0-php8.5-apache",
 		Image:   fleet.ImageRef{Repository: "registry.example.com/sites/shop", Tag: "20261126-101500", Digest: ""},
 		Created: time.Date(2026, 11, 26, 10, 15, 0, 0, time.UTC),
 	}
@@ -152,7 +152,7 @@ func TestWriteContext(t *testing.T) {
 		entry{typeflag: tar.TypeSymlink, mode: 0o777, link: indexPHP, body: ""})
 
 	testutil.Contains(t, "Dockerfile", entries["Dockerfile"].body,
-		"FROM docker.io/library/wordpress:7.0.2-php8.4-apache\n",
+		"FROM docker.io/library/wordpress:7.2.0-php8.5-apache\n",
 		"COPY --chown=www-data:www-data site/ /var/www/html/\n",
 		`org.opencontainers.image.title="shop"`,
 		`org.opencontainers.image.version="20261126-101500"`,

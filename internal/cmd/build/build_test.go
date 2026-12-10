@@ -78,7 +78,7 @@ func fixture(t *testing.T, registry string) (string, string) {
 
 	testutil.WriteFile(t, dir, "wpfleet.yaml", "registry: "+registry+`
 build:
-  base: docker.io/library/wordpress:7.0.2-php8.4-apache
+  base: docker.io/library/wordpress:7.2.0-php8.5-apache
 environments:
   - name: staging
     namespace: wp-staging

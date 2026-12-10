@@ -6,7 +6,7 @@ chart: ""
 # Site images are <registry>/<site>:<tag>.
 registry: registry.example.com/sites
 build:
-  base: docker.io/library/wordpress:7.0.2-php8.4-apache
+  base: docker.io/library/wordpress:7.2.0-php8.5-apache
 environments:
   - name: development
     namespace: wp-development

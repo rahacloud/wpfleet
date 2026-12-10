@@ -20,7 +20,7 @@ func TestParseImageRef(t *testing.T) {
 		in   string
 		want fleet.ImageRef
 	}{
-		{"docker.io/library/wordpress:7.0.2-php8.4-apache", ref("docker.io/library/wordpress", "7.0.2-php8.4-apache", "")},
+		{"docker.io/library/wordpress:7.2.0-php8.5-apache", ref("docker.io/library/wordpress", "7.2.0-php8.5-apache", "")},
 		{withPort + ":20261126-101500", ref(withPort, "20261126-101500", "")},
 		{withPort, ref(withPort, "", "")},
 		{"wordpress", ref("wordpress", "", "")},
