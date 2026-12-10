@@ -127,6 +127,7 @@ func newHarnessWith(t *testing.T, change func(*web.Deps)) *harness {
 		Branding: web.Branding{SupportEmail: "help@example.com"}, //nolint:exhaustruct_v5 // only support; else wpfleet's look
 		Version:  "v0.0.0-test",
 		Settings: nil,
+		Code:     nil,
 	}
 
 	if change != nil {

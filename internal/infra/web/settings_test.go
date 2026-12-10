@@ -61,7 +61,9 @@ func settingsHarness(t *testing.T) (*harness, string) {
 			groupPlatform:    {envDev: everything, envStaging: everything, envProd: everything},
 			groupConfigurers: {envStaging: {access.Configure}},
 		}
-		d.Settings = web.FleetOps{Dir: func() string { return dir }, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil}
+		d.Settings = web.FleetOps{
+			Dir: func() string { return dir }, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil, Code: nil,
+		}
 	})
 	h.repo.dir = dir
 
@@ -73,7 +75,9 @@ func settingsHarness(t *testing.T) (*harness, string) {
 func settingsHash(t *testing.T, dir string) string {
 	t.Helper()
 
-	fleetOps := web.FleetOps{Dir: func() string { return dir }, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil}
+	fleetOps := web.FleetOps{
+		Dir: func() string { return dir }, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil, Code: nil,
+	}
 	s, err := fleetOps.ReadSettings(envStaging, siteBlog)
 	testutil.NoError(t, err)
 

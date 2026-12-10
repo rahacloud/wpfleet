@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log/slog"
@@ -36,7 +37,7 @@ func eventAction(action string) bool {
 	switch ui.Action(action) {
 	case ui.ActionDeploy, ui.ActionPromote, ui.ActionLogin, ui.ActionBackup, ui.ActionRestore, ui.ActionRollback,
 		ui.ActionConfigure, ui.ActionUpdateDB, ui.ActionFlush, ui.ActionPlugin, ui.ActionMaintenanceMode, ui.ActionSearch,
-		ui.ActionCron, ui.ActionCreate, ui.ActionRestart:
+		ui.ActionCron, ui.ActionCreate, ui.ActionRestart, ui.ActionAutoDeploy:
 		return true
 	case ui.ActionLogs: // reading logs changes nothing on the site
 		return false
@@ -177,7 +178,9 @@ func eventNote(r audit.Record) string {
 
 	b.WriteString(r.Action)
 	b.WriteString(" by ")
-	b.WriteString(r.Actor.Email)
+	// An automatic update has no person, so no email: its subject says
+	// who ran it.
+	b.WriteString(cmp.Or(r.Actor.Email, r.Actor.Subject))
 
 	if r.Commit != "" {
 		b.WriteString(" at commit ")

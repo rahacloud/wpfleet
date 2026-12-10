@@ -138,7 +138,8 @@ func (s *Server) siteView(
 		Perms: perms, Engineering: perms.Deploy, Running: "", AdminBlockedBy: s.adminBlockedBy(env, site),
 		Unavailable: false, Ready: "", Pods: nil, Release: nil, Releases: nil,
 		Volume: ui.Volume{Claim: "", Found: false, Phase: "", Capacity: "", StorageClass: ""},
-		Backup: ui.BackupState{Enabled: false, LastSuccess: nil}, Others: nil, CSRF: sess.CSRF, Now: s.now(),
+		Backup: ui.BackupState{Enabled: false, LastSuccess: nil}, Others: nil, Code: s.codeOn(),
+		CSRF: sess.CSRF, Now: s.now(),
 	}
 
 	if running, ok := s.deps.Locks.Running(env, site); ok {

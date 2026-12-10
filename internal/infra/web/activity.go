@@ -162,6 +162,10 @@ func (s *Server) activityTaskRows(sess session.Session, l i18n.Lang, filter acti
 			State: ui.TaskRunning, URL: "/tasks/" + t.id,
 		}
 
+		if t.system {
+			row.Person = l.T(i18n.AutoDeployActor)
+		}
+
 		if t.done {
 			row.Duration = l.Duration(t.finished.Sub(t.started))
 			row.State = ui.TaskFailed

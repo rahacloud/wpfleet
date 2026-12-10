@@ -17,16 +17,21 @@ type Cluster = ops.Cluster
 // Releases is what sites show needs from Helm.
 type Releases = ops.ReleaseStatus
 
-// deps are how the commands reach an environment's cluster and releases;
-// nil uses the environment's own, and tests replace them with fakes.
+// CodeHost is what sites show reads a site's code and builds from.
+type CodeHost = ops.CodeHost
+
+// deps are how the commands reach an environment's cluster and releases,
+// and the Git host of the sites' code; nil uses the fleet's own, and tests
+// replace them with fakes.
 type deps struct {
 	cluster  func(env *cmdutil.Env) (Cluster, error)
 	releases func(env *cmdutil.Env) (Releases, error)
+	code     func(f *cmdutil.Fleet) (CodeHost, error)
 }
 
 // Command returns the wpfleet sites group.
 func Command() *cli.Command {
-	return command(deps{cluster: nil, releases: nil})
+	return command(deps{cluster: nil, releases: nil, code: nil})
 }
 
 // command builds the group on d.

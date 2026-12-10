@@ -178,8 +178,11 @@ type task struct {
 	action ui.Action
 
 	// who and email name the person who started it, and started says when.
+	// A task the server started by itself is system's, and who is not a
+	// person's name.
 	who     string
 	email   string
+	system  bool
 	started time.Time
 
 	mu       sync.Mutex
@@ -195,7 +198,7 @@ type taskState struct {
 	id, env, site, who, email string
 	action                    ui.Action
 	started, finished         time.Time
-	done, ok                  bool
+	done, ok, system          bool
 }
 
 // state reads the task for the activity page.
@@ -205,7 +208,7 @@ func (t *task) state() taskState {
 
 	return taskState{
 		id: t.id, env: t.env, site: t.site, who: t.who, email: t.email, action: t.action,
-		started: t.started, finished: t.finished, done: t.done, ok: t.ok,
+		started: t.started, finished: t.finished, done: t.done, ok: t.ok, system: t.system,
 	}
 }
 
@@ -283,16 +286,16 @@ func newTaskHub(now func() time.Time) *taskHub {
 	return &taskHub{mu: sync.Mutex{}, tasks: map[string]*task{}, now: now}
 }
 
-// create registers a new task of the person who, and forgets the ones
-// finished more than taskKeep ago, and the oldest finished ones beyond
-// taskHistory.
-func (h *taskHub) create(env, site string, action ui.Action, who access.Identity) *task {
+// create registers a new task of the person who, or of the server itself
+// when system, and forgets the ones finished more than taskKeep ago, and the
+// oldest finished ones beyond taskHistory.
+func (h *taskHub) create(env, site string, action ui.Action, who access.Identity, system bool) *task {
 	b := make([]byte, taskIDBytes)
 	_, _ = rand.Read(b) // crypto/rand.Read never fails since Go 1.24
 
 	t := &task{
 		id: hex.EncodeToString(b), env: env, site: site, action: action,
-		who: displayName(who), email: who.Email, started: h.now(),
+		who: displayName(who), email: who.Email, system: system, started: h.now(),
 		mu: sync.Mutex{}, events: nil, done: false, ok: false, finished: time.Time{}, changed: make(chan struct{}),
 	}
 
@@ -405,22 +408,37 @@ func failed(fail i18n.Key, err error, commit, detail string) outcome {
 
 // start runs work in the background as a task of the person in sess, under
 // the lock already taken, and redirects the browser to its progress page.
-// The action is audited as started before it runs, so it is in the log even
-// when the process dies under it; when work ends the lock is released, then
-// the result is written to the task, so a person who acts again as soon as
-// it ends is not refused as busy, and the action is audited again with it.
 func (s *Server) start(
 	c *echo.Context, sess session.Session, env, site string, action ui.Action,
 	release func(), work func(context.Context, *task) outcome,
 ) error {
-	t := s.tasks.create(env, site, action, sess.Identity)
+	t, _ := s.launch(c.Request().Context(), sess, false, env, site, action, release, work)
+
+	return c.Redirect(http.StatusSeeOther, "/tasks/"+t.id)
+}
+
+// launch runs work in the background as a task of the identity in sess, or
+// of the server itself when system, under the lock already taken, and
+// returns the task and a channel closed when it has ended. The action is
+// audited as started before it runs, so it is in the log even when the
+// process dies under it; when work ends the lock is released, then the
+// result is written to the task, so a person who acts again as soon as it
+// ends is not refused as busy, and the action is audited again with it.
+func (s *Server) launch(
+	ctx context.Context, sess session.Session, system bool, env, site string, action ui.Action,
+	release func(), work func(context.Context, *task) outcome,
+) (*task, <-chan struct{}) {
+	t := s.tasks.create(env, site, action, sess.Identity, system)
 	s.metrics.running.Inc()
 
 	started := s.record(sess, action, env, site)
 	started.Result, started.Detail = audit.ResultStarted, "task "+t.id
-	s.audit(c.Request().Context(), started)
+	s.audit(ctx, started)
+
+	ended := make(chan struct{})
 
 	s.wg.Go(func() {
+		defer close(ended)
 		defer s.metrics.running.Dec()
 
 		out := work(s.base, t)
@@ -450,7 +468,7 @@ func (s *Server) start(
 		s.audit(s.base, rec)
 	})
 
-	return c.Redirect(http.StatusSeeOther, "/tasks/"+t.id)
+	return t, ended
 }
 
 // toLF turns the line ends SSE knows (CRLF and a bare CR as well as LF)

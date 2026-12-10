@@ -123,6 +123,9 @@ const (
 	ActionRemove Action = "remove"
 	// ActionRestart replaces a site's pods and waits until they answer.
 	ActionRestart Action = "restart"
+	// ActionAutoDeploy writes a new build of the site's code into its file
+	// and deploys it. The server starts it by itself, never a person.
+	ActionAutoDeploy Action = "autodeploy"
 )
 
 // Label names the action in l.
@@ -145,6 +148,7 @@ func (a Action) Label(l i18n.Lang) string {
 		ActionCreate:          i18n.ActionCreate,
 		ActionRemove:          i18n.ActionRemove,
 		ActionRestart:         i18n.ActionRestart,
+		ActionAutoDeploy:      i18n.ActionAutoDeploy,
 	}[a]
 	if !ok {
 		return string(a)

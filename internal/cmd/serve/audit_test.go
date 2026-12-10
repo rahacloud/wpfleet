@@ -22,6 +22,7 @@ import (
 	"github.com/rahacloud/wpfleet/internal/domain/access"
 	"github.com/rahacloud/wpfleet/internal/domain/audit"
 	"github.com/rahacloud/wpfleet/internal/infra/kube"
+	"github.com/rahacloud/wpfleet/internal/infra/web"
 	"github.com/rahacloud/wpfleet/internal/testutil"
 )
 
@@ -123,6 +124,26 @@ func TestAuditEventForAFailure(t *testing.T) {
 	testutil.Equal(t, "events", len(events.Items), 1)
 	testutil.Equal(t, "reason", events.Items[0].Reason, "WpfleetDeployFailed")
 	testutil.Equal(t, "type", events.Items[0].Type, corev1.EventTypeWarning)
+}
+
+// An automatic update has no person: its Event names the server's subject.
+func TestAuditEventForAnAutomaticUpdate(t *testing.T) {
+	t.Parallel()
+
+	cs := newFakeCluster()
+	a := newTestAuditor(cs, &bytes.Buffer{})
+
+	rec := record("autodeploy", audit.ResultOK, true)
+	rec.Actor = access.Identity{Subject: web.AutoDeploySubject, Email: "", Name: "auto-deploy", Groups: nil}
+	rec.Commit = "c0ffee10"
+	a.Write(t.Context(), rec)
+	a.Wait()
+
+	events, err := listEvents(t, cs)
+	testutil.NoError(t, err)
+	testutil.Equal(t, "events", len(events.Items), 1)
+	testutil.Equal(t, "reason", events.Items[0].Reason, "WpfleetAutodeploy")
+	testutil.Contains(t, "note", events.Items[0].Note, "autodeploy by "+web.AutoDeploySubject, "c0ffee10")
 }
 
 func TestAuditNoEventWithoutAnAction(t *testing.T) {

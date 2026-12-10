@@ -25,20 +25,22 @@ A few `WPFLEET_` variables are never configuration keys, because they belong to 
 | `WPFLEET_DATA` | The directory for the server's clone of the fleet repository, like `wpfleet serve --data` (default `/var/lib/wpfleet`). |
 | `WPFLEET_S3_ACCESS_KEY_ID` | The access key of the backup bucket, for `backup list`, `backup restore` and `copy`. |
 | `WPFLEET_S3_SECRET_ACCESS_KEY` | The secret key of the backup bucket. |
+| `WPFLEET_GITLAB_TOKEN` | A GitLab token with `read_api` on the group of the sites' code, for the `code` section below. |
 
-Secrets never go in `wpfleet.yaml`. The S3 keys come only from the two variables above, and the server reads its own secrets from variables as well (see the `server` section below).
+Secrets never go in `wpfleet.yaml`. The S3 keys come only from the two variables above, the GitLab token only from `WPFLEET_GITLAB_TOKEN`, and the server reads its own secrets from variables as well (see the `server` section below).
 
 ## Top level
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `chart` | string | `""` | The WordPress chart every release uses: a chart directory or a packaged archive, relative to the fleet directory unless absolute. Empty uses the chart embedded in the wpfleet binary, which is what [chart.md](chart.md) describes. Set it only when you maintain a chart of your own. |
-| `registry` | string | `""` | Where `wpfleet build` pushes site images, as `<registry>/<site>:<tag>`, for example `registry.example.com/sites`. Only `build` needs it. |
+| `registry` | string | `""` | Where `wpfleet build` pushes site images, as `<registry>/<site>:<tag>`, for example `registry.example.com/sites`. Only `build` and the `code` section need it; the latter expects each site's pipeline to push there. |
 | `build` | map | | Image builds; see below. |
 | `wpcli` | map | | Where wpfleet gets wp-cli; see below. |
 | `clone` | map | | Local copies made by `wpfleet clone`; see below. |
 | `environments` | list | none | The fleet's environments, in order; see below. |
 | `backup` | map | | The backup bucket; see below. |
+| `code` | map | | Where each site's code lives, and the environment that gets its new builds; see below. |
 
 ## build
 
@@ -88,6 +90,20 @@ The nightly backups themselves are made by a CronJob in each site's release, con
 | `backup.s3.endpoint` | string | `""` | The URL of the S3-compatible service as your machine reaches it, for example `https://s3.example.com`. A restore Job uses the site's own `backup.s3.endpoint` value when it is set, because the cluster may reach the service by another address, and this one otherwise. |
 | `backup.s3.bucket` | string | `""` | The bucket's name. It must be the bucket the sites' CronJobs write to. |
 | `backup.s3.region` | string | `""` | The bucket's region; most S3-compatible services do not need one. |
+
+## code
+
+When each site's code lives in a GitLab project of its own, whose pipeline builds the image `<registry>/<site>:<tag>` on its default branch, this section tells wpfleet where. `wpfleet sites show` then prints the site's project and its last successful build, the server's site page shows its builds, and the server puts every new successful build on one environment by itself. Leave the section out, or leave `gitlab.url`, `gitlab.group` and `deploy` empty, and it is off. The token comes only from `WPFLEET_GITLAB_TOKEN` (a token with `read_api`); without it, the CLI says so in the code line and the server shows no code and updates nothing.
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `code.gitlab.url` | string | `""` | The GitLab instance, for example `https://git.example.com`, with no path to the API. `http` is refused except to a loopback host, since the token would travel in clear. |
+| `code.gitlab.group` | string | `""` | The group that holds one project per site, for example `web/sites`: the project of `blog` is `web/sites/blog`. |
+| `code.deploy` | string | `""` | The environment that gets every new successful build of a site's default branch, usually `development`. Empty: none, and the builds only show. It must name an environment of the fleet, and not the one with `live: true`. |
+| `code.interval` | duration | `1m` | How often the server looks for new builds. |
+| `code.tagLength` | int | `8` | An image tag is the first `tagLength` characters of the build's commit, from 1 to 64. The site's pipeline must tag its image the same way. |
+
+The section needs `registry`: the image of a site is `<registry>/<site>`. In the `deploy` environment, the server writes the newest successful build's `image.repository` and `image.tag` into the site file, commits it as `wpfleet` with the pipeline's address in the message, and deploys it. A site waits, and its page says why, while it has no release, its release is failed or pending, it has no successful build, or its file names an image from another repository. The newest build wins: a tag written into the file by hand, or a rollback to an earlier version, is replaced by the newest build at the next look. To keep a site on a version, take its environment out of `deploy` or give the site another `image.repository`. A build whose update failed is not tried again; the next new build is. The server reaches the GitLab host over HTTPS, so a network policy around it must allow that. [design.md](design.md) has the details, in "Automatic updates from the site's code".
 
 ## server
 
@@ -186,6 +202,7 @@ The server's secrets come from environment variables, never from `wpfleet.yaml`:
 | `WPFLEET_GIT_SSH_KEY` | The path of an SSH deploy key for the fleet repository. |
 | `WPFLEET_GIT_TOKEN` | An HTTPS token for the fleet repository, instead of an SSH key. |
 | `WPFLEET_GIT_WEBHOOK_SECRET` | The secret that signs push webhooks (HMAC-SHA256, in the GitHub and Gitea format). |
+| `WPFLEET_GITLAB_TOKEN` | A GitLab token with `read_api`, when the fleet has a `code` section; see `code` above. |
 
 ## A complete example
 

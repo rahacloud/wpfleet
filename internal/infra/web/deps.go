@@ -12,6 +12,7 @@ import (
 	"github.com/rahacloud/wpfleet/internal/domain/access"
 	"github.com/rahacloud/wpfleet/internal/domain/activity"
 	"github.com/rahacloud/wpfleet/internal/domain/audit"
+	"github.com/rahacloud/wpfleet/internal/domain/code"
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
 	"github.com/rahacloud/wpfleet/internal/infra/gitrepo"
 	"github.com/rahacloud/wpfleet/internal/infra/session"
@@ -184,6 +185,42 @@ type FleetRunner interface {
 	Rollback(ctx context.Context, dir, env, site, rev string) (ops.Rollback, []string, error)
 }
 
+// CodeSettings is the fleet's code section as the server acts on it.
+type CodeSettings struct {
+	// Deploy is the environment that gets every new build by itself; empty
+	// when none does.
+	Deploy string
+	// Interval is how often the server looks for new builds.
+	Interval time.Duration
+	// TagLength is how many digits of a build's commit its image tag has.
+	TagLength int
+	// Registry is the fleet's registry; a site's builds are
+	// <Registry>/<site>.
+	Registry string
+}
+
+// CodeReader reads where the sites' code lives and its builds, and writes a
+// build's image into a site file; FleetOps implements it.
+type CodeReader interface {
+	// CodeSettings reads the code section of the fleet as the clone holds it
+	// now: ops.ErrNoCode when the fleet names none, ops.ErrNoCodeToken when
+	// the token is missing.
+	CodeSettings() (CodeSettings, error)
+	// SiteCode reads a site's code project and its newest pipelines.
+	SiteCode(ctx context.Context, site string) (ops.SiteCode, error)
+	// LatestBuild reads the newest successful pipeline of the site's default
+	// branch; nil when there is none.
+	LatestBuild(ctx context.Context, site string) (*code.Pipeline, error)
+	// CodeSite reads the status of the site's release in env and the image
+	// its own file names.
+	CodeSite(env, site string) (code.Site, error)
+	// SetImage writes repository and tag into site's own file in env, in the
+	// fleet at dir, which is the clone Repo.Commit hands its edit, and
+	// returns the changed file relative to dir; none when the file already
+	// names that image.
+	SetImage(dir, env, site, repository, tag string) ([]string, error)
+}
+
 // Locker lets one operation run per site and environment, except those it
 // lets run together (Beside); *ops.Locks implements it.
 type Locker interface {
@@ -213,7 +250,7 @@ func Beside(running, wanted string) bool {
 type Auditor func(ctx context.Context, r audit.Record)
 
 // Deps are what the server is built from. Every field but Logger,
-// VerifyWebhook, Now, Branding, Version and Settings is required.
+// VerifyWebhook, Now, Branding, Version, Settings and Code is required.
 type Deps struct {
 	// Auth signs people in.
 	Auth Authenticator
@@ -247,6 +284,9 @@ type Deps struct {
 	Version string
 	// Settings edits sites' settings; nil turns the settings page off.
 	Settings SettingsEditor
+	// Code reads the sites' code and their builds; nil turns the code
+	// section and the automatic updates off.
+	Code CodeReader
 }
 
 // ErrMissingDep is returned by New for a required dependency left nil.

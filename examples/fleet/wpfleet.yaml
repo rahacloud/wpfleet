@@ -28,3 +28,15 @@ backup:
     bucket: wordpress-backups
     # The keys come from WPFLEET_S3_ACCESS_KEY_ID and
     # WPFLEET_S3_SECRET_ACCESS_KEY, never from this file.
+# Where each site's code lives: one GitLab project per site, <group>/<site>,
+# whose pipeline pushes <registry>/<site>:<the first tagLength characters of
+# the commit>. With deploy set, the server puts every new successful build of
+# a site's default branch on that environment by itself. The token (read_api)
+# comes from WPFLEET_GITLAB_TOKEN, never from this file.
+# code:
+#   gitlab:
+#     url: https://git.example.com
+#     group: web/sites
+#   deploy: development
+#   interval: 1m
+#   tagLength: 8

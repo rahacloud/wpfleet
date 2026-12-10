@@ -1,0 +1,99 @@
+package ui
+
+import "github.com/rahacloud/wpfleet/internal/infra/web/ui/i18n"
+
+// codeSection is where the site page loads the section on the site's code,
+// when the fleet names where it lives: reading it asks the Git host, so it
+// comes after the page.
+templ codeSection(l i18n.Lang, s SiteView) {
+	<h2 id="code-title">{ l.T(i18n.CodeTitle) }</h2>
+	<section class="wf-card wf-stack wf-page-code" aria-labelledby="code-title">
+		<div hx-get={ ActionPath(s.Env, s.Site, "code") } hx-trigger="load" hx-swap="innerHTML" class="wf-stack">
+			<p class="wf-muted">{ l.T(i18n.Loading) }</p>
+		</div>
+	</section>
+}
+
+// CodeFragment is the site's code in words: where it lives, its last build
+// and its last successful one with links to them, whether this environment
+// gets new builds by itself, why it waits, and how the last automatic
+// update went.
+templ CodeFragment(l i18n.Lang, v CodeView) {
+	if v.Failed {
+		<p><span class="wf-badge wf-badge-bad">{ l.T(i18n.CodeUnavailable) }</span></p>
+	} else if v.NotFound {
+		<p><span class="wf-badge wf-badge-warn">{ l.T(i18n.CodeNotFound, v.Project) }</span></p>
+	} else {
+		<dl class="wf-page-facts">
+			<dt>{ l.T(i18n.CodeProjectLabel) }</dt>
+			<dd>
+				<a href={ templ.URL(v.ProjectURL) } target="_blank" rel="noopener noreferrer" aria-label={ newTab(l, v.Project) }><span dir="ltr">{ v.Project }</span></a>
+				if v.Branch != "" {
+					{ " " }
+					<code dir="ltr">{ v.Branch }</code>
+				}
+			</dd>
+			<dt>{ l.T(i18n.CodeLastBuild) }</dt>
+			<dd>
+				if v.Last == nil {
+					<span class="wf-muted">{ l.T(i18n.CodeNoBuild) }</span>
+				} else {
+					@buildLine(l, v, *v.Last)
+				}
+			</dd>
+			if v.Good != nil {
+				<dt>{ l.T(i18n.CodeLastGoodBuild) }</dt>
+				<dd>
+					@buildLine(l, v, *v.Good)
+				</dd>
+			}
+			<dt>{ l.T(i18n.AutoDeployLabel) }</dt>
+			<dd>
+				switch  {
+					case v.AutoDeploy:
+						{ l.T(i18n.AutoDeployOn, v.Branch) }
+					case v.DeployLabel != "":
+						{ l.T(i18n.AutoDeployElsewhere, v.DeployLabel) }
+					default:
+						<span class="wf-muted">{ l.T(i18n.AutoDeployOff) }</span>
+				}
+			</dd>
+			if v.Waiting != "" {
+				<dt>{ l.T(i18n.AutoDeployWaiting) }</dt>
+				<dd><span class="wf-badge wf-badge-warn"><span aria-hidden="true">!</span> { v.Waiting }</span></dd>
+			}
+			if v.Result != nil {
+				<dt>{ l.T(i18n.AutoDeployLast) }</dt>
+				<dd>
+					<span class={ resultBadge(v.Result.OK) }>{ resultWords(l, v.Result.OK) }</span>
+					{ " " }
+					{ l.Ago(v.Result.At, v.Now) }
+					if v.Engineering {
+						{ " " }
+						<code dir="ltr">{ v.Result.Tag }</code>
+					}
+					if v.Result.TaskURL != "" {
+						{ " " }
+						<a href={ templ.SafeURL(v.Result.TaskURL) }>{ l.T(i18n.ActivityDetails) }</a>
+					}
+				</dd>
+			}
+		</dl>
+	}
+}
+
+// buildLine is one build: its result in words, when, its commit for people
+// with deploy, and a link to its page.
+templ buildLine(l i18n.Lang, v CodeView, b BuildView) {
+	<span class={ buildBadge(l, b.Status) }>{ buildWords(l, b.Status) }</span>
+	{ " " }
+	{ l.Ago(b.At, v.Now) }
+	if v.Engineering && b.Commit != "" {
+		{ " " }
+		<code dir="ltr">{ b.Commit }</code>
+	}
+	if b.URL != "" {
+		{ " " }
+		<a href={ templ.URL(b.URL) } target="_blank" rel="noopener noreferrer" aria-label={ newTab(l, l.T(i18n.CodeOpenBuild)) }>{ l.T(i18n.CodeOpenBuild) }</a>
+	}
+}

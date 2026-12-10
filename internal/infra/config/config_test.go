@@ -94,6 +94,7 @@ func TestFleet(t *testing.T) {
 			Label: config.Label{EN: "", FA: ""}, Live: false,
 		}},
 		Backup: config.Backup{S3: config.S3{Endpoint: "", Bucket: "", Region: ""}},
+		Code:   config.DefaultCode(),
 		Server: config.DefaultServer(),
 	}
 	testutil.Equal(t, "absolute values dir", abs.Fleet(dir).Environments[0].ValuesDir, "/srv/a")
@@ -194,7 +195,7 @@ func TestReservedEnv(t *testing.T) {
 
 	for _, v := range []string{
 		"WPFLEET_FLEET", "WPFLEET_ENV", "WPFLEET_OUTPUT", "WPFLEET_VERBOSE", "WPFLEET_CONFIG", "WPFLEET_DATA",
-		"WPFLEET_S3_ACCESS_KEY_ID", "WPFLEET_SESSION_KEY", "WPFLEET_GIT_TOKEN",
+		"WPFLEET_S3_ACCESS_KEY_ID", "WPFLEET_SESSION_KEY", "WPFLEET_GIT_TOKEN", "WPFLEET_GITLAB_TOKEN",
 	} {
 		testutil.True(t, v+" is reserved", config.ReservedEnv(v))
 	}

@@ -1,6 +1,7 @@
 package sites
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"github.com/urfave/cli/v3"
 
 	"github.com/rahacloud/wpfleet/internal/cmd/cmdutil"
+	"github.com/rahacloud/wpfleet/internal/domain/code"
 	"github.com/rahacloud/wpfleet/internal/ops"
 )
 
@@ -24,15 +26,37 @@ const timeLayout = "2006-01-02 15:04:05 UTC"
 // Detail is one site in one environment, as sites show prints it.
 type Detail = ops.SiteDetail
 
+// ShowJSON is what sites show prints with --output json: the detail and,
+// when the fleet names where the sites' code lives, the code.
+type ShowJSON struct {
+	Detail
+
+	// Code is the site's code project and its newest builds; nil when the
+	// fleet has no code section.
+	Code *Code `json:"code,omitempty"`
+}
+
+// Code is a site's code as sites show prints it: what could be read, and
+// why the rest could not.
+type Code struct {
+	ops.SiteCode
+
+	// Error says why the code could not be read, e.g. a missing token;
+	// empty when it was.
+	Error string `json:"error,omitempty"`
+}
+
 // showCommand builds wpfleet sites show.
 func showCommand(d deps) *cli.Command {
 	//nolint:exhaustruct_v5 // urfave/cli commands are configured by their set fields
 	return &cli.Command{
 		Name:      "show",
-		Usage:     "one site of --env: host, image, release, pods, node, volume and last backup",
+		Usage:     "one site of --env: host, image, release, pods, node, volume, last backup and code",
 		ArgsUsage: "<site>",
 		Description: "The last backup is the last successful run of the site's backup CronJob; " +
-			"wpfleet backup list shows the backups in S3.",
+			"wpfleet backup list shows the backups in S3. When wpfleet.yaml names where the sites' code " +
+			"lives (code.gitlab), it also shows the site's code project and its last successful build, " +
+			"read with the token in WPFLEET_GITLAB_TOKEN.",
 		Action: func(ctx context.Context, cmd *cli.Command) error {
 			return runShow(ctx, cmd, d)
 		},
@@ -70,12 +94,83 @@ func runShow(ctx context.Context, cmd *cli.Command, d deps) error {
 		return err
 	}
 
-	w := cmd.Root().Writer
-	if format == cmdutil.FormatJSON {
-		return writeJSON(w, detail)
+	out := ShowJSON{Detail: detail, Code: nil}
+	if env.Config.Code.Enabled() {
+		out.Code = d.readCode(ctx, env.Fleet, site.Name)
 	}
 
-	return cmdutil.Write(w, format, fields(detail), fieldColumns()...)
+	w := cmd.Root().Writer
+	if format == cmdutil.FormatJSON {
+		return writeJSON(w, out)
+	}
+
+	return cmdutil.Write(w, format, append(fields(detail), codeFields(out.Code)...), fieldColumns()...)
+}
+
+// readCode reads a site's code; what cannot be read is said in Error, so
+// a Git host that is down does not hide the rest of the site.
+func (d deps) readCode(ctx context.Context, f *cmdutil.Fleet, site string) *Code {
+	c := &Code{
+		Site: site, Project: code.ProjectPath(f.Config.Code.GitLab.Group, site), URL: "", DefaultBranch: "",
+		Last: nil, Build: nil, Image: "", Deploy: f.Config.Code.Deploy, Error: "",
+	}
+
+	host, err := d.codeHost(f)
+	if err == nil {
+		c.SiteCode, err = ops.ReadSiteCode(ctx, f, site, host)
+	}
+
+	if err != nil {
+		c.Error = err.Error()
+	}
+
+	return c
+}
+
+// codeHost is the Git host of the fleet's code section.
+//
+//nolint:ireturn // tests replace the Git host
+func (d deps) codeHost(f *cmdutil.Fleet) (CodeHost, error) {
+	if d.code != nil {
+		return d.code(f)
+	}
+
+	var hosts ops.CodeHosts
+
+	return hosts.For(f.Config.Code)
+}
+
+// codeFields lays a site's code out as lines for people; none without it.
+func codeFields(c *Code) []field {
+	if c == nil {
+		return nil
+	}
+
+	project := c.Project
+	if c.DefaultBranch != "" {
+		project += ", branch " + c.DefaultBranch
+	}
+
+	auto := "off"
+	if c.Deploy != "" {
+		auto = "every new build goes to " + c.Deploy
+	}
+
+	return []field{{"code", project}, {"last build", buildText(c)}, {"auto-deploy", auto}}
+}
+
+// buildText describes the last successful build.
+func buildText(c *Code) string {
+	b := c.Build
+
+	switch {
+	case c.Error != "":
+		return "unknown: " + c.Error
+	case b == nil:
+		return "none"
+	default:
+		return fmt.Sprintf("%s, %s, %s", cmp.Or(c.Image, b.SHA), b.Updated.UTC().Format(timeLayout), b.WebURL)
+	}
 }
 
 // showOptions resolves the replaced cluster and releases, if any.
@@ -200,7 +295,7 @@ func backupText(b ops.SiteBackup) string {
 }
 
 // writeJSON writes the detail as one indented JSON object.
-func writeJSON(w io.Writer, d Detail) error {
+func writeJSON(w io.Writer, d ShowJSON) error {
 	enc := json.NewEncoder(w)
 	enc.SetIndent("", "  ")
 

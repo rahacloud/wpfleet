@@ -157,6 +157,7 @@ func taskHeading(l i18n.Lang, t TaskView) string {
 		ActionCreate:          i18n.TaskHeadingCreate,
 		ActionRemove:          i18n.TaskHeadingRemove,
 		ActionRestart:         i18n.TaskHeadingRestart,
+		ActionAutoDeploy:      i18n.TaskHeadingAutoDeploy,
 	}[t.Action]
 	if !ok {
 		return l.T(i18n.TaskTitle, t.Action.Label(l), t.Site, t.EnvLabel)

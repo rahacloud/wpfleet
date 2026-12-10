@@ -16,6 +16,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/urfave/cli/v3"
@@ -69,7 +70,8 @@ func Command() *cli.Command {
 		Description: "serve clones the fleet repository named in the server section of --config, keeps the clone " +
 			"at the branch's head, and serves the UI on server.listen and /metrics on server.metricsListen. " +
 			"Secrets come only from the environment: WPFLEET_OIDC_CLIENT_SECRET, WPFLEET_SESSION_KEY, " +
-			"WPFLEET_GIT_SSH_KEY or WPFLEET_GIT_TOKEN, and WPFLEET_GIT_WEBHOOK_SECRET.",
+			"WPFLEET_GIT_SSH_KEY or WPFLEET_GIT_TOKEN, WPFLEET_GIT_WEBHOOK_SECRET, and WPFLEET_GITLAB_TOKEN " +
+			"for the sites' code when the fleet names where it lives.",
 		//nolint:exhaustruct_v5 // urfave/cli flags are configured by their set fields
 		Flags: []cli.Flag{
 			&cli.StringFlag{
@@ -143,11 +145,7 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		return err
 	}
 
-	provider, err := oidc.New(ctx, oidc.Config{
-		Issuer: srv.OIDC.Issuer, ClientID: srv.OIDC.ClientID, ClientSecret: secrets.OIDCClientSecret,
-		RedirectURL: srv.RedirectURL(), GroupsClaim: srv.OIDC.GroupsClaim, Scopes: srv.OIDC.Scopes,
-		AssumeEmailVerified: srv.OIDC.AssumeEmailVerified,
-	})
+	provider, err := newProvider(ctx, srv, secrets)
 	if err != nil {
 		return err
 	}
@@ -165,13 +163,14 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 	}
 
 	auditor := newAuditor(log, fleetCluster(fleetClone.Dir), instance)
+	fleetOps := operations(fleetClone, o.getenv)
 
 	handler, err := web.New(web.Deps{
 		Auth:          ruleGroups(provider, policy),
 		Sessions:      sessions,
 		Access:        policy,
 		Repo:          fleetClone,
-		Ops:           operations(fleetClone, o.getenv),
+		Ops:           fleetOps,
 		Locks:         &ops.Locks{Beside: web.Beside},
 		Audit:         auditor.write,
 		Logger:        log,
@@ -181,7 +180,8 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 		Now:           nil,
 		Branding:      branding(srv.Branding, fleetClone.Dir),
 		Version:       o.version,
-		Settings:      operations(fleetClone, o.getenv),
+		Settings:      fleetOps,
+		Code:          fleetOps,
 	})
 	if err != nil {
 		return err
@@ -190,11 +190,25 @@ func run(ctx context.Context, log *slog.Logger, o options) error {
 	return serve(ctx, log, o, srv, handler, auditor)
 }
 
+// newProvider discovers the server's OpenID Connect provider.
+func newProvider(ctx context.Context, srv config.Server, secrets config.ServerSecrets) (*oidc.Provider, error) {
+	return oidc.New(ctx, oidc.Config{
+		Issuer: srv.OIDC.Issuer, ClientID: srv.OIDC.ClientID, ClientSecret: secrets.OIDCClientSecret,
+		RedirectURL: srv.RedirectURL(), GroupsClaim: srv.OIDC.GroupsClaim, Scopes: srv.OIDC.Scopes,
+		AssumeEmailVerified: srv.OIDC.AssumeEmailVerified,
+	})
+}
+
 // operations runs the operations on the newest snapshot of the clone, and
 // reads the history, the authors and earlier versions of a file from the
-// clone itself, since a snapshot has no .git.
+// clone itself, since a snapshot has no .git. It keeps one client of the Git
+// host of the sites' code, so its cache of their projects lasts from one
+// look for new builds to the next.
 func operations(c *clone, getenv func(string) string) web.FleetOps {
-	return web.FleetOps{Dir: c.Dir, Getenv: getenv, Authors: c, Revisions: c, Commits: c}
+	return web.FleetOps{
+		Dir: c.Dir, Getenv: getenv, Authors: c, Revisions: c, Commits: c,
+		Code: &ops.CodeHosts{Getenv: getenv, HTTP: nil},
+	}
 }
 
 // openClone clones the fleet repository under data, snapshots it and checks
@@ -284,13 +298,7 @@ func serve(
 		go func() { failed <- metrics.serve() }()
 	}
 
-	pollCtx, stopPolling := context.WithCancel(ctx)
-	polled := make(chan struct{})
-
-	go func() {
-		defer close(polled)
-		poll(pollCtx, srv.Git.PollInterval, handler.TriggerSync)
-	}()
+	stopPolling := startPolling(ctx, srv.Git.PollInterval, handler)
 
 	var serveErr error
 
@@ -302,7 +310,6 @@ func serve(
 	}
 
 	stopPolling()
-	<-polled
 
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), o.shutdownTimeout)
 	defer cancel()
@@ -338,6 +345,23 @@ func listenBoth(ctx context.Context, srv config.Server, handler *web.Server) (*l
 	return ui, metrics, nil
 }
 
+// startPolling syncs the clone every interval and looks for new builds of
+// the sites' code, until ctx ends or the returned function, which waits for
+// both to stop, is called.
+func startPolling(ctx context.Context, interval time.Duration, handler *web.Server) func() {
+	ctx, cancel := context.WithCancel(ctx)
+
+	var wg sync.WaitGroup
+
+	wg.Go(func() { poll(ctx, interval, handler.TriggerSync) })
+	wg.Go(func() { lookForBuilds(ctx, handler.PollBuilds) })
+
+	return func() {
+		cancel()
+		wg.Wait()
+	}
+}
+
 // poll calls sync every interval until ctx ends.
 func poll(ctx context.Context, interval time.Duration, sync func()) {
 	ticker := time.NewTicker(interval)
@@ -349,6 +373,24 @@ func poll(ctx context.Context, interval time.Duration, sync func()) {
 			return
 		case <-ticker.C:
 			sync()
+		}
+	}
+}
+
+// lookForBuilds calls look until ctx ends, each time after the wait the
+// last call asked for, since a push can change the fleet's interval. An
+// update that look started and that is still running when ctx ends goes on
+// as an action of the server, which its shutdown waits for.
+func lookForBuilds(ctx context.Context, look func(context.Context) time.Duration) {
+	timer := time.NewTimer(look(ctx))
+	defer timer.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+			timer.Reset(look(ctx))
 		}
 	}
 }

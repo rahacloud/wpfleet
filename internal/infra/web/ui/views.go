@@ -219,6 +219,9 @@ type SiteView struct {
 	// Others are the other environments that have the site and that the
 	// person may see, live first.
 	Others []EnvLink
+	// Code shows the section on the site's code and its builds, which
+	// loads after the page: the fleet names where the code lives.
+	Code bool
 	// CSRF is the session's token for the action forms.
 	CSRF string
 	// Now is the time the page is written at.

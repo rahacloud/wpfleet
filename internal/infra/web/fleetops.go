@@ -30,10 +30,14 @@ type FleetOps struct {
 	// Commits walks the fleet's history for the activity page, in the
 	// clone; nil looks in the Git repository holding Dir.
 	Commits ops.CommitLog
+	// Code makes the Git host's client of the fleet's code section and
+	// keeps its cache between calls; nil makes one per call, reading the
+	// token with Getenv.
+	Code *ops.CodeHosts
 }
 
 // Interface check.
-var _ Operations = FleetOps{Dir: nil, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil}
+var _ Operations = FleetOps{Dir: nil, Getenv: nil, Authors: nil, Revisions: nil, Commits: nil, Code: nil}
 
 // Environments lists the fleet's environments.
 func (o FleetOps) Environments() ([]Environment, error) {

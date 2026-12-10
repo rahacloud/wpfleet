@@ -111,6 +111,10 @@ config:
 #   WPFLEET_GIT_WEBHOOK_SECRET     signs POST /hooks/git; without it webhooks are refused
 #   WPFLEET_S3_ACCESS_KEY_ID       read the backups for the backup list and restore
 #   WPFLEET_S3_SECRET_ACCESS_KEY
+#   WPFLEET_GITLAB_TOKEN           a GitLab token with read_api, when the fleet's wpfleet.yaml
+#                                  names where the sites' code lives (code.gitlab); the server
+#                                  then reaches that GitLab over HTTPS, so an egress policy
+#                                  around the pod must let it out to that host on port 443
 existingSecret: ""
 
 git:

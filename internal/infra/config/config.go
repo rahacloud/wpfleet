@@ -45,7 +45,7 @@ func ReservedEnv(variable string) bool {
 func reservedEnv(name string) bool {
 	switch name {
 	case "FLEET", "ENV", "OUTPUT", "VERBOSE", "CONFIG", "DATA", "S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY",
-		"OIDC_CLIENT_SECRET", "SESSION_KEY", "GIT_SSH_KEY", "GIT_TOKEN", "GIT_WEBHOOK_SECRET":
+		"OIDC_CLIENT_SECRET", "SESSION_KEY", "GIT_SSH_KEY", "GIT_TOKEN", "GIT_WEBHOOK_SECRET", "GITLAB_TOKEN":
 		return true
 	default:
 		return false
@@ -71,6 +71,9 @@ type Config struct {
 	Environments []Environment `json:"environments" koanf:"environments"`
 	// Backup configures where the backups are.
 	Backup Backup `json:"backup" koanf:"backup"`
+	// Code says where each site's code lives and which environment
+	// receives its builds; off unless set.
+	Code Code `json:"code" koanf:"code"`
 	// Server configures wpfleet serve; the CLI ignores it.
 	Server Server `json:"server" koanf:"server"`
 }
@@ -174,6 +177,7 @@ func Default() Config {
 		Clone:        Clone{Database: DefaultCloneDatabase},
 		Environments: nil,
 		Backup:       Backup{S3: S3{Endpoint: "", Bucket: "", Region: ""}},
+		Code:         DefaultCode(),
 		Server:       DefaultServer(),
 	}
 }
@@ -268,10 +272,11 @@ func transformEnv(canon map[string]string) func(key, value string) (string, any)
 }
 
 // Validate checks that environment names are unique and non-empty, every
-// environment has a namespace and short labels on one line, every promoteFrom names another existing
-// environment, and the server section has no negative duration and no
-// access rule that cannot match. ValidateServer checks the rest of the
-// server section.
+// environment has a namespace and short labels on one line, every
+// promoteFrom names another existing environment, the code section names an
+// environment that is not live, and the server section has no negative
+// duration and no access rule that cannot match. ValidateServer checks the
+// rest of the server section.
 func (c Config) Validate() error {
 	var errs []error
 
@@ -304,6 +309,7 @@ func (c Config) Validate() error {
 		}
 	}
 
+	errs = append(errs, c.Code.validate(c.Registry, c.Environments)...)
 	errs = append(errs, c.Server.validate(seen)...)
 
 	return errors.Join(errs...)

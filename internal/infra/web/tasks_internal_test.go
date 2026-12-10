@@ -21,21 +21,21 @@ func TestTaskHubIsBounded(t *testing.T) {
 	who := access.Identity{Subject: "ops", Email: "ops@example.com", Name: "Platform Person", Groups: nil}
 	done := taskEvent{kind: eventDone, plain: say(0), eng: nil, text: "", ok: true}
 
-	old := hub.create("staging", "blog", ui.ActionDeploy, who)
+	old := hub.create("staging", "blog", ui.ActionDeploy, who, false)
 	old.finish(done, now)
 
 	now = now.Add(2 * taskKeep)
 
-	running := hub.create("staging", "shop", ui.ActionBackup, who)
+	running := hub.create("staging", "shop", ui.ActionBackup, who, false)
 
 	for i := range taskHistory + 10 {
 		now = now.Add(time.Second)
-		tk := hub.create("staging", "blog-"+strconv.Itoa(i), ui.ActionDeploy, who)
+		tk := hub.create("staging", "blog-"+strconv.Itoa(i), ui.ActionDeploy, who, false)
 		tk.finish(done, now)
 	}
 
 	now = now.Add(time.Second)
-	last := hub.create("staging", "news", ui.ActionFlush, who)
+	last := hub.create("staging", "news", ui.ActionFlush, who, false)
 
 	_, ok := hub.get(old.id)
 	testutil.True(t, "a task finished long ago is forgotten", !ok)

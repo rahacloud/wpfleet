@@ -57,6 +57,9 @@ type Server struct {
 	// badges.
 	databases *databaseCache
 
+	// builds keeps what PollBuilds learned of each site's builds.
+	builds *buildWatch
+
 	// base is the context the actions run under, canceled when Shutdown
 	// gives up waiting for them.
 	base   context.Context //nolint:containedctx // the actions outlive their requests and end with the server
@@ -110,6 +113,7 @@ func New(d Deps) (*Server, error) {
 		logStreams:    logStreams,
 		endLogStreams: endLogStreams,
 		databases:     newDatabaseCache(d.Ops.DatabaseStatus, now),
+		builds:        newBuildWatch(),
 	}
 	s.syncer = newSyncer(d.Repo, log, m, &s.wg)
 	s.routes()
@@ -206,6 +210,7 @@ func (s *Server) siteRoutes(site *echo.Group) {
 	site.GET("/diff", s.diffFragment)
 	site.GET("/history", s.historyFragment)
 	site.GET("/backups", s.backupsFragment)
+	site.GET("/code", s.codeFragment)
 	site.GET("/restore", s.restorePage)
 	site.GET("/promote", s.publishPage)
 	site.GET("/logs", s.logsPage)

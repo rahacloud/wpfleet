@@ -42,7 +42,7 @@ environments:
 func fleetOps(dir string) web.FleetOps {
 	return web.FleetOps{
 		Dir: func() string { return dir }, Getenv: func(string) string { return "" }, Authors: nil, Revisions: nil,
-		Commits: nil,
+		Commits: nil, Code: nil,
 	}
 }
 
