@@ -65,6 +65,8 @@ type Config struct {
 	Build Build `json:"build" koanf:"build"`
 	// WPCLI says where to get wp-cli.phar.
 	WPCLI WPCLI `json:"wpcli" koanf:"wpcli"`
+	// Clone configures local copies made by wpfleet clone.
+	Clone Clone `json:"clone" koanf:"clone"`
 	// Environments are the fleet's environments, in order.
 	Environments []Environment `json:"environments" koanf:"environments"`
 	// Backup configures where the backups are.
@@ -78,6 +80,17 @@ type Build struct {
 	// Base is the image every site image is built on.
 	Base string `json:"base" koanf:"base"`
 }
+
+// Clone configures local copies made by wpfleet clone.
+type Clone struct {
+	// Database is the MariaDB image of the temporary database that clone
+	// cleans the copy in and of the local copy's database service. A
+	// Docker Hub mirror can be named here.
+	Database string `json:"database" koanf:"database"`
+}
+
+// DefaultCloneDatabase is the MariaDB image clone uses by default.
+const DefaultCloneDatabase = "docker.io/library/mariadb:11.8"
 
 // WPCLI says where to get wp-cli.phar.
 type WPCLI struct {
@@ -158,6 +171,7 @@ func Default() Config {
 		Registry:     "",
 		Build:        Build{Base: "docker.io/library/wordpress:7.2.0-php8.5-apache"},
 		WPCLI:        WPCLI{URL: DefaultWPCLIURL, SHA512: DefaultWPCLISHA512, AllowUnverified: false},
+		Clone:        Clone{Database: DefaultCloneDatabase},
 		Environments: nil,
 		Backup:       Backup{S3: S3{Endpoint: "", Bucket: "", Region: ""}},
 		Server:       DefaultServer(),

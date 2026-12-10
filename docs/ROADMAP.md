@@ -26,7 +26,7 @@ This is where wpfleet is going after its first release. It is a plan, not a prom
 
 **Visual checks before publishing.** Before a site is published from one environment to the next, a Job takes screenshots of a few configured pages in both with Playwright, compares them with a threshold and masked areas for dynamic content, and keeps the report in the backup bucket. The server shows the verdict next to "Publish". (M–L)
 
-**Anonymized copies.** `copy` into a non-production environment replaces personal data (user emails and passwords, sessions, shop customers) with built-in rules plus your own rules in `wpfleet.yaml`, unless you pass `--no-sanitize`. (M)
+**Anonymized copies.** `copy` into a non-production environment replaces personal data (user emails and passwords, sessions, shop customers) with built-in rules plus your own rules in `wpfleet.yaml`, unless you pass `--no-sanitize`. The built-in rules exist: `wpfleet clone`, which copies a site onto a developer's machine to run with Docker Compose, applies them by default (design.md, "Copying a site to a developer's machine"). What is left is running them in the cluster for `copy`, and rules of your own for plugin tables such as form entries, which the built-in ones do not cover. (M)
 
 **Import an existing site.** `wpfleet import` takes a site from another host, as a files tree and a SQL dump, and makes it a fleet site: the code tree for `build`, a site file with fresh salts and passwords, the database, the uploads and the host move. It starts from the site file that `wpfleet sites new` writes, and generalizes the migration tooling that wpfleet grew out of. (M)
 

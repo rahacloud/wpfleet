@@ -1,5 +1,6 @@
-// Package assets holds the files wpfleet embeds to run inside a site's pod:
-// the PHP that copy runs with wp eval-file after search-replace.
+// Package assets holds the files wpfleet embeds to run inside a site's pod
+// or beside wp-cli: the PHP that copy and clone run with wp eval-file after
+// search-replace, and the database dump clone streams out of a pod.
 package assets
 
 import (
@@ -19,6 +20,17 @@ const RehostExtraName = "rehost-extra.php"
 //
 //go:embed rehost-extra.php
 var RehostExtra []byte
+
+// DBDumpName is the file name of the database dump.
+const DBDumpName = "db-dump.php"
+
+// DBDump writes the site's database to stdout as SQL, from the
+// WORDPRESS_DB_* variables of the WordPress container and without loading
+// WordPress, because the official image has no mysqldump for wp db export.
+// Run it as php -d display_errors=stderr db-dump.php.
+//
+//go:embed db-dump.php
+var DBDump []byte
 
 // fileMode is the mode of a file WriteTemp writes; CopyFile keeps it in the
 // pod, where PHP only needs to read it.

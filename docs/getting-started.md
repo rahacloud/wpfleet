@@ -233,6 +233,17 @@ wpfleet copy blog --from production --to staging
 
 `copy` refuses `--to production` unless you add `--yes-production`. Both environments must write to the same bucket, and the target namespace's key must be able to read the source's backups.
 
+## Run a site on your machine
+
+To work on a site's theme or plugins with its real content, `clone` copies it from one environment into a directory on your machine and writes a Docker Compose file that runs it on `http://localhost:8080` (`--port` changes the port). It needs Docker on your machine and a running pod of the site:
+
+```bash
+wpfleet clone blog -e staging --dir ~/sites/blog
+docker compose -f ~/sites/blog/compose.yaml up
+```
+
+By default clone replaces the personal data of the site's users, commenters and shop customers, and sets every user's password to one new password that it prints at the end; [design.md](design.md) lists exactly what it replaces, and the tables of other plugins, such as form entries, are copied as they are. `--keep-personal-data` keeps the data as the environment has it, and from a live environment it also needs `--yes-production`. With `--source <your code tree>` the copy runs your working tree on `build.base` instead of the site's image, so a change to a theme file shows on the next reload. `--skip-uploads` leaves the media out. The copy answers only on 127.0.0.1, and its database password and salts are its own, never the environment's.
+
 ## Scripts and CI
 
 Every command prints a table for people and JSON with `--output json`. Errors go to stderr as `wpfleet: <error>` with exit code 1. The global flags have environment variables too: `WPFLEET_FLEET`, `WPFLEET_ENV` and `WPFLEET_VERBOSE`. A common CI job runs `wpfleet diff --all -e production` and fails when the cluster has drifted from the repository.

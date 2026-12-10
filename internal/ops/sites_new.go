@@ -133,7 +133,7 @@ func newSiteSpec(f *Fleet, name string, opts NewSiteOptions) (fleet.NewSite, err
 // writeSiteFile makes the secrets of site from random and writes its site
 // file in e, refusing one that exists; it returns the file's path.
 func writeSiteFile(e fleet.Environment, site fleet.NewSite, random io.Reader) (string, error) {
-	secrets, err := newSecrets(random)
+	secrets, err := NewSiteSecrets(random)
 	if err != nil {
 		return "", err
 	}
@@ -176,13 +176,15 @@ func wrapWrite(path string, err error) error {
 	return fmt.Errorf("writing %s: %w", path, err)
 }
 
-// newSecrets makes a database password and eight salts from random.
-func newSecrets(random io.Reader) (fleet.SiteSecrets, error) {
+// NewSiteSecrets makes a database password and eight salts from random, as
+// a new site file holds them; nil is crypto/rand. wpfleet clone makes the
+// local copy's secrets with it too, so they never come from an environment.
+func NewSiteSecrets(random io.Reader) (fleet.SiteSecrets, error) {
 	if random == nil {
 		random = rand.Reader
 	}
 
-	password, err := randomString(random, fleet.PasswordAlphabet, fleet.PasswordLength)
+	password, err := RandomString(random, fleet.PasswordAlphabet, fleet.PasswordLength)
 	if err != nil {
 		return fleet.SiteSecrets{}, err
 	}
@@ -190,7 +192,7 @@ func newSecrets(random io.Reader) (fleet.SiteSecrets, error) {
 	salts := make([]string, 0, len(fleet.SaltKeys()))
 
 	for range fleet.SaltKeys() {
-		salt, err := randomString(random, fleet.SaltAlphabet, fleet.SaltLength)
+		salt, err := RandomString(random, fleet.SaltAlphabet, fleet.SaltLength)
 		if err != nil {
 			return fleet.SiteSecrets{}, err
 		}
@@ -204,9 +206,9 @@ func newSecrets(random io.Reader) (fleet.SiteSecrets, error) {
 // byteValues is how many values a byte takes.
 const byteValues = 256
 
-// randomString draws n characters of alphabet from random, each equally
+// RandomString draws n characters of alphabet from random, each equally
 // likely: a byte that would favour the first characters is drawn again.
-func randomString(random io.Reader, alphabet string, n int) (string, error) {
+func RandomString(random io.Reader, alphabet string, n int) (string, error) {
 	limit := byteValues - byteValues%len(alphabet)
 	out := make([]byte, 0, n)
 	buf := make([]byte, n)

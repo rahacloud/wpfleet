@@ -36,6 +36,7 @@ Secrets never go in `wpfleet.yaml`. The S3 keys come only from the two variables
 | `registry` | string | `""` | Where `wpfleet build` pushes site images, as `<registry>/<site>:<tag>`, for example `registry.example.com/sites`. Only `build` needs it. |
 | `build` | map | | Image builds; see below. |
 | `wpcli` | map | | Where wpfleet gets wp-cli; see below. |
+| `clone` | map | | Local copies made by `wpfleet clone`; see below. |
 | `environments` | list | none | The fleet's environments, in order; see below. |
 | `backup` | map | | The backup bucket; see below. |
 
@@ -47,13 +48,21 @@ Secrets never go in `wpfleet.yaml`. The S3 keys come only from the two variables
 
 ## wpcli
 
-`admin` and `copy` run wp-cli inside a site's pod. wpfleet downloads the phar once to your machine (into `wpfleet/` under your user cache directory), checks its SHA-512, and copies it into the pod, so the pods need no internet access.
+`admin` and `copy` run wp-cli inside a site's pod, and `clone` runs it on your machine beside its temporary database. wpfleet downloads the phar once to your machine (into `wpfleet/` under your user cache directory), checks its SHA-512, and copies it into the pod, so the pods need no internet access.
 
 | Key | Type | Default | Meaning |
 | --- | --- | --- | --- |
 | `wpcli.url` | string | the wp-cli 2.12.0 release on GitHub | The download URL of `wp-cli.phar`. |
 | `wpcli.sha512` | string | the published SHA-512 of the default phar | The phar's SHA-512 in hex. A phar that does not match is refused. Change it together with `url`. |
 | `wpcli.allowUnverified` | bool | `false` | Lets an empty `sha512` run the phar unchecked. Leave it off unless you have no published sum to check against. |
+
+## clone
+
+`wpfleet clone` copies a site onto your machine and runs it there with Docker Compose. It cleans the database in a temporary MariaDB container, and the copy's `compose.yaml` runs the same image as its database. The WordPress side uses the site's own image, or `build.base` with `--source`, and wp-cli runs on `build.base`.
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `clone.database` | string | `docker.io/library/mariadb:11.8` | The MariaDB image of the temporary database and of the copy's `db` service. Name a mirror of Docker Hub here when Docker Hub is out of reach, for example `mirror.example.com/library/mariadb:11.8`. It must be a MariaDB image of the official image's layout: clone runs its `healthcheck.sh`, `mariadb` and `mariadb-dump`, and the copy loads its dump through `/docker-entrypoint-initdb.d`. |
 
 ## environments
 

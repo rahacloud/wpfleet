@@ -1,7 +1,8 @@
-// Package docker builds a site's image with the docker CLI and pushes it. The
-// build context goes to docker build on stdin as a tar stream that wpfleet
-// writes itself, because BuildKit's own context transfer refuses file names
-// that are not valid UTF-8 and old WordPress trees often have some.
+// Package docker builds a site's image with the docker CLI and pushes it, and
+// runs the throwaway containers wpfleet clone needs. The build context goes
+// to docker build on stdin as a tar stream that wpfleet writes itself,
+// because BuildKit's own context transfer refuses file names that are not
+// valid UTF-8 and old WordPress trees often have some.
 package docker
 
 import (

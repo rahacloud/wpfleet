@@ -20,6 +20,7 @@ wpfleet runs many WordPress sites on Kubernetes from one Git repository. Every s
 - **Roll back through Git.** `wpfleet rollback` and a button in the site's history put a site's file back as an earlier commit held it, keeping its database settings and salts, as a new commit you then deploy.
 - **Admin without a password.** `wpfleet admin` gives a one-time link into a site's dashboard. Nobody shares or resets a password.
 - **Backups to S3.** Nightly backups of the database and the uploads, a restore with one command, and a copy of a site from one environment to another.
+- **A site on your laptop.** `wpfleet clone` copies a site onto a developer's machine and writes a Docker Compose file that runs it on localhost, with its users' and customers' personal data replaced by default.
 - **A web UI for content teams.** Editors sign in with the company account, see only their own sites, open the admin, and publish or restore with one click. The platform team can add a site to a non-live environment, or remove one, without touching Git; the server commits for them. Every action is in an audit log.
 - **Logs for operators.** `wpfleet logs` and a page in the web UI show a site's web server and PHP log, followed live, with a filter for errors only. Only people given the `logs` permission see them.
 - **Why a site is down, and the common fix.** `wpfleet status` and a section on each site's page in the web UI say in plain words what every pod is doing (crashing, out of memory, waiting for room, its image missing), its CPU and memory against what it asked for, and the cluster's recent warnings. `wpfleet restart` and a button for people with the `maintain` permission restart the site and wait until it answers again.
@@ -41,6 +42,7 @@ wpfleet logs blog -e production --follow --errors
 wpfleet status blog -e production         # pods, memory against limits, recent warnings
 wpfleet restart blog -e production        # restart it and wait until it answers
 wpfleet copy blog --from production --to staging
+wpfleet clone blog -e staging --dir ~/sites/blog   # a local copy to run with docker compose
 wpfleet activity --site blog                # who changed blog, from the fleet's Git history
 ```
 

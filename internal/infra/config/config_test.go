@@ -58,6 +58,7 @@ func TestLoad(t *testing.T) {
 	// Defaults survive the keys the file does not set.
 	testutil.Equal(t, "wpcli url", cfg.WPCLI.URL, config.Default().WPCLI.URL)
 	testutil.Equal(t, "build base", cfg.Build.Base, config.Default().Build.Base)
+	testutil.Equal(t, "clone database", cfg.Clone.Database, config.DefaultCloneDatabase)
 
 	testutil.Equal(t, "environments", len(cfg.Environments), 2)
 	testutil.Equal(t, "promoteFrom", cfg.Environments[1].PromoteFrom, "development")
@@ -87,6 +88,7 @@ func TestFleet(t *testing.T) {
 		Registry: "",
 		Build:    config.Build{Base: ""},
 		WPCLI:    config.WPCLI{URL: "", SHA512: "", AllowUnverified: false},
+		Clone:    config.Clone{Database: ""},
 		Environments: []config.Environment{{
 			Name: "a", Namespace: "x", Kubeconfig: "/etc/kube", Context: "", Values: "/srv/a", PromoteFrom: "",
 			Label: config.Label{EN: "", FA: ""}, Live: false,
@@ -108,6 +110,7 @@ func TestLoadEnvironment(t *testing.T) {
 			"WPFLEET_REGISTRY=registry.example.org/other",
 			"WPFLEET_BACKUP__S3__BUCKET=from-env",
 			"WPFLEET_BUILD__BASE=docker.io/library/wordpress:test",
+			"WPFLEET_CLONE__DATABASE=mirror.example.com/library/mariadb:11.8",
 			"WPFLEET_ENV=staging",
 			"WPFLEET_S3_SECRET_ACCESS_KEY=never-a-key",
 			"HOME=/root",
@@ -118,6 +121,7 @@ func TestLoadEnvironment(t *testing.T) {
 	testutil.Equal(t, "registry", cfg.Registry, "registry.example.org/other")
 	testutil.Equal(t, "bucket", cfg.Backup.S3.Bucket, "from-env")
 	testutil.Equal(t, "base", cfg.Build.Base, "docker.io/library/wordpress:test")
+	testutil.Equal(t, "clone database", cfg.Clone.Database, "mirror.example.com/library/mariadb:11.8")
 	testutil.Equal(t, "file value kept", cfg.Backup.S3.Endpoint, "https://s3.example.com")
 }
 
