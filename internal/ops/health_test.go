@@ -200,15 +200,20 @@ func TestRestart(t *testing.T) {
 	now := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
 	cluster := kubetest.New(healthNS, deployment(1, 0, 0))
 
-	// The controller: once the patch is seen, a new pod from the restarted
-	// template is ready and the rollout is done.
+	// The controller: once the patch is seen and Restart has said that it
+	// waits, a new pod from the restarted template is ready and the rollout
+	// is done. Finishing before Restart's first poll would leave it nothing
+	// to wait for, and the test failed that way now and then.
 	ctx := t.Context()
+
+	var l logs
 
 	go func() {
 		for ctx.Err() == nil {
 			//nolint:exhaustruct_v5 // get options are all optional
 			d, err := cluster.Clientset.AppsV1().Deployments(healthNS).Get(ctx, "blog", metav1.GetOptions{})
-			if err == nil && d.Spec.Template.Annotations[ops.RestartedAtAnnotation] != "" {
+			if err == nil && d.Spec.Template.Annotations[ops.RestartedAtAnnotation] != "" &&
+				strings.Contains(l.String(), "waiting: ") {
 				p := kubetest.RunningPod(healthNS, "blog", "blog-new-1")
 				p.Annotations = map[string]string{ops.RestartedAtAnnotation: d.Spec.Template.Annotations[ops.RestartedAtAnnotation]}
 
@@ -225,8 +230,6 @@ func TestRestart(t *testing.T) {
 			time.Sleep(5 * time.Millisecond)
 		}
 	}()
-
-	var l logs
 
 	res, err := ops.Restart(t.Context(), env, site, ops.RestartOptions{
 		Cluster: cluster.Client, Timeout: 5 * time.Second, Poll: 10 * time.Millisecond, Now: func() time.Time { return now },
