@@ -367,6 +367,7 @@ func settingError(l i18n.Lang, lowest, highest int, least string, err error) str
 		{settings.ErrHostChange, i18n.SettingErrHostChange},
 		{settings.ErrControlChar, i18n.SettingErrControlChar},
 		{settings.ErrPHPTag, i18n.SettingErrPHPTag},
+		{settings.ErrFileLayout, i18n.SettingErrFileLayout},
 	}
 
 	if errors.Is(err, settings.ErrOutOfRange) {

@@ -179,9 +179,12 @@ var (
 	ErrLimitBelowRequest = errors.New("the memory limit is lower than the memory request")
 	// ErrTooLong is a PHPIni or PHPCode value longer than MaxTextBytes.
 	ErrTooLong = errors.New("is too long")
-	// ErrControlChar is text with a control character other than a tab or a
-	// line break, which no php.ini or PHP line needs and which hides what a
-	// line does from the person who reads it.
+	// ErrControlChar is text with a character that changes how a line reads
+	// or where it ends without showing itself: a control character other
+	// than a tab or a line break, U+2028 or U+2029, or a format character
+	// such as a bidi override, U+FEFF or a zero-width one. No php.ini or PHP
+	// line needs one, and each hides what a line does from the person who
+	// reads it.
 	ErrControlChar = errors.New("holds a control character")
 	// ErrNotIni is a php.ini line that is not "key = value", a comment
 	// starting with ; or blank. A section header such as [PATH=/x] is refused
@@ -191,15 +194,23 @@ var (
 	// the chart sets: the line would override it after it, and the form
 	// would show a value the site does not run with.
 	ErrManagedDirective = errors.New("is set by its own setting or by the platform")
-	// ErrDeniedDirective is a php.ini directive that loads code: an
-	// extension is native code outside the image's review, and a prepended
-	// or appended file runs on every request, which would turn an uploaded
-	// file into code.
-	ErrDeniedDirective = errors.New("loads code and cannot be set here")
+	// ErrDeniedDirective is a php.ini directive that can run code: an
+	// extension is native code outside the image's review, a prepended,
+	// appended or preloaded file runs on every request or when PHP starts,
+	// which would turn an uploaded file into code, opcache.preload_user
+	// names the user that preloaded file runs as, and error_log writes text
+	// a visitor controls to any path, a .php file among them.
+	ErrDeniedDirective = errors.New("can run code and cannot be set here")
 	// ErrPHPTag is PHP code with an opening or a closing tag: the chart's
-	// file already starts with <?php, a second one is a syntax error, and a
-	// ?> would send whatever follows it to every visitor.
-	ErrPHPTag = errors.New("must leave out <?php and ?>")
+	// file already starts with <?php, a second one, short or long, is a
+	// syntax error, and a ?> would send whatever follows it to every
+	// visitor.
+	ErrPHPTag = errors.New("must leave out <?php, <? and ?>")
+	// ErrFileLayout is a valid value that the site file cannot take in
+	// place, because its key is written there in a way the editor leaves
+	// alone, such as with an anchor or in a flow mapping. The site file's
+	// layout has to change in Git first.
+	ErrFileLayout = errors.New("is written in the site file in a way this cannot change; change the file in Git")
 )
 
 // FieldError is a refusal of one setting.

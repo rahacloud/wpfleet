@@ -25,8 +25,8 @@ func Block(text string) Scalar {
 	return Scalar{kind: kindBlock, text: text, num: 0, flag: false, list: nil}
 }
 
-// Unset removes the setting's key from the site file, and a mapping the
-// removal leaves empty, so the release takes the value from the files
+// Unset removes the setting's key from the site file with the full-line
+// comments directly above it, and a mapping the removal leaves empty, so the release takes the value from the files
 // before it or the chart's defaults. A key that is not there is left
 // alone.
 func Unset() Scalar {
@@ -35,14 +35,14 @@ func Unset() Scalar {
 
 // blockHeader is the header of a literal block holding text whose lines are
 // indented by indent more than its key: | with an indentation indicator
-// when the first line starts with a space, which would otherwise be read as
-// indentation, and - when the text does not end in a line break. Text that
+// when the first line starts with a space or a tab, which would otherwise
+// be read as indentation or refused as it, and - when the text does not end in a line break. Text that
 // ends in a blank line is refused: a keeping block (|+) would swallow the
 // blank lines after it in the file.
 func blockHeader(text string, indent int) (string, error) {
 	header := "|"
 
-	if strings.HasPrefix(text, " ") {
+	if strings.HasPrefix(text, " ") || strings.HasPrefix(text, "\t") {
 		if indent > maxIndentIndicator {
 			return "", fmt.Errorf("%w: an indentation of %d is too deep for a block", ErrUnsupportedLayout, indent)
 		}
@@ -211,9 +211,60 @@ func unset(src []byte, keys []string) ([]byte, error) {
 	}
 
 	end := ed.subtreeEnd(ed.lineEnd(start), key.Column-1)
+	start = ed.commentsAbove(start, key.Column-1)
+	start = ed.blankAbove(start, end)
 	ed.edits = append(ed.edits, edit{start: start, end: end, text: ""})
 
 	return ed.apply(), nil
+}
+
+// prevLine is the start of the line before the one that starts at start;
+// -1 at the first line.
+func (e *editor) prevLine(start int) int {
+	if start == 0 {
+		return -1
+	}
+
+	return bytes.LastIndexByte(e.src[:start-1], '\n') + 1
+}
+
+// commentsAbove is the start of the full-line comments directly above the
+// line at start that sit at column, which say something about its key and
+// go with it; start when there are none.
+func (e *editor) commentsAbove(start, column int) int {
+	for prev := e.prevLine(start); prev >= 0; prev = e.prevLine(start) {
+		line := e.src[prev:start]
+
+		trimmed := bytes.TrimLeft(line, " ")
+		if len(line)-len(trimmed) != column || !bytes.HasPrefix(trimmed, []byte("#")) {
+			break
+		}
+
+		start = prev
+	}
+
+	return start
+}
+
+// blankAbove is the start of the blank lines directly above the line at
+// start when what follows end is a blank line or the end of the file, so a
+// removal between two blank lines does not leave two in a row, or one at the
+// end; start otherwise.
+func (e *editor) blankAbove(start, end int) int {
+	if end < len(e.src) && !isBlank(e.src[end:e.lineEnd(end)]) {
+		return start
+	}
+
+	for prev := e.prevLine(start); prev >= 0 && isBlank(e.src[prev:start]); prev = e.prevLine(start) {
+		start = prev
+	}
+
+	return start
+}
+
+// isBlank reports whether a line holds only white space.
+func isBlank(line []byte) bool {
+	return len(bytes.TrimSpace(line)) == 0
 }
 
 // mappings are the mappings that hold each key of keys, from root down; nil

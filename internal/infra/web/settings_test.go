@@ -485,15 +485,16 @@ func TestSaveSettingsWritesFreeText(t *testing.T) {
 
 	testutil.Equal(t, "commits", len(h.repo.commits), 1)
 	testutil.Contains(t, "message", h.repo.commits[0].msg,
-		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`,
-		`wordpress.configExtra: (none) -> "define('WP_CACHE', true);"`)
+		"php.extraIni: changed (0 lines -> 2 lines)", "wordpress.configExtra: changed (0 lines -> 1 line)")
+	testutil.NotContains(t, "no text in the message", h.repo.commits[0].msg, "max_input_vars")
 
 	want := strings.Replace(blogSettingsFile, "php:\n", "php:\n"+importerIni, 1) +
 		"wordpress:\n  configExtra: |\n    define('WP_CACHE', true);\n"
 	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), want)
 
-	testutil.Contains(t, "detail", h.audit.finished(t).Detail,
-		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`)
+	detail := h.audit.finished(t).Detail
+	testutil.Contains(t, "detail", detail, "php.extraIni: changed (0 lines -> 2 lines)")
+	testutil.NotContains(t, "no text in the audit", detail, "WP_CACHE")
 
 	shown := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
 	testutil.Contains(t, "current value", shown, "max_input_vars = 5000\n; for the importer\n</textarea>")
@@ -512,8 +513,8 @@ func TestSaveSettingsRefusesBadFreeText(t *testing.T) {
 	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
 
 	testutil.Contains(t, "page", w.Body.String(),
-		"extension on line 2 loads code and cannot be set here.",
-		"Leave out &lt;?php and ?&gt;; the file already starts as PHP.",
+		"extension on line 2 can run code and cannot be set here.",
+		"Leave out &lt;?php, &lt;? and ?&gt;; the file already starts as PHP.",
 		`id="setting-php-extraIni-error"`, `id="setting-wordpress-configExtra-error"`)
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
 	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
@@ -535,4 +536,79 @@ func TestFreeTextNeedsDeploy(t *testing.T) {
 	testutil.Equal(t, "status", w.Code, http.StatusOK)
 	testutil.Contains(t, "nothing changed", w.Body.String(), "role=\"status\"")
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+}
+
+func TestSaveSettingsWritesCodeThatStartsWithATab(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"wordpress.configExtra", "\tdefine('A', 1);\r\ndefine('B', 2);\r\n",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
+
+	h.wait()
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 1)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)),
+		blogSettingsFile+"wordpress:\n  configExtra: |2\n    \tdefine('A', 1);\n    define('B', 2);\n")
+
+	shown := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
+	testutil.Contains(t, "read back", shown, ">\tdefine(&#39;A&#39;, 1);\ndefine(&#39;B&#39;, 2);\n</textarea>")
+}
+
+func TestSaveSettingsRefusesALineSeparator(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"wordpress.configExtra", "define('A', 1);\u2028define('B', 2);",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(),
+		"Remove the hidden character", `id="setting-wordpress-configExtra-error"`)
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
+}
+
+func TestSaveSettingsTakesALineBreakAloneAsEmpty(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"php.extraIni", "\r\n", "wordpress.configExtra", "\r\n\r\n",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusOK)
+	testutil.Contains(t, "nothing changed", w.Body.String(), "role=\"status\"")
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
+}
+
+func TestSaveSettingsRefusesAnAnchoredValueAsAField(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	anchored := blogSettingsFile + "wordpress:\n  configExtra: &extra |\n    define('A', 1);\n"
+	testutil.WriteFile(t, dir, stagingBlogFile, anchored)
+
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"wordpress.configExtra", "define('B', 2);",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(),
+		"Change the site file in Git first", `id="setting-wordpress-configExtra-error"`)
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), anchored)
+
+	rec := h.audit.only(t)
+	testutil.Equal(t, "result", rec.Result, audit.ResultDenied)
+	testutil.Contains(t, "detail", rec.Detail, "wordpress.configExtra")
 }

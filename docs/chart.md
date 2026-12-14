@@ -89,7 +89,7 @@ A nightly CronJob dumps the database with the site's own user and copies the dum
 | `php.memoryLimit` | `256M` | PHP's memory limit. |
 | `php.maxExecutionTime` | `300` | How many seconds a request may run. |
 | `php.timezone` | `UTC` | PHP's `date.timezone`, which scheduled posts and PHP's log timestamps use. An IANA name. |
-| `php.extraIni` | `""` | Lines added as they are to the php.ini fragment. The settings page sets it for people with `deploy`, refusing lines that are not `key = value`, the directives other values set and the ones that load code. |
+| `php.extraIni` | `""` | Lines added as they are to the php.ini fragment. The settings page sets it for people with `deploy`, refusing lines that are not `key = value`, the directives other values set and the ones that can run code. |
 
 ## WordPress
 
@@ -99,7 +99,7 @@ A nightly CronJob dumps the database with the site's own user and copies the dum
 | `wordpress.disallowFileMods` | `true` | Stops the dashboard from installing, updating or editing plugins, themes and WordPress itself, because they ship in the image. Turn it off only in development, knowing that whatever the dashboard installs disappears when the pod restarts. |
 | `wordpress.blockExternalHttp` | `false` | Makes WordPress refuse every outside host at once (`WP_HTTP_BLOCK_EXTERNAL`) instead of waiting for a timeout. Turn it on where the pods have no internet access; otherwise the login page alone can be slower than the readiness probe allows. |
 | `wordpress.accessibleHosts` | `[]` | Hosts still allowed when `blockExternalHttp` is on, wildcards allowed, for example a payment gateway. |
-| `wordpress.configExtra` | `""` | PHP added to `wp-config.php`, after the chart's own `define` lines, without `<?php` or `?>`. The settings page sets it for people with `deploy`. |
+| `wordpress.configExtra` | `""` | PHP added to `wp-config.php`, after the chart's own `define` lines, without an opening tag or `?>`. The settings page sets it for people with `deploy`. It is kept in Git, so it holds no secret. |
 | `wordpress.oneTimeLogin` | `true` | Mounts the small must-use plugin that answers `wpfleet admin`'s one-time login links. It opens nothing by itself: it only accepts a token that wp-cli stored in the site's database a moment before, once, within 60 seconds. Turn it off where nobody should get in without a password. |
 | `wordpress.htaccess` | `""` | When set, replaces the image's `.htaccess` in this environment only, read-only, for example to drop an IP allowlist that came from the old host. |
 

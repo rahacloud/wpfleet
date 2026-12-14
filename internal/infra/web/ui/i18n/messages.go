@@ -887,11 +887,14 @@ const (
 	// SettingErrManagedDirective says a php.ini directive has its own
 	// setting or is the platform's (%s: the directive, %s: the line).
 	SettingErrManagedDirective
-	// SettingErrDeniedDirective says a php.ini directive loads code (%s: the
+	// SettingErrDeniedDirective says a php.ini directive can run code (%s: the
 	// directive, %s: the line).
 	SettingErrDeniedDirective
 	// SettingErrPHPTag says PHP must leave out its tags.
 	SettingErrPHPTag
+	// SettingErrFileLayout says the site file writes a setting in a way the
+	// page cannot change, so the file must be changed in Git.
+	SettingErrFileLayout
 
 	// ActionCreate names adding a site.
 	ActionCreate
@@ -1612,9 +1615,9 @@ var english = [keyCount]string{
 	SettingKeepDays:            "Keep backups for (days)",
 	SettingKeepDaysHelp:        "Older backups are deleted.",
 	SettingPHPExtraIni:         "Extra php.ini lines",
-	SettingPHPExtraIniHelp:     "Lines added at the end of PHP's settings, one key = value per line; comments start with ;. The PHP limits above, the time zone, extensions and auto_prepend_file or auto_append_file are refused here. Leave it empty to remove it.",
+	SettingPHPExtraIniHelp:     "Lines added at the end of PHP's settings, one key = value per line; comments start with ;. The PHP limits above, the time zone, and the directives that can run code (extensions, auto_prepend_file, auto_append_file, opcache.preload, opcache.preload_user and error_log) are refused here. Leave it empty to remove it.",
 	SettingConfigExtra:         "Extra wp-config.php code",
-	SettingConfigExtraHelp:     "PHP that wp-config.php runs before WordPress loads, such as define('WP_CACHE', true);. Leave out <?php and ?>. A mistake here takes the site down, so try it in a test environment first. Leave it empty to remove it.",
+	SettingConfigExtraHelp:     "PHP that wp-config.php runs before WordPress loads, such as define('WP_CACHE', true);. Leave out the opening tag, <?php or <?; ?> is refused anywhere, and spaces at the end of a line are removed. Do not put passwords or keys here: the text is kept in Git. A mistake here takes the site down, so try it in a test environment first. Leave it empty to remove it.",
 	SettingErrBool:             "Choose on or off.",
 	SettingErrInt:              "Write a whole number.",
 	SettingErrRange:            "Write a number from %s to %s.",
@@ -1631,11 +1634,12 @@ var english = [keyCount]string{
 	SettingLeast:               "At least %s.",
 	SettingErrTooSmall:         "Write at least %s.",
 	SettingErrTooLong:          "Write at most %s bytes.",
-	SettingErrControlChar:      "Remove the control character; only tabs and line breaks are allowed.",
+	SettingErrControlChar:      "Remove the hidden character (a control character, a line or paragraph separator, a direction mark or a zero-width character); only tabs and line breaks are allowed.",
 	SettingErrNotIni:           "Line %s is not key = value, a comment starting with ; or blank.",
 	SettingErrManagedDirective: "%s on line %s has its own setting or is set by the platform.",
-	SettingErrDeniedDirective:  "%s on line %s loads code and cannot be set here.",
-	SettingErrPHPTag:           "Leave out <?php and ?>; the file already starts as PHP.",
+	SettingErrDeniedDirective:  "%s on line %s can run code and cannot be set here.",
+	SettingErrPHPTag:           "Leave out <?php, <? and ?>; the file already starts as PHP.",
+	SettingErrFileLayout:       "The site file writes this setting in a way this page cannot change, such as with an anchor. Change the site file in Git first, then save here.",
 	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
 	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
@@ -2204,9 +2208,9 @@ var persian = [keyCount]string{
 	SettingKeepDays:            "نگهداری پشتیبان‌ها (روز)",
 	SettingKeepDaysHelp:        "پشتیبان‌های قدیمی‌تر پاک می‌شوند.",
 	SettingPHPExtraIni:         "خط‌های افزوده‌ی php.ini",
-	SettingPHPExtraIniHelp:     "خط‌هایی که به پایان تنظیم‌های PHP افزوده می‌شوند، در هر خط یک key = value؛ توضیح با ; آغاز می‌شود. سقف‌های PHP در بالا، منطقه‌ی زمانی، افزونه‌ها و auto_prepend_file یا auto_append_file اینجا پذیرفته نمی‌شوند. برای برداشتن، خالی بگذارید.",
+	SettingPHPExtraIniHelp:     "خط‌هایی که به پایان تنظیم‌های PHP افزوده می‌شوند، در هر خط یک key = value؛ توضیح با ; آغاز می‌شود. سقف‌های PHP در بالا، منطقه‌ی زمانی و دستورهایی که می‌توانند کد اجرا کنند (افزونه‌ها، auto_prepend_file، auto_append_file، opcache.preload، opcache.preload_user و error_log) اینجا پذیرفته نمی‌شوند. برای برداشتن، خالی بگذارید.",
 	SettingConfigExtra:         "کد افزوده‌ی wp-config.php",
-	SettingConfigExtraHelp:     "کد PHP که wp-config.php پیش از بارگذاری وردپرس اجرا می‌کند، مانند define('WP_CACHE', true);. <?php و ?> را ننویسید. یک اشتباه اینجا سایت را از دسترس خارج می‌کند، پس نخست در یک محیط آزمایشی امتحانش کنید. برای برداشتن، خالی بگذارید.",
+	SettingConfigExtraHelp:     "کد PHP که wp-config.php پیش از بارگذاری وردپرس اجرا می‌کند، مانند define('WP_CACHE', true);. برچسب آغاز، <?php یا <?، را ننویسید؛ ?> در هیچ جا پذیرفته نمی‌شود و فاصله‌های پایان هر خط برداشته می‌شوند. گذرواژه یا کلید اینجا ننویسید: این متن در Git نگه داشته می‌شود. یک اشتباه اینجا سایت را از دسترس خارج می‌کند، پس نخست در یک محیط آزمایشی امتحانش کنید. برای برداشتن، خالی بگذارید.",
 	SettingErrBool:             "روشن یا خاموش را انتخاب کنید.",
 	SettingErrInt:              "یک عدد صحیح بنویسید.",
 	SettingErrRange:            "عددی از %s تا %s بنویسید.",
@@ -2223,11 +2227,12 @@ var persian = [keyCount]string{
 	SettingLeast:               "دست‌کم %s.",
 	SettingErrTooSmall:         "دست‌کم %s بنویسید.",
 	SettingErrTooLong:          "حداکثر %s بایت بنویسید.",
-	SettingErrControlChar:      "نویسه‌ی کنترلی را بردارید؛ تنها تب و شکست خط پذیرفته می‌شوند.",
+	SettingErrControlChar:      "نویسه‌ی پنهان را بردارید (نویسه‌ی کنترلی، جداکننده‌ی خط یا بند، نشانه‌ی جهت یا نویسه‌ی بی‌پهنا)؛ تنها تب و شکست خط پذیرفته می‌شوند.",
 	SettingErrNotIni:           "خط %s نه key = value است، نه توضیحی که با ; آغاز شود و نه خالی.",
 	SettingErrManagedDirective: "%s در خط %s تنظیم خودش را دارد یا سکو آن را تنظیم می‌کند.",
-	SettingErrDeniedDirective:  "%s در خط %s کد بارگذاری می‌کند و اینجا تنظیم‌شدنی نیست.",
-	SettingErrPHPTag:           "<?php و ?> را ننویسید؛ پرونده خودش با PHP آغاز می‌شود.",
+	SettingErrDeniedDirective:  "%s در خط %s می‌تواند کد اجرا کند و اینجا تنظیم‌شدنی نیست.",
+	SettingErrPHPTag:           "<?php، <? و ?> را ننویسید؛ پرونده خودش با PHP آغاز می‌شود.",
+	SettingErrFileLayout:       "پرونده‌ی سایت این تنظیم را به شکلی نوشته که این صفحه نمی‌تواند تغییرش دهد، مانند با یک anchor. نخست پرونده‌ی سایت را در Git تغییر دهید و سپس اینجا ذخیره کنید.",
 	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
 	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",

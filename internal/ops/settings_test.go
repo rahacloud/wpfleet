@@ -301,8 +301,8 @@ func TestPlanSettingsWritesAndRemovesFreeText(t *testing.T) {
 	testutil.NoError(t, err)
 
 	testutil.DeepEqual(t, "summary", p.Summary(), []string{
-		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`,
-		`wordpress.configExtra: (none) -> "define('WP_CACHE', true);"`,
+		"php.extraIni: changed (0 lines -> 2 lines)",
+		"wordpress.configExtra: changed (0 lines -> 1 line)",
 	})
 	testutil.NoError(t, ops.ApplySettings(p))
 
@@ -316,6 +316,7 @@ func TestPlanSettingsWritesAndRemovesFreeText(t *testing.T) {
 	}, ops.SettingsOptions{Hash: ""})
 	testutil.NoError(t, err)
 	testutil.Equal(t, "changes", len(again.Changes), 1)
+	testutil.DeepEqual(t, "summary", again.Summary(), []string{"wordpress.configExtra: changed (1 line -> 0 lines)"})
 	testutil.NoError(t, ops.ApplySettings(again))
 
 	removed := strings.Replace(shopFile, "php:\n", "php:\n"+importerIni, 1)
@@ -332,4 +333,25 @@ func TestPlanSettingsEmptiesInheritedText(t *testing.T) {
 	testutil.NoError(t, err)
 	testutil.NoError(t, ops.ApplySettings(p))
 	testutil.Equal(t, "file", testutil.ReadFile(t, site.File()), shopFile+"wordpress:\n  configExtra: \"\"\n")
+}
+
+func TestPlanSettingsRefusesALayoutItCannotEditAsAField(t *testing.T) {
+	t.Parallel()
+
+	f, site := settingsFleet(t)
+	anchored := shopFile + "wordpress:\n  configExtra: &extra |\n    define('A', 1);\n"
+	testutil.WriteFile(t, filepath.Dir(site.File()), "shop.yaml", anchored)
+
+	_, err := ops.PlanSettings(f, site, map[string]string{
+		settings.PathConfigExtra: "define('B', 2);",
+		settings.PathDebug:       "true",
+	}, ops.SettingsOptions{Hash: ""})
+	testutil.ErrorIs(t, err, ops.ErrInvalidSettings)
+	testutil.ErrorIs(t, err, settings.ErrFileLayout)
+	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
+
+	refused := settings.FieldErrors(err)
+	testutil.Equal(t, "refused", len(refused), 1)
+	testutil.Equal(t, "key", refused[0].Path, settings.PathConfigExtra)
+	testutil.Equal(t, "file", testutil.ReadFile(t, site.File()), anchored)
 }

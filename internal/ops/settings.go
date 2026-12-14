@@ -92,36 +92,39 @@ func (p SettingsPlan) Changed() bool {
 	return len(p.Changes) > 0
 }
 
-// Summary is the changes in one line each, "key: old -> new", for a commit
-// message and the audit log; the settings hold no secret. Text of several
-// lines is quoted on one line and cut at maxSummaryText characters; the
-// commit's diff holds all of it.
+// Summary is the changes in one line each, for a commit message and the
+// audit log: "key: old -> new" for a value of one line, and for free text
+// only "key: changed (N lines -> M lines)", since free text such as
+// wordpress.configExtra may hold anything a person typed into it, a secret
+// among them, which the audit log must not copy; the commit's diff holds
+// the text.
 func (p SettingsPlan) Summary() []string {
 	lines := make([]string, 0, len(p.Changes))
 	for _, c := range p.Changes {
-		lines = append(lines, c.Key+": "+summaryValue(c.Old)+" -> "+summaryValue(c.New))
+		if c.value.IsText() {
+			lines = append(lines, fmt.Sprintf("%s: changed (%s -> %s)", c.Key, countLines(c.Old), countLines(c.New)))
+
+			continue
+		}
+
+		lines = append(lines, c.Key+": "+orNone(c.Old)+" -> "+orNone(c.New))
 	}
 
 	return lines
 }
 
-// maxSummaryText is how many characters of a text of several lines a
-// summary shows.
-const maxSummaryText = 120
-
-// summaryValue writes a value for Summary: (none) when empty, quoted on one
-// line when it has line breaks.
-func summaryValue(s string) string {
-	if !strings.Contains(s, "\n") {
-		return orNone(s)
+// countLines says how many lines text has, as "N lines".
+func countLines(text string) string {
+	n := strings.Count(text, "\n")
+	if text != "" && !strings.HasSuffix(text, "\n") {
+		n++
 	}
 
-	text := []rune(strings.TrimSuffix(s, "\n"))
-	if len(text) > maxSummaryText {
-		return strconv.Quote(string(text[:maxSummaryText])) + "…"
+	if n == 1 {
+		return "1 line"
 	}
 
-	return strconv.Quote(string(text))
+	return strconv.Itoa(n) + " lines"
 }
 
 // orNone writes an empty value as (none).
@@ -250,6 +253,10 @@ func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts Setti
 	}
 
 	edit, err := values.PlanSettings(site.File(), edits)
+	if errors.Is(err, values.ErrUnsupportedLayout) {
+		return SettingsPlan{}, fmt.Errorf("%w: %w", ErrInvalidSettings, layoutErrors(site.File(), edits, err))
+	}
+
 	if err != nil {
 		return SettingsPlan{}, err
 	}
@@ -257,6 +264,31 @@ func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts Setti
 	return SettingsPlan{
 		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: digest, Changes: changes, edit: edit,
 	}, nil
+}
+
+// layoutErrors turns err, the refusal of edits by the site file's layout,
+// into a *settings.FieldError with settings.ErrFileLayout on each setting
+// that the file refuses alone, or on every one when none does, since the
+// file then refuses them only together.
+func layoutErrors(file string, edits []values.Setting, err error) error {
+	var errs []error
+
+	for _, e := range edits {
+		_, alone := values.PlanSettings(file, []values.Setting{e})
+		if errors.Is(alone, values.ErrUnsupportedLayout) {
+			errs = append(errs, &settings.FieldError{Path: e.Path, Err: fmt.Errorf("%w: %w", settings.ErrFileLayout, alone)})
+		}
+	}
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+
+	for _, e := range edits {
+		errs = append(errs, &settings.FieldError{Path: e.Path, Err: fmt.Errorf("%w: %w", settings.ErrFileLayout, err)})
+	}
+
+	return errors.Join(errs...)
 }
 
 // ApplySettings writes a plan. A site file that changed since the plan is

@@ -362,12 +362,11 @@ func TestCheckHostKeepsTheMainHost(t *testing.T) {
 	}
 }
 
-func TestParseText(t *testing.T) {
-	t.Parallel()
-
+// textCases are the cases of TestParseText.
+func textCases() []parseCase {
 	long := strings.Repeat("; a comment that fills the field\n", 300)
 
-	tests := []parseCase{
+	return []parseCase{
 		{settings.PathPHPExtraIni, "", "", nil},
 		{settings.PathPHPExtraIni, " \r\n\r\n", "", nil},
 		{settings.PathPHPExtraIni, "\r\nmax_input_vars = 5000  \r\n; why\r\n\r\n", "max_input_vars = 5000\n; why\n", nil},
@@ -384,7 +383,14 @@ func TestParseText(t *testing.T) {
 		{settings.PathPHPExtraIni, "extension = /tmp/evil.so", "", settings.ErrDeniedDirective},
 		{settings.PathPHPExtraIni, "zend_extension=xdebug", "", settings.ErrDeniedDirective},
 		{settings.PathPHPExtraIni, "auto_prepend_file = /var/www/html/x.php", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "opcache.preload = /tmp/uploads/x.php", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "opcache.preload_user = root", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "Error_Log = /var/www/html/log.php", "", settings.ErrDeniedDirective},
 		{settings.PathPHPExtraIni, "a = 1\x00", "", settings.ErrControlChar},
+		{settings.PathPHPExtraIni, "a = 1\u2028b = 2", "", settings.ErrControlChar},
+		{settings.PathPHPExtraIni, "a = 1\u2029b = 2", "", settings.ErrControlChar},
+		{settings.PathPHPExtraIni, "a = 1\u0085b = 2", "", settings.ErrControlChar},
+		{settings.PathPHPExtraIni, "\ufeffa = 1", "", settings.ErrControlChar},
 		{settings.PathPHPExtraIni, long, "", settings.ErrTooLong},
 		{settings.PathConfigExtra, "define('WP_CACHE', true);", "define('WP_CACHE', true);\n", nil},
 		{settings.PathConfigExtra, "if (true) {\n\tdefine('A', 1);\n}\n", "if (true) {\n\tdefine('A', 1);\n}\n", nil},
@@ -392,7 +398,21 @@ func TestParseText(t *testing.T) {
 		{settings.PathConfigExtra, "define('A', 1); ?>", "", settings.ErrPHPTag},
 		{settings.PathConfigExtra, "<?= 'hi' ?>", "", settings.ErrPHPTag},
 		{settings.PathConfigExtra, "\x1b[31m", "", settings.ErrControlChar},
+		{settings.PathConfigExtra, "define('A', 1); // \u202edisabled", "", settings.ErrControlChar},
+		{settings.PathConfigExtra, "define('A',\u200b 1);", "", settings.ErrControlChar},
+		{settings.PathConfigExtra, "define('A', 1);\u2066x\u2069", "", settings.ErrControlChar},
+		{settings.PathConfigExtra, "<? define('A', 1);", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "  <?\ndefine('A', 1);", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "<?PHP define('A', 1);", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "$a = '<b>';\n$b = 1 <=> 2;", "$a = '<b>';\n$b = 1 <=> 2;\n", nil},
+		{settings.PathConfigExtra, "define('A', 'é ü');", "define('A', 'é ü');\n", nil},
 	}
+}
+
+func TestParseText(t *testing.T) {
+	t.Parallel()
+
+	tests := textCases()
 
 	for _, tt := range tests {
 		k, err := settings.Find(tt.path)

@@ -9,6 +9,7 @@ import (
 	"github.com/rahacloud/wpfleet/internal/domain/settings"
 	"github.com/rahacloud/wpfleet/internal/infra/values"
 	"github.com/rahacloud/wpfleet/internal/testutil"
+	"go.yaml.in/yaml/v3"
 )
 
 // settingsFile is a site file with the shapes settings meet: a block list,
@@ -236,6 +237,27 @@ func TestPlanSettingsTurnsAOneLineValueIntoABlock(t *testing.T) {
 		"wordpress:\n  configExtra: |2- # none yet\n      define('A', 1);\n    define('B', 2);\n  debug: false\n")
 }
 
+func TestPlanSettingsWritesABlockThatStartsWithATab(t *testing.T) {
+	t.Parallel()
+
+	text := "\tdefine('A', 1);\ndefine('B', 2);\n"
+
+	got, err := plan(t, "wordpress:\n  debug: false\n",
+		values.Setting{Path: settings.PathConfigExtra, Value: values.Block(text)})
+	testutil.NoError(t, err)
+	testutil.Equal(t, "file", got,
+		"wordpress:\n  configExtra: |2\n    \tdefine('A', 1);\n    define('B', 2);\n  debug: false\n")
+
+	var tree struct {
+		WordPress struct {
+			ConfigExtra string `yaml:"configExtra"`
+		} `yaml:"wordpress"`
+	}
+
+	testutil.NoError(t, yaml.Unmarshal([]byte(got), &tree))
+	testutil.Equal(t, "read back", tree.WordPress.ConfigExtra, text)
+}
+
 func TestPlanSettingsUnsets(t *testing.T) {
 	t.Parallel()
 
@@ -250,6 +272,27 @@ func TestPlanSettingsUnsets(t *testing.T) {
 			src:  "site: shop\nwordpress:\n  configExtra: |\n    define('A', 1);\nbackup:\n  enabled: true\n",
 			path: settings.PathConfigExtra,
 			want: "site: shop\nbackup:\n  enabled: true\n",
+		},
+		"with its comments": {
+			src: "site: shop\n# the PHP limits\nphp:\n  memoryLimit: 256M\n  # for the importer\n  # keep it\n" +
+				"  extraIni: |\n    max_input_vars = 5000\n  maxExecutionTime: 300\n",
+			path: settings.PathPHPExtraIni,
+			want: "site: shop\n# the PHP limits\nphp:\n  memoryLimit: 256M\n  maxExecutionTime: 300\n",
+		},
+		"a comment at another indentation stays": {
+			src:  "php:\n  memoryLimit: 256M\n# about the next part\n  extraIni: a = 1\n  maxExecutionTime: 300\n",
+			path: settings.PathPHPExtraIni,
+			want: "php:\n  memoryLimit: 256M\n# about the next part\n  maxExecutionTime: 300\n",
+		},
+		"between blank lines": {
+			src:  "site: shop\n\n# custom code\nwordpress:\n  configExtra: |\n    define('A', 1);\n\nbackup:\n  enabled: true\n",
+			path: settings.PathConfigExtra,
+			want: "site: shop\n\nbackup:\n  enabled: true\n",
+		},
+		"at the end of the file": {
+			src:  "site: shop\n\n# custom code\nwordpress:\n  configExtra: |\n    define('A', 1);\n",
+			path: settings.PathConfigExtra,
+			want: "site: shop\n",
 		},
 		"a key that is not there": {
 			src: settingsFile, path: settings.PathConfigExtra, want: settingsFile,

@@ -27,12 +27,18 @@ func managedDirectives() []string {
 	}
 }
 
-// deniedDirectives load code that is neither the image's nor the site
-// file's: an extension is a native library outside the image's review, and
-// a prepended or appended file runs on every request, which would make a
-// file someone uploaded into code.
+// deniedDirectives run code that is neither the image's nor the site
+// file's. Each names why.
 func deniedDirectives() []string {
-	return []string{"extension", "zend_extension", "auto_prepend_file", "auto_append_file"}
+	return []string{
+		"extension",            // a native library outside the image's review
+		"zend_extension",       // a native library outside the image's review
+		"auto_prepend_file",    // runs a file, which may be an upload, on every request
+		"auto_append_file",     // runs a file, which may be an upload, on every request
+		"opcache.preload",      // runs a file, which may be an upload, when PHP starts
+		"opcache.preload_user", // the user that file runs as when PHP starts
+		"error_log",            // writes text a visitor controls to any path, such as a .php file
+	}
 }
 
 // LineError is the refusal of one line of a PHPIni value, so a form can
@@ -88,8 +94,8 @@ func NormalizeText(text string) string {
 }
 
 // parseText normalises free text and checks it as php.ini lines or as PHP
-// code: at most MaxTextBytes, no control character, and the rules of its
-// kind. The empty text passes.
+// code: at most MaxTextBytes, no hidden character (hiddenChar), and the
+// rules of its kind. The empty text passes.
 func parseText(kind Kind, text string) (string, error) {
 	text = NormalizeText(text)
 
@@ -97,7 +103,7 @@ func parseText(kind Kind, text string) (string, error) {
 		return "", fmt.Errorf("%w: at most %d bytes", ErrTooLong, MaxTextBytes)
 	}
 
-	if strings.ContainsFunc(text, func(r rune) bool { return unicode.IsControl(r) && r != '\n' && r != '\t' }) {
+	if strings.ContainsFunc(text, hiddenChar) {
 		return "", ErrControlChar
 	}
 
@@ -118,8 +124,24 @@ func parseText(kind Kind, text string) (string, error) {
 	return text, nil
 }
 
+// hiddenChar reports whether r changes how a line reads or where it ends
+// without showing itself: a control character other than a line break or a
+// tab, the line and paragraph separators U+2028 and U+2029, which PHP reads
+// as spaces but an editor shows as line breaks, and every format character
+// (Cf), such as a bidi override, U+FEFF and the zero-width ones.
+func hiddenChar(r rune) bool {
+	switch r {
+	case '\n', '\t':
+		return false
+	case '\u2028', '\u2029':
+		return true
+	default:
+		return unicode.IsControl(r) || unicode.Is(unicode.Cf, r)
+	}
+}
+
 // checkIni refuses a line that is not "key = value", a comment or blank, and
-// a directive that is managed elsewhere or loads code; the error names the
+// a directive that is managed elsewhere or can run code; the error names the
 // line.
 func checkIni(text string) error {
 	for i, line := range strings.Split(strings.TrimSuffix(text, "\n"), "\n") {
@@ -146,10 +168,12 @@ func checkIni(text string) error {
 	return nil
 }
 
-// checkCode refuses PHP code with an opening tag or a closing one.
+// checkCode refuses PHP code with an opening tag, <?php or <?= anywhere or
+// a short <? at its start, or a closing one anywhere.
 func checkCode(text string) error {
 	lower := strings.ToLower(text)
-	if strings.Contains(lower, "<?php") || strings.Contains(lower, "<?=") || strings.Contains(lower, "?>") {
+	if strings.HasPrefix(strings.TrimLeftFunc(lower, unicode.IsSpace), "<?") ||
+		strings.Contains(lower, "<?php") || strings.Contains(lower, "<?=") || strings.Contains(lower, "?>") {
 		return ErrPHPTag
 	}
 
