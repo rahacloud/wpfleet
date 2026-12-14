@@ -89,7 +89,7 @@ func (s *Server) saveSettings(c *echo.Context) error {
 	ctx := c.Request().Context()
 	l := s.lang(c)
 	hash := c.FormValue(hashField)
-	input := settingsInput(c)
+	input := settingsInput(c, s.allows(t.sess, t.env, t.site, access.Deploy))
 
 	// Without the hash nothing says the values the person saw are still the
 	// site's, and an empty one would turn the check off.
@@ -235,12 +235,14 @@ func (s *Server) settingsView(c *echo.Context, env, site string) (ui.SettingsVie
 		group := ui.SettingsGroup{Title: l.T(groupTitle(g)), Fields: nil}
 
 		for _, f := range current.Fields {
-			if f.Group == g {
+			if f.Group == g && (view.Engineering || !f.RunsCode) {
 				group.Fields = append(group.Fields, settingsField(l, f))
 			}
 		}
 
-		view.Groups = append(view.Groups, group)
+		if len(group.Fields) > 0 {
+			view.Groups = append(view.Groups, group)
+		}
 	}
 
 	return view, nil
@@ -254,14 +256,19 @@ func (s *Server) renderSettings(c *echo.Context, status int, view ui.SettingsVie
 }
 
 // settingsInput reads the allowed settings the form sent; anything else in
-// the form is ignored.
-func settingsInput(c *echo.Context) map[string]string {
+// the form is ignored, and so are the settings that run code unless code is
+// true: the person may deploy code, so the page showed them.
+func settingsInput(c *echo.Context, code bool) map[string]string {
 	r := c.Request()
 	_ = r.ParseForm() // a body the form cannot parse sends no settings
 
 	input := map[string]string{}
 
 	for _, k := range settings.Keys() {
+		if k.RunsCode && !code {
+			continue
+		}
+
 		if v, ok := r.PostForm[k.Path]; ok && len(v) > 0 {
 			input[k.Path] = v[0]
 		}
@@ -314,6 +321,8 @@ func settingsField(l i18n.Lang, f ops.SettingField) ui.SettingsField {
 		field.Input = ui.InputNumber
 	case settings.Hosts, settings.HostPatterns:
 		field.Input, field.Value = ui.InputList, strings.Join(f.Value.List(), "\n")
+	case settings.PHPIni, settings.PHPCode:
+		field.Input = ui.InputCode
 	case settings.CPU, settings.Memory, settings.PHPSize:
 	}
 
@@ -321,8 +330,25 @@ func settingsField(l i18n.Lang, f ops.SettingField) ui.SettingsField {
 }
 
 // settingError says in l why a value was refused; lowest and highest bound a
-// number, least a quantity.
+// number, least a quantity, and a refused line of php.ini is named.
 func settingError(l i18n.Lang, lowest, highest int, least string, err error) string {
+	if le, ok := errors.AsType[*settings.LineError](err); ok {
+		line := l.Int(le.Line)
+
+		switch {
+		case errors.Is(le, settings.ErrManagedDirective):
+			return l.T(i18n.SettingErrManagedDirective, le.Directive, line)
+		case errors.Is(le, settings.ErrDeniedDirective):
+			return l.T(i18n.SettingErrDeniedDirective, le.Directive, line)
+		default:
+			return l.T(i18n.SettingErrNotIni, line)
+		}
+	}
+
+	if errors.Is(err, settings.ErrTooLong) {
+		return l.T(i18n.SettingErrTooLong, l.Int(settings.MaxTextBytes))
+	}
+
 	texts := []struct {
 		err error
 		key i18n.Key
@@ -339,6 +365,8 @@ func settingError(l i18n.Lang, lowest, highest int, least string, err error) str
 		{settings.ErrNoDomain, i18n.SettingErrNoDomain},
 		{settings.ErrScheduleSet, i18n.SettingErrScheduleSet},
 		{settings.ErrHostChange, i18n.SettingErrHostChange},
+		{settings.ErrControlChar, i18n.SettingErrControlChar},
+		{settings.ErrPHPTag, i18n.SettingErrPHPTag},
 	}
 
 	if errors.Is(err, settings.ErrOutOfRange) {
@@ -371,6 +399,8 @@ func groupTitle(g settings.Group) i18n.Key {
 		return i18n.SettingsGroupWordPress
 	case settings.GroupBackup:
 		return i18n.SettingsGroupBackup
+	case settings.GroupAdvanced:
+		return i18n.SettingsGroupAdvanced
 	default:
 		return i18n.SettingsGroupWordPress
 	}
@@ -397,6 +427,8 @@ func settingTexts(path string) (i18n.Key, i18n.Key) {
 		{settings.PathBackupEnabled, i18n.SettingBackup, i18n.SettingBackupHelp},
 		{settings.PathBackupHour, i18n.SettingBackupHour, i18n.SettingBackupHourHelp},
 		{settings.PathBackupKeepDays, i18n.SettingKeepDays, i18n.SettingKeepDaysHelp},
+		{settings.PathPHPExtraIni, i18n.SettingPHPExtraIni, i18n.SettingPHPExtraIniHelp},
+		{settings.PathConfigExtra, i18n.SettingConfigExtra, i18n.SettingConfigExtraHelp},
 	}
 
 	for _, t := range texts {

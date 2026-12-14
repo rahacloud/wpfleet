@@ -899,6 +899,14 @@ th {
   max-inline-size: 28rem;
 }
 
+/* Free text such as php.ini lines: monospaced, wider, lines not wrapped. */
+.wf-page-settings textarea.wf-page-setting-code {
+  font-family: var(--wf-mono);
+  font-size: 0.9rem;
+  max-inline-size: 48rem;
+  tab-size: 4;
+}
+
 .wf-page-settings fieldset {
   margin: 0;
   min-inline-size: 0;

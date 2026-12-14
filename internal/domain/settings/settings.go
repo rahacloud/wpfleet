@@ -39,6 +39,11 @@ const (
 	// PHPSize is a size in PHP's shorthand with a unit, such as 64M, at
 	// least Key.Least; -1 when Key.Unlimited allows it.
 	PHPSize Kind = "php-size"
+	// PHPIni is lines added to php.ini: key = value, comments and blank
+	// lines.
+	PHPIni Kind = "php-ini"
+	// PHPCode is PHP added to wp-config.php, without the opening <?php.
+	PHPCode Kind = "php-code"
 )
 
 // Group gathers the settings the UI shows together.
@@ -56,11 +61,14 @@ const (
 	GroupWordPress Group = "wordpress"
 	// GroupBackup is the nightly backup.
 	GroupBackup Group = "backup"
+	// GroupAdvanced is free text added to PHP's and WordPress's
+	// configuration, which runs as code.
+	GroupAdvanced Group = "advanced"
 )
 
 // Groups lists the groups in the order the UI shows them.
 func Groups() []Group {
-	return []Group{GroupAddress, GroupCapacity, GroupPHP, GroupWordPress, GroupBackup}
+	return []Group{GroupAddress, GroupCapacity, GroupPHP, GroupWordPress, GroupBackup, GroupAdvanced}
 }
 
 // The paths of the allowed settings, as dot-separated keys of the chart's
@@ -81,6 +89,8 @@ const (
 	PathBackupEnabled     = "backup.enabled"
 	PathBackupHour        = "backup.hour"
 	PathBackupKeepDays    = "backup.keepDays"
+	PathPHPExtraIni       = "php.extraIni"
+	PathConfigExtra       = "wordpress.configExtra"
 )
 
 // Values the constraints read that are not settings themselves.
@@ -106,6 +116,10 @@ const (
 	decimalStep     = 1000
 	unlimitedPHPMem = "-1"
 )
+
+// MaxTextBytes caps a PHPIni or PHPCode value: a few dozen lines is what a
+// site needs, and more is code that belongs in the site's repository.
+const MaxTextBytes = 8192
 
 // The least amounts the quantities accept: below them the pod or PHP cannot
 // run WordPress at all, so a value under them is a typo such as 512 for
@@ -163,6 +177,29 @@ var (
 	// ErrLimitBelowRequest is a memory limit lower than the memory request,
 	// which Kubernetes refuses.
 	ErrLimitBelowRequest = errors.New("the memory limit is lower than the memory request")
+	// ErrTooLong is a PHPIni or PHPCode value longer than MaxTextBytes.
+	ErrTooLong = errors.New("is too long")
+	// ErrControlChar is text with a control character other than a tab or a
+	// line break, which no php.ini or PHP line needs and which hides what a
+	// line does from the person who reads it.
+	ErrControlChar = errors.New("holds a control character")
+	// ErrNotIni is a php.ini line that is not "key = value", a comment
+	// starting with ; or blank. A section header such as [PATH=/x] is refused
+	// too: it would change the scope of every line after it.
+	ErrNotIni = errors.New("must be key = value lines, comments starting with ; or blank lines")
+	// ErrManagedDirective is a php.ini directive that another setting or
+	// the chart sets: the line would override it after it, and the form
+	// would show a value the site does not run with.
+	ErrManagedDirective = errors.New("is set by its own setting or by the platform")
+	// ErrDeniedDirective is a php.ini directive that loads code: an
+	// extension is native code outside the image's review, and a prepended
+	// or appended file runs on every request, which would turn an uploaded
+	// file into code.
+	ErrDeniedDirective = errors.New("loads code and cannot be set here")
+	// ErrPHPTag is PHP code with an opening or a closing tag: the chart's
+	// file already starts with <?php, a second one is a syntax error, and a
+	// ?> would send whatever follows it to every visitor.
+	ErrPHPTag = errors.New("must leave out <?php and ?>")
 )
 
 // FieldError is a refusal of one setting.
@@ -195,30 +232,44 @@ type Key struct {
 	Min, Max int
 	// Unlimited lets a PHPSize be -1.
 	Unlimited bool
+	// RunsCode says the value runs as code on the site: PHP, or php.ini
+	// lines that change how PHP runs it. Only people who may deploy code see
+	// and change it.
+	RunsCode bool
 }
 
 // Keys is the allow-list, in the order the UI shows it. It holds only values
 // that are safe to change from a form: no secret (database.password, the
-// salts), nothing that names another object in the cluster (the database
-// host, the storage class, the TLS secret), and nothing that runs code
-// (configExtra, htaccess, php.extraIni).
+// salts) and nothing that names another object in the cluster (the database
+// host, the storage class, the TLS secret). The two that run code
+// (php.extraIni and wordpress.configExtra) have RunsCode set, so only people
+// who may deploy code change them; htaccess, which can rewrite every request,
+// stays off the list.
 func Keys() []Key {
 	return []Key{
-		{Path: PathDomains, Kind: Hosts, Group: GroupAddress, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathIngressEnabled, Kind: Bool, Group: GroupAddress, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathReplicas, Kind: Int, Group: GroupCapacity, Min: 1, Max: maxReplicas, Unlimited: false},
-		{Path: PathCPURequest, Kind: CPU, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathMemoryRequest, Kind: Memory, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathMemoryLimit, Kind: Memory, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathPHPMemoryLimit, Kind: PHPSize, Group: GroupPHP, Min: 0, Max: 0, Unlimited: true},
-		{Path: PathPHPUploadMax, Kind: PHPSize, Group: GroupPHP, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathPHPMaxExecution, Kind: Int, Group: GroupPHP, Min: 1, Max: maxExecution, Unlimited: false},
-		{Path: PathDebug, Kind: Bool, Group: GroupWordPress, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathBlockExternalHTTP, Kind: Bool, Group: GroupWordPress, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathAccessibleHosts, Kind: HostPatterns, Group: GroupWordPress, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathBackupEnabled, Kind: Bool, Group: GroupBackup, Min: 0, Max: 0, Unlimited: false},
-		{Path: PathBackupHour, Kind: Int, Group: GroupBackup, Min: 0, Max: lastHour, Unlimited: false},
-		{Path: PathBackupKeepDays, Kind: Int, Group: GroupBackup, Min: 1, Max: maxKeepDays, Unlimited: false},
+		{Path: PathDomains, Kind: Hosts, Group: GroupAddress, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathIngressEnabled, Kind: Bool, Group: GroupAddress, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathReplicas, Kind: Int, Group: GroupCapacity, Min: 1, Max: maxReplicas, Unlimited: false, RunsCode: false},
+		{Path: PathCPURequest, Kind: CPU, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathMemoryRequest, Kind: Memory, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathMemoryLimit, Kind: Memory, Group: GroupCapacity, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathPHPMemoryLimit, Kind: PHPSize, Group: GroupPHP, Min: 0, Max: 0, Unlimited: true, RunsCode: false},
+		{Path: PathPHPUploadMax, Kind: PHPSize, Group: GroupPHP, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathPHPMaxExecution, Kind: Int, Group: GroupPHP, Min: 1, Max: maxExecution, Unlimited: false, RunsCode: false},
+		{Path: PathDebug, Kind: Bool, Group: GroupWordPress, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathBlockExternalHTTP, Kind: Bool, Group: GroupWordPress, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{
+			Path: PathAccessibleHosts, Kind: HostPatterns, Group: GroupWordPress, Min: 0, Max: 0,
+			Unlimited: false, RunsCode: false,
+		},
+		{Path: PathBackupEnabled, Kind: Bool, Group: GroupBackup, Min: 0, Max: 0, Unlimited: false, RunsCode: false},
+		{Path: PathBackupHour, Kind: Int, Group: GroupBackup, Min: 0, Max: lastHour, Unlimited: false, RunsCode: false},
+		{
+			Path: PathBackupKeepDays, Kind: Int, Group: GroupBackup, Min: 1, Max: maxKeepDays,
+			Unlimited: false, RunsCode: false,
+		},
+		{Path: PathPHPExtraIni, Kind: PHPIni, Group: GroupAdvanced, Min: 0, Max: 0, Unlimited: false, RunsCode: true},
+		{Path: PathConfigExtra, Kind: PHPCode, Group: GroupAdvanced, Min: 0, Max: 0, Unlimited: false, RunsCode: true},
 	}
 }
 
@@ -281,6 +332,17 @@ func (v Value) List() []string {
 	return slices.Clone(v.list)
 }
 
+// IsText reports whether the value is free text of several lines.
+func (v Value) IsText() bool {
+	return v.kind.IsText()
+}
+
+// IsText reports whether the kind is free text of several lines: a PHPIni
+// or a PHPCode.
+func (k Kind) IsText() bool {
+	return k == PHPIni || k == PHPCode
+}
+
 // IsList reports whether the value is a list.
 func (v Value) IsList() bool {
 	return v.kind == Hosts || v.kind == HostPatterns
@@ -296,7 +358,7 @@ func (v Value) String() string {
 		return strconv.Itoa(v.num)
 	case Hosts, HostPatterns:
 		return strings.Join(v.list, ",")
-	case CPU, Memory, PHPSize:
+	case CPU, Memory, PHPSize, PHPIni, PHPCode:
 		return v.text
 	default:
 		return v.text
@@ -318,10 +380,24 @@ var (
 
 // Parse reads text as a value of the setting, checking its type, format and
 // bounds. A list is separated by commas, spaces or line breaks, and empty
-// items are dropped; host names are lowercased. A refusal is a *FieldError.
+// items are dropped; host names are lowercased. Free text is normalised
+// (NormalizeText) and checked line by line; empty, it is the value that
+// removes the setting from the site file. A refusal is a *FieldError.
 func (k Key) Parse(text string) (Value, error) {
-	text = strings.TrimSpace(text)
 	v := Value{kind: k.Kind, text: "", num: 0, flag: false, list: nil}
+
+	if k.Kind.IsText() {
+		var err error
+
+		v.text, err = parseText(k.Kind, text)
+		if err != nil {
+			return Value{}, &FieldError{Path: k.Path, Err: err}
+		}
+
+		return v, nil
+	}
+
+	text = strings.TrimSpace(text)
 
 	var err error
 
@@ -334,6 +410,7 @@ func (k Key) Parse(text string) (Value, error) {
 		v.list, err = parseHosts(text, k.Kind == HostPatterns)
 	case CPU, Memory, PHPSize:
 		v.text, err = k.parseQuantity(text)
+	case PHPIni, PHPCode:
 	}
 
 	if err != nil {
@@ -492,6 +569,8 @@ func (k Key) Current(r Reader) Value {
 		v.list = slices.Clone(r.StringSlice(k.Path))
 	case CPU, Memory, PHPSize:
 		v.text = r.String(k.Path)
+	case PHPIni, PHPCode:
+		v.text = NormalizeText(r.String(k.Path))
 	}
 
 	return v
@@ -504,6 +583,10 @@ func (k Key) Current(r Reader) Value {
 func (k Key) Untouched(current Value, text string) bool {
 	if current.IsList() {
 		return slices.Equal(listItems(text), current.list)
+	}
+
+	if current.IsText() {
+		return NormalizeText(text) == current.text
 	}
 
 	return strings.TrimSpace(text) == current.String()

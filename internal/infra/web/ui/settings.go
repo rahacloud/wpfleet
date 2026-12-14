@@ -15,6 +15,9 @@ const (
 	InputText SettingInput = "text"
 	// InputList is one entry per line, such as host names.
 	InputList SettingInput = "list"
+	// InputCode is free text of several lines, such as php.ini lines; it may
+	// be empty.
+	InputCode SettingInput = "code"
 )
 
 // SettingsView is the settings page of a site in an environment.

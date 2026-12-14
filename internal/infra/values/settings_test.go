@@ -172,3 +172,104 @@ func TestSettingsEditRefusesAChangedFile(t *testing.T) {
 		t.Fatalf("err = %v, want ErrChangedOnDisk", err)
 	}
 }
+
+// blockFile is a site file whose php mapping holds a literal block between
+// other keys, with blank lines and a comment around it.
+const blockFile = `site: shop
+
+php:
+  memoryLimit: 256M
+  extraIni: |   # tuned for the importer
+    max_input_vars = 5000
+    ; keep sessions short
+    session.gc_maxlifetime = 1440
+
+  maxExecutionTime: 300
+wordpress:
+  debug: false
+`
+
+func TestPlanSettingsWritesABlock(t *testing.T) {
+	t.Parallel()
+
+	got, err := plan(t, settingsFile,
+		values.Setting{Path: settings.PathPHPExtraIni, Value: values.Block("max_input_vars = 5000\n; why\n")},
+		values.Setting{Path: settings.PathConfigExtra, Value: values.Block("if (true) {\n  define('A', 1);\n}\n")},
+	)
+	testutil.NoError(t, err)
+
+	want := strings.Replace(settingsFile, "php:\n", "php:\n  extraIni: |\n    max_input_vars = 5000\n    ; why\n", 1) +
+		"wordpress:\n  configExtra: |\n    if (true) {\n      define('A', 1);\n    }\n"
+
+	testutil.Equal(t, "file", got, want)
+}
+
+func TestPlanSettingsReplacesABlock(t *testing.T) {
+	t.Parallel()
+
+	got, err := plan(t, blockFile,
+		values.Setting{Path: settings.PathPHPExtraIni, Value: values.Block("max_input_vars = 9000\n")},
+	)
+	testutil.NoError(t, err)
+
+	want := strings.Replace(blockFile,
+		"    max_input_vars = 5000\n    ; keep sessions short\n    session.gc_maxlifetime = 1440\n",
+		"    max_input_vars = 9000\n", 1)
+
+	testutil.Equal(t, "file", got, want)
+
+	again, err := plan(t, got,
+		values.Setting{Path: settings.PathPHPExtraIni, Value: values.Block("max_input_vars = 9000\n")},
+	)
+	testutil.NoError(t, err)
+	testutil.Equal(t, "a second write changes nothing", again, got)
+}
+
+func TestPlanSettingsTurnsAOneLineValueIntoABlock(t *testing.T) {
+	t.Parallel()
+
+	got, err := plan(t, "wordpress:\n  configExtra: \"\" # none yet\n  debug: false\n",
+		values.Setting{Path: settings.PathConfigExtra, Value: values.Block("  define('A', 1);\ndefine('B', 2);")},
+	)
+	testutil.NoError(t, err)
+	testutil.Equal(t, "file", got,
+		"wordpress:\n  configExtra: |2- # none yet\n      define('A', 1);\n    define('B', 2);\n  debug: false\n")
+}
+
+func TestPlanSettingsUnsets(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		src, path, want string
+	}{
+		"a block between keys": {
+			src: blockFile, path: settings.PathPHPExtraIni,
+			want: "site: shop\n\nphp:\n  memoryLimit: 256M\n\n  maxExecutionTime: 300\nwordpress:\n  debug: false\n",
+		},
+		"the only key of its mapping": {
+			src:  "site: shop\nwordpress:\n  configExtra: |\n    define('A', 1);\nbackup:\n  enabled: true\n",
+			path: settings.PathConfigExtra,
+			want: "site: shop\nbackup:\n  enabled: true\n",
+		},
+		"a key that is not there": {
+			src: settingsFile, path: settings.PathConfigExtra, want: settingsFile,
+		},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			got, err := plan(t, tt.src, values.Setting{Path: tt.path, Value: values.Unset()})
+			testutil.NoError(t, err)
+			testutil.Equal(t, "file", got, tt.want)
+		})
+	}
+}
+
+func TestPlanSettingsRefusesABlockThatEndsInABlankLine(t *testing.T) {
+	t.Parallel()
+
+	_, err := plan(t, settingsFile, values.Setting{Path: settings.PathPHPExtraIni, Value: values.Block("a = 1\n\n")})
+	testutil.ErrorIs(t, err, values.ErrUnsupportedLayout)
+}

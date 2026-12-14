@@ -97,6 +97,22 @@ templ settingField(l i18n.Lang, f SettingsField, engineering bool) {
 						aria-invalid="true"
 					}
 				>{ f.Value }</textarea>
+			case InputCode:
+				<textarea
+					id={ f.ID() }
+					name={ f.Path }
+					class="wf-page-setting-code"
+					rows="8"
+					wrap="off"
+					dir="ltr"
+					autocapitalize="none"
+					autocorrect="off"
+					spellcheck="false"
+					aria-describedby={ f.describedBy() }
+					if f.Error != "" {
+						aria-invalid="true"
+					}
+				>{ f.Value }</textarea>
 			default:
 				<input
 					id={ f.ID() }

@@ -2,6 +2,7 @@ package ops_test
 
 import (
 	"errors"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -144,7 +145,7 @@ func TestPlanSettingsRefusals(t *testing.T) {
 
 	want := map[string]error{
 		"database.password":          settings.ErrSecret,
-		"wordpress.configExtra":      settings.ErrUnknownKey,
+		"wordpress.configExtra":      settings.ErrPHPTag,
 		settings.PathReplicas:        settings.ErrNeedsSharedStorage,
 		settings.PathPHPMaxExecution: settings.ErrNotInt,
 	}
@@ -282,4 +283,53 @@ func TestSettingsSiteNeedsNoCluster(t *testing.T) {
 
 	_, err = ops.SettingsSite(f, "staging", "shop")
 	testutil.ErrorIs(t, err, fleet.ErrUnknownEnvironment)
+}
+
+// importerIni is php.extraIni as the site file holds it after the free-text
+// tests save it.
+const importerIni = "  extraIni: |\n    max_input_vars = 5000\n    ; for the importer\n"
+
+func TestPlanSettingsWritesAndRemovesFreeText(t *testing.T) {
+	t.Parallel()
+
+	f, site := settingsFleet(t)
+
+	p, err := ops.PlanSettings(f, site, map[string]string{
+		settings.PathPHPExtraIni: "max_input_vars = 5000\r\n; for the importer\r\n",
+		settings.PathConfigExtra: "define('WP_CACHE', true);",
+	}, ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+
+	testutil.DeepEqual(t, "summary", p.Summary(), []string{
+		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`,
+		`wordpress.configExtra: (none) -> "define('WP_CACHE', true);"`,
+	})
+	testutil.NoError(t, ops.ApplySettings(p))
+
+	written := strings.Replace(shopFile, "php:\n", "php:\n"+importerIni, 1) +
+		"wordpress:\n  configExtra: |\n    define('WP_CACHE', true);\n"
+	testutil.Equal(t, "file", testutil.ReadFile(t, site.File()), written)
+
+	again, err := ops.PlanSettings(f, site, map[string]string{
+		settings.PathPHPExtraIni: "max_input_vars = 5000\n; for the importer",
+		settings.PathConfigExtra: "",
+	}, ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+	testutil.Equal(t, "changes", len(again.Changes), 1)
+	testutil.NoError(t, ops.ApplySettings(again))
+
+	removed := strings.Replace(shopFile, "php:\n", "php:\n"+importerIni, 1)
+	testutil.Equal(t, "file", testutil.ReadFile(t, site.File()), removed)
+}
+
+func TestPlanSettingsEmptiesInheritedText(t *testing.T) {
+	t.Parallel()
+
+	f, site := settingsFleet(t)
+	testutil.WriteFile(t, filepath.Dir(site.File()), "_shared.yaml", "wordpress:\n  configExtra: |\n    define('A', 1);\n")
+
+	p, err := ops.PlanSettings(f, site, map[string]string{settings.PathConfigExtra: ""}, ops.SettingsOptions{Hash: ""})
+	testutil.NoError(t, err)
+	testutil.NoError(t, ops.ApplySettings(p))
+	testutil.Equal(t, "file", testutil.ReadFile(t, site.File()), shopFile+"wordpress:\n  configExtra: \"\"\n")
 }

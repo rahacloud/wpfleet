@@ -461,3 +461,78 @@ func TestFailedSaveHidesTheErrorWithoutDeploy(t *testing.T) {
 	testutil.Equal(t, "commits", len(h.repo.commits), 0)
 	testutil.Contains(t, "audit", h.audit.finished(t).Detail, "changed since its settings were read")
 }
+
+// importerIni is php.extraIni as a site file holds it after the free-text
+// tests save it.
+const importerIni = "  extraIni: |\n    max_input_vars = 5000\n    ; for the importer\n"
+
+func TestSaveSettingsWritesFreeText(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	page := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
+	testutil.Contains(t, "page", page, `name="php.extraIni"`, `name="wordpress.configExtra"`, "Extra php.ini lines")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"php.extraIni", "max_input_vars = 5000\r\n; for the importer\r\n",
+		"wordpress.configExtra", "define('WP_CACHE', true);",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusSeeOther)
+
+	h.wait()
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 1)
+	testutil.Contains(t, "message", h.repo.commits[0].msg,
+		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`,
+		`wordpress.configExtra: (none) -> "define('WP_CACHE', true);"`)
+
+	want := strings.Replace(blogSettingsFile, "php:\n", "php:\n"+importerIni, 1) +
+		"wordpress:\n  configExtra: |\n    define('WP_CACHE', true);\n"
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), want)
+
+	testutil.Contains(t, "detail", h.audit.finished(t).Detail,
+		`php.extraIni: (none) -> "max_input_vars = 5000\n; for the importer"`)
+
+	shown := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
+	testutil.Contains(t, "current value", shown, "max_input_vars = 5000\n; for the importer\n</textarea>")
+}
+
+func TestSaveSettingsRefusesBadFreeText(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"php.extraIni", "max_input_vars = 5000\nextension = /tmp/x.so",
+		"wordpress.configExtra", "<?php define('A', 1);",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+
+	testutil.Contains(t, "page", w.Body.String(),
+		"extension on line 2 loads code and cannot be set here.",
+		"Leave out &lt;?php and ?&gt;; the file already starts as PHP.",
+		`id="setting-php-extraIni-error"`, `id="setting-wordpress-configExtra-error"`)
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
+}
+
+func TestFreeTextNeedsDeploy(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(configurer(), "")
+
+	page := h.request(http.MethodGet, settingsPath, nil, cookie).Body.String()
+	testutil.NotContains(t, "no php.ini field", page, `name="php.extraIni"`)
+	testutil.NotContains(t, "no wp-config field", page, `name="wordpress.configExtra"`)
+
+	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
+		"wordpress.configExtra", "define('A', 1);",
+	), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusOK)
+	testutil.Contains(t, "nothing changed", w.Body.String(), "role=\"status\"")
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+}

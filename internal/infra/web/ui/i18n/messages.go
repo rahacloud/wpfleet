@@ -771,6 +771,9 @@ const (
 	SettingsGroupWordPress
 	// SettingsGroupBackup heads the nightly backup.
 	SettingsGroupBackup
+	// SettingsGroupAdvanced heads the free text added to PHP's and
+	// WordPress's configuration.
+	SettingsGroupAdvanced
 	// SettingDomains labels the site's addresses.
 	SettingDomains
 	// SettingDomainsHelp explains the site's addresses.
@@ -827,6 +830,14 @@ const (
 	SettingBackupHour
 	// SettingBackupHourHelp explains the hour of the backup.
 	SettingBackupHourHelp
+	// SettingPHPExtraIni labels the lines added to php.ini.
+	SettingPHPExtraIni
+	// SettingPHPExtraIniHelp explains the lines added to php.ini.
+	SettingPHPExtraIniHelp
+	// SettingConfigExtra labels the PHP added to wp-config.php.
+	SettingConfigExtra
+	// SettingConfigExtraHelp explains the PHP added to wp-config.php.
+	SettingConfigExtraHelp
 	// SettingKeepDays labels how long backups are kept.
 	SettingKeepDays
 	// SettingKeepDaysHelp explains how long backups are kept.
@@ -867,6 +878,20 @@ const (
 	SettingErrScheduleSet
 	// SettingErrHostChange says the main address cannot be changed here.
 	SettingErrHostChange
+	// SettingErrTooLong says a text is too long (%s: the most bytes).
+	SettingErrTooLong
+	// SettingErrControlChar says a text holds a control character.
+	SettingErrControlChar
+	// SettingErrNotIni says a php.ini line is not key = value (%s: the line).
+	SettingErrNotIni
+	// SettingErrManagedDirective says a php.ini directive has its own
+	// setting or is the platform's (%s: the directive, %s: the line).
+	SettingErrManagedDirective
+	// SettingErrDeniedDirective says a php.ini directive loads code (%s: the
+	// directive, %s: the line).
+	SettingErrDeniedDirective
+	// SettingErrPHPTag says PHP must leave out its tags.
+	SettingErrPHPTag
 
 	// ActionCreate names adding a site.
 	ActionCreate
@@ -1555,6 +1580,7 @@ var english = [keyCount]string{
 	SettingsGroupPHP:           "PHP",
 	SettingsGroupWordPress:     "WordPress",
 	SettingsGroupBackup:        "Backups",
+	SettingsGroupAdvanced:      "Advanced: PHP and wp-config.php",
 	SettingDomains:             "Addresses",
 	SettingDomainsHelp:         "One per line. The first is the site's main address and cannot be changed here; add or remove the others below it.",
 	SettingIngress:             "Reachable from outside",
@@ -1585,6 +1611,10 @@ var english = [keyCount]string{
 	SettingBackupHourHelp:      "The hour of the day the backup starts, 0 to 23, in the backup's time zone (UTC unless set otherwise).",
 	SettingKeepDays:            "Keep backups for (days)",
 	SettingKeepDaysHelp:        "Older backups are deleted.",
+	SettingPHPExtraIni:         "Extra php.ini lines",
+	SettingPHPExtraIniHelp:     "Lines added at the end of PHP's settings, one key = value per line; comments start with ;. The PHP limits above, the time zone, extensions and auto_prepend_file or auto_append_file are refused here. Leave it empty to remove it.",
+	SettingConfigExtra:         "Extra wp-config.php code",
+	SettingConfigExtraHelp:     "PHP that wp-config.php runs before WordPress loads, such as define('WP_CACHE', true);. Leave out <?php and ?>. A mistake here takes the site down, so try it in a test environment first. Leave it empty to remove it.",
 	SettingErrBool:             "Choose on or off.",
 	SettingErrInt:              "Write a whole number.",
 	SettingErrRange:            "Write a number from %s to %s.",
@@ -1600,6 +1630,12 @@ var english = [keyCount]string{
 	SettingsIgnored:            "The backup runs on its own schedule in this environment, so this hour has no effect and cannot be changed here.",
 	SettingLeast:               "At least %s.",
 	SettingErrTooSmall:         "Write at least %s.",
+	SettingErrTooLong:          "Write at most %s bytes.",
+	SettingErrControlChar:      "Remove the control character; only tabs and line breaks are allowed.",
+	SettingErrNotIni:           "Line %s is not key = value, a comment starting with ; or blank.",
+	SettingErrManagedDirective: "%s on line %s has its own setting or is set by the platform.",
+	SettingErrDeniedDirective:  "%s on line %s loads code and cannot be set here.",
+	SettingErrPHPTag:           "Leave out <?php and ?>; the file already starts as PHP.",
 	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
 	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
@@ -2136,6 +2172,7 @@ var persian = [keyCount]string{
 	SettingsGroupPHP:           "PHP",
 	SettingsGroupWordPress:     "وردپرس",
 	SettingsGroupBackup:        "پشتیبان‌گیری",
+	SettingsGroupAdvanced:      "پیشرفته: PHP و wp-config.php",
 	SettingDomains:             "نشانی‌ها",
 	SettingDomainsHelp:         "هر نشانی در یک خط. نشانی اول، نشانی اصلی سایت است و اینجا تغییر نمی‌کند؛ نشانی‌های دیگر را زیر آن بیفزایید یا بردارید.",
 	SettingIngress:             "در دسترس از بیرون",
@@ -2166,6 +2203,10 @@ var persian = [keyCount]string{
 	SettingBackupHourHelp:      "ساعتی از شبانه‌روز که پشتیبان‌گیری آغاز می‌شود، از ۰ تا ۲۳، به وقت منطقهٔ زمانی پشتیبان‌گیری (UTC مگر آنکه طور دیگری تنظیم شده باشد).",
 	SettingKeepDays:            "نگهداری پشتیبان‌ها (روز)",
 	SettingKeepDaysHelp:        "پشتیبان‌های قدیمی‌تر پاک می‌شوند.",
+	SettingPHPExtraIni:         "خط‌های افزوده‌ی php.ini",
+	SettingPHPExtraIniHelp:     "خط‌هایی که به پایان تنظیم‌های PHP افزوده می‌شوند، در هر خط یک key = value؛ توضیح با ; آغاز می‌شود. سقف‌های PHP در بالا، منطقه‌ی زمانی، افزونه‌ها و auto_prepend_file یا auto_append_file اینجا پذیرفته نمی‌شوند. برای برداشتن، خالی بگذارید.",
+	SettingConfigExtra:         "کد افزوده‌ی wp-config.php",
+	SettingConfigExtraHelp:     "کد PHP که wp-config.php پیش از بارگذاری وردپرس اجرا می‌کند، مانند define('WP_CACHE', true);. <?php و ?> را ننویسید. یک اشتباه اینجا سایت را از دسترس خارج می‌کند، پس نخست در یک محیط آزمایشی امتحانش کنید. برای برداشتن، خالی بگذارید.",
 	SettingErrBool:             "روشن یا خاموش را انتخاب کنید.",
 	SettingErrInt:              "یک عدد صحیح بنویسید.",
 	SettingErrRange:            "عددی از %s تا %s بنویسید.",
@@ -2181,6 +2222,12 @@ var persian = [keyCount]string{
 	SettingsIgnored:            "پشتیبان‌گیری در این محیط زمان‌بندی خودش را دارد، پس این ساعت اثری ندارد و اینجا تغییر نمی‌کند.",
 	SettingLeast:               "دست‌کم %s.",
 	SettingErrTooSmall:         "دست‌کم %s بنویسید.",
+	SettingErrTooLong:          "حداکثر %s بایت بنویسید.",
+	SettingErrControlChar:      "نویسه‌ی کنترلی را بردارید؛ تنها تب و شکست خط پذیرفته می‌شوند.",
+	SettingErrNotIni:           "خط %s نه key = value است، نه توضیحی که با ; آغاز شود و نه خالی.",
+	SettingErrManagedDirective: "%s در خط %s تنظیم خودش را دارد یا سکو آن را تنظیم می‌کند.",
+	SettingErrDeniedDirective:  "%s در خط %s کد بارگذاری می‌کند و اینجا تنظیم‌شدنی نیست.",
+	SettingErrPHPTag:           "<?php و ?> را ننویسید؛ پرونده خودش با PHP آغاز می‌شود.",
 	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
 	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",

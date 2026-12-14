@@ -361,3 +361,81 @@ func TestCheckHostKeepsTheMainHost(t *testing.T) {
 		t.Error("a first domain in place of the environment's host is not refused")
 	}
 }
+
+func TestParseText(t *testing.T) {
+	t.Parallel()
+
+	long := strings.Repeat("; a comment that fills the field\n", 300)
+
+	tests := []parseCase{
+		{settings.PathPHPExtraIni, "", "", nil},
+		{settings.PathPHPExtraIni, " \r\n\r\n", "", nil},
+		{settings.PathPHPExtraIni, "\r\nmax_input_vars = 5000  \r\n; why\r\n\r\n", "max_input_vars = 5000\n; why\n", nil},
+		{settings.PathPHPExtraIni, "session.cookie_secure=On", "session.cookie_secure=On\n", nil},
+		{settings.PathPHPExtraIni, "disable_functions = exec,system", "disable_functions = exec,system\n", nil},
+		{settings.PathPHPExtraIni, "opcache.jit = tracing\nfoo[0] = 1", "opcache.jit = tracing\nfoo[0] = 1\n", nil},
+		{settings.PathPHPExtraIni, "max_input_vars 5000", "", settings.ErrNotIni},
+		{settings.PathPHPExtraIni, "# not a php comment", "", settings.ErrNotIni},
+		{settings.PathPHPExtraIni, "[PATH=/var/www/html]", "", settings.ErrNotIni},
+		{settings.PathPHPExtraIni, "= 1", "", settings.ErrNotIni},
+		{settings.PathPHPExtraIni, "memory_limit = 1G", "", settings.ErrManagedDirective},
+		{settings.PathPHPExtraIni, "Post_Max_Size = 1G", "", settings.ErrManagedDirective},
+		{settings.PathPHPExtraIni, "date.timezone = Asia/Tehran", "", settings.ErrManagedDirective},
+		{settings.PathPHPExtraIni, "extension = /tmp/evil.so", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "zend_extension=xdebug", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "auto_prepend_file = /var/www/html/x.php", "", settings.ErrDeniedDirective},
+		{settings.PathPHPExtraIni, "a = 1\x00", "", settings.ErrControlChar},
+		{settings.PathPHPExtraIni, long, "", settings.ErrTooLong},
+		{settings.PathConfigExtra, "define('WP_CACHE', true);", "define('WP_CACHE', true);\n", nil},
+		{settings.PathConfigExtra, "if (true) {\n\tdefine('A', 1);\n}\n", "if (true) {\n\tdefine('A', 1);\n}\n", nil},
+		{settings.PathConfigExtra, "<?php\ndefine('A', 1);", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "define('A', 1); ?>", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "<?= 'hi' ?>", "", settings.ErrPHPTag},
+		{settings.PathConfigExtra, "\x1b[31m", "", settings.ErrControlChar},
+	}
+
+	for _, tt := range tests {
+		k, err := settings.Find(tt.path)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		v, err := k.Parse(tt.text)
+
+		switch {
+		case tt.err != nil:
+			if !errors.Is(err, tt.err) {
+				t.Errorf("%s=%q: err = %v, want %v", tt.path, tt.text, err, tt.err)
+			}
+		case err != nil:
+			t.Errorf("%s=%q: %v", tt.path, tt.text, err)
+		case v.String() != tt.want:
+			t.Errorf("%s=%q = %q, want %q", tt.path, tt.text, v.String(), tt.want)
+		}
+	}
+}
+
+func TestTextKeysRunCode(t *testing.T) {
+	t.Parallel()
+
+	for _, k := range settings.Keys() {
+		if k.Kind.IsText() != k.RunsCode {
+			t.Errorf("%s: free text %v, runs code %v", k.Path, k.Kind.IsText(), k.RunsCode)
+		}
+	}
+}
+
+func TestUntouchedText(t *testing.T) {
+	t.Parallel()
+
+	k, _ := settings.Find(settings.PathConfigExtra)
+	current := k.Current(mapReader{settings.PathConfigExtra: "define('A', 1);\ndefine('B', 2);\n"})
+
+	if !k.Untouched(current, "define('A', 1);\r\ndefine('B', 2);") {
+		t.Error("the text a browser sends back as it was shown counts as changed")
+	}
+
+	if k.Untouched(current, "define('A', 1);") {
+		t.Error("a changed text counts as untouched")
+	}
+}

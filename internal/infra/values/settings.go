@@ -15,12 +15,14 @@ import (
 // ErrEmptyPath is returned for a Setting without a path.
 var ErrEmptyPath = errors.New("a setting needs a path")
 
-// Setting is one value to write into a site file: a string, a whole number,
-// a boolean or a list of strings, at a dot-separated path.
+// Setting is one value to write into a site file: a string, a block of
+// text, a whole number, a boolean or a list of strings, at a dot-separated
+// path; or the removal of the key there.
 type Setting struct {
 	// Path is the dot-separated key, e.g. php.memoryLimit.
 	Path string
-	// Value is what it becomes; make it with Text, Number, Flag or List.
+	// Value is what it becomes; make it with Text, Block, Number, Flag, List
+	// or Unset.
 	Value Scalar
 }
 
@@ -41,6 +43,8 @@ const (
 	kindNumber
 	kindFlag
 	kindList
+	kindBlock
+	kindUnset
 )
 
 // Text is a string value.
@@ -79,8 +83,10 @@ func (s Scalar) Decoded() any {
 		}
 
 		return out
-	case kindText:
+	case kindText, kindBlock:
 		return s.text
+	case kindUnset:
+		return nil
 	default:
 		return s.text
 	}
@@ -109,6 +115,8 @@ func (s Scalar) format(style yaml.Style) (string, error) {
 		return "[" + strings.Join(items, ", ") + "]", nil
 	case kindText:
 		return formatScalar(style, s.text)
+	case kindBlock, kindUnset:
+		return "", fmt.Errorf("%w: a block or a removal is not one line", ErrUnsupportedLayout)
 	default:
 		return formatScalar(style, s.text)
 	}
@@ -134,9 +142,11 @@ func (e SettingsEdit) Write() error {
 // changes move: comments, key order, quoting and every other line stay. A
 // missing key is added as the first key of its mapping, a missing mapping is
 // appended at the end of the file, and a list is written in flow style on
-// its key's line. A layout it cannot edit that way (a block scalar, an
-// anchor, a flow mapping without the key, a comment between list items) is
-// refused with ErrUnsupportedLayout. It writes nothing.
+// its key's line. A Block is written as a literal block below its key,
+// replacing a one-line value or a block; Unset removes the key's lines and a
+// mapping it leaves empty. A layout it cannot edit that way (an anchor, a
+// flow mapping without the key, a comment between list items) is refused
+// with ErrUnsupportedLayout. It writes nothing.
 func PlanSettings(path string, settings []Setting) (SettingsEdit, error) {
 	data, err := os.ReadFile(path) //nolint:gosec // the caller names the site file to edit
 	if err != nil {
@@ -163,7 +173,11 @@ func setSettings(src []byte, settings []Setting) ([]byte, error) {
 
 		var err error
 
-		out, err = setOne(out, strings.Split(s.Path, "."), s.Value)
+		if s.Value.kind == kindUnset {
+			out, err = unset(out, strings.Split(s.Path, "."))
+		} else {
+			out, err = setOne(out, strings.Split(s.Path, "."), s.Value)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", s.Path, err)
 		}
@@ -191,6 +205,8 @@ func setOne(src []byte, keys []string, value Scalar) ([]byte, error) {
 	switch {
 	case at.key == nil:
 		return appendBlock(src, 0, indent, at.rest, value)
+	case len(at.rest) == 0 && value.kind == kindBlock:
+		err = ed.replaceWithBlock(at.key, at.node, at.parent.Style&yaml.FlowStyle != 0, indent, value)
 	case len(at.rest) == 0:
 		err = ed.replaceValue(at.key, at.node, at.parent.Style&yaml.FlowStyle != 0, value)
 	case at.node.Kind == yaml.MappingNode, isEmptyNull(at.node):
@@ -464,9 +480,20 @@ func appendBlock(src []byte, column, indent int, keys []string, value Scalar) ([
 	return b.Bytes(), nil
 }
 
-// blockLines writes nested keys, one per line, the last holding the value.
+// blockLines writes nested keys, one per line, the last holding the value;
+// a Block's lines follow its key, indented one step deeper.
 func blockLines(column, indent int, keys []string, value Scalar) (string, error) {
-	text, err := value.format(0)
+	var (
+		text string
+		err  error
+	)
+
+	if value.kind == kindBlock {
+		text, err = blockHeader(value.text, indent)
+	} else {
+		text, err = value.format(0)
+	}
+
 	if err != nil {
 		return "", err
 	}
@@ -481,6 +508,10 @@ func blockLines(column, indent int, keys []string, value Scalar) (string, error)
 		}
 
 		b.WriteString("\n")
+	}
+
+	if value.kind == kindBlock {
+		b.WriteString(blockBody(value.text, column+len(keys)*indent))
 	}
 
 	return b.String(), nil
@@ -503,7 +534,14 @@ func verifySettings(src, out []byte, settings []Setting) ([]byte, error) {
 
 	want := before
 	for _, s := range settings {
-		want = Merge(want, nested(strings.Split(s.Path, "."), s.Value.Decoded()))
+		keys := strings.Split(s.Path, ".")
+		if s.Value.kind == kindUnset {
+			want = without(want, keys)
+
+			continue
+		}
+
+		want = Merge(want, nested(keys, s.Value.Decoded()))
 	}
 
 	if !reflect.DeepEqual(want, after) {

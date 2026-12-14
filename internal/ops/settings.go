@@ -11,6 +11,7 @@ import (
 	"maps"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/rahacloud/wpfleet/internal/domain/fleet"
@@ -92,14 +93,35 @@ func (p SettingsPlan) Changed() bool {
 }
 
 // Summary is the changes in one line each, "key: old -> new", for a commit
-// message and the audit log; the settings hold no secret.
+// message and the audit log; the settings hold no secret. Text of several
+// lines is quoted on one line and cut at maxSummaryText characters; the
+// commit's diff holds all of it.
 func (p SettingsPlan) Summary() []string {
 	lines := make([]string, 0, len(p.Changes))
 	for _, c := range p.Changes {
-		lines = append(lines, c.Key+": "+orNone(c.Old)+" -> "+orNone(c.New))
+		lines = append(lines, c.Key+": "+summaryValue(c.Old)+" -> "+summaryValue(c.New))
 	}
 
 	return lines
+}
+
+// maxSummaryText is how many characters of a text of several lines a
+// summary shows.
+const maxSummaryText = 120
+
+// summaryValue writes a value for Summary: (none) when empty, quoted on one
+// line when it has line breaks.
+func summaryValue(s string) string {
+	if !strings.Contains(s, "\n") {
+		return orNone(s)
+	}
+
+	text := []rune(strings.TrimSuffix(s, "\n"))
+	if len(text) > maxSummaryText {
+		return strconv.Quote(string(text[:maxSummaryText])) + "…"
+	}
+
+	return strconv.Quote(string(text))
 }
 
 // orNone writes an empty value as (none).
@@ -156,21 +178,21 @@ func SettingsSite(f *Fleet, env, site string) (fleet.Site, error) {
 // defaults, with the hash of the values they come from. Secrets are never
 // among them.
 func ReadSettings(f *Fleet, site fleet.Site) (SiteSettings, error) {
-	digest, merged, own, err := readSite(f, site)
+	sv, err := readSite(f, site)
 	if err != nil {
 		return SiteSettings{}, err
 	}
 
 	keys := settings.Keys()
 	out := SiteSettings{
-		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: digest,
+		Site: site.Name, Env: site.Env.Name, File: site.File(), Hash: sv.digest,
 		Fields: make([]SettingField, 0, len(keys)),
 	}
 
 	for _, k := range keys {
-		_, inFile := own.Lookup(k.Path)
+		_, inFile := sv.own.Lookup(k.Path)
 		out.Fields = append(out.Fields, SettingField{
-			Key: k, Value: k.Current(merged), InFile: inFile, Ignored: k.Ignored(merged),
+			Key: k, Value: k.Current(sv.merged), InFile: inFile, Ignored: k.Ignored(sv.merged),
 		})
 	}
 
@@ -193,12 +215,16 @@ type SettingsOptions struct {
 // ErrInvalidSettings. A value
 // given as the release sees it now is left alone without being parsed, and
 // only values that differ are planned; the edit keeps the site file's
-// comments and order. It writes nothing.
+// comments and order. Free text that is emptied is removed from the site
+// file, unless _shared.yaml or the chart's defaults would then give it a
+// value, in which case it is written as "". It writes nothing.
 func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts SettingsOptions) (SettingsPlan, error) {
-	digest, merged, _, err := readSite(f, site)
+	sv, err := readSite(f, site)
 	if err != nil {
 		return SettingsPlan{}, err
 	}
+
+	digest, merged := sv.digest, sv.merged
 
 	if opts.Hash != "" && opts.Hash != digest {
 		return SettingsPlan{}, fmt.Errorf("%s: %w", site.File(), ErrSettingsChanged)
@@ -220,7 +246,7 @@ func PlanSettings(f *Fleet, site fleet.Site, input map[string]string, opts Setti
 
 	edits := make([]values.Setting, 0, len(changes))
 	for _, c := range changes {
-		edits = append(edits, values.Setting{Path: c.Key, Value: scalarOf(c.value)})
+		edits = append(edits, values.Setting{Path: c.Key, Value: edited(c, sv.under)})
 	}
 
 	edit, err := values.PlanSettings(site.File(), edits)
@@ -243,32 +269,53 @@ func ApplySettings(p SettingsPlan) error {
 	return p.edit.Write()
 }
 
-// readSite reads the hash of the site's values, the site's values over the
-// chart's defaults and the site file's own values.
-func readSite(f *Fleet, site fleet.Site) (string, values.Values, values.Values, error) {
-	var none values.Values
+// settingsSource is what a site's settings are read from.
+type settingsSource struct {
+	// digest is the hash of the site's values (valuesHash).
+	digest string
+	// merged is the site's values over the chart's defaults; under is the
+	// same without the site file, what the site inherits; own is the site
+	// file's values alone.
+	merged, under, own values.Values
+}
 
+// readSite reads the hash of the site's values, the site's values over the
+// chart's defaults with and without the site file, and the site file's own
+// values.
+func readSite(f *Fleet, site fleet.Site) (settingsSource, error) {
 	defaults, err := chartDefaults(f)
 	if err != nil {
-		return "", none, none, err
+		return settingsSource{}, err
 	}
 
 	digest, err := valuesHash(defaults, site.ValuesFiles)
 	if err != nil {
-		return "", none, none, err
+		return settingsSource{}, err
 	}
 
 	files, err := values.Load(site.ValuesFiles...)
 	if err != nil {
-		return "", none, none, err
+		return settingsSource{}, err
+	}
+
+	inherited, err := values.Load(slices.DeleteFunc(slices.Clone(site.ValuesFiles), func(p string) bool {
+		return p == site.File()
+	})...)
+	if err != nil {
+		return settingsSource{}, err
 	}
 
 	own, err := values.Load(site.File())
 	if err != nil {
-		return "", none, none, err
+		return settingsSource{}, err
 	}
 
-	return digest, values.New(values.Merge(defaults, files.Tree())), own, nil
+	return settingsSource{
+		digest: digest,
+		merged: values.New(values.Merge(defaults, files.Tree())),
+		under:  values.New(values.Merge(defaults, inherited.Tree())),
+		own:    own,
+	}, nil
 }
 
 // valuesHash is the hash, as hex, of everything a site's settings come
@@ -357,6 +404,18 @@ func parseInput(merged values.Values, input map[string]string) ([]SettingChange,
 	return changes, errs
 }
 
+// edited is what the site file gets for a change: its value, or, for free
+// text that is emptied, the removal of the key, unless under, the values the
+// site inherits without its site file, would then give it a value, which ""
+// in the site file keeps out.
+func edited(c SettingChange, under values.Values) values.Scalar {
+	if !c.value.IsText() || c.New != "" || settings.NormalizeText(under.String(c.Key)) != "" {
+		return scalarOf(c.value)
+	}
+
+	return values.Unset()
+}
+
 // scalarOf is a setting's value as the values package writes it.
 func scalarOf(v settings.Value) values.Scalar {
 	switch v.Kind() {
@@ -368,6 +427,8 @@ func scalarOf(v settings.Value) values.Scalar {
 		return values.List(v.List())
 	case settings.CPU, settings.Memory, settings.PHPSize:
 		return values.Text(v.String())
+	case settings.PHPIni, settings.PHPCode:
+		return values.Block(v.String())
 	default:
 		return values.Text(v.String())
 	}
