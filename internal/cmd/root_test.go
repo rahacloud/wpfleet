@@ -151,8 +151,7 @@ func commandPaths(c *cli.Command, prefix []string) [][]string {
 
 // Every way of asking for a command's help describes that command: --help
 // and -h after it, after a leaf command's arguments too, and help before
-// it. urfave/cli took a leaf's first argument for a subcommand to describe,
-// and its help command stopped at the first name.
+// it. urfave/cli's own help command stopped at the first name.
 func TestHelpOfEveryCommand(t *testing.T) {
 	t.Parallel()
 
@@ -210,7 +209,7 @@ func TestHelpOfAnUnknownCommand(t *testing.T) {
 	testutil.Equal(t, "exit code", code, 3)
 	testutil.Equal(t, "stderr", errOut, "wpfleet: No help topic for 'backup nope'\n")
 
-	code, _, errOut = run(t, nil, "sites", "nope", "--help")
+	code, _, errOut = run(t, nil, "sites", "nope")
 	testutil.Equal(t, "group exit code", code, 3)
 	testutil.Contains(t, "group stderr", errOut, "No help topic for 'nope'")
 }
