@@ -99,6 +99,8 @@ const (
 	pathAutoscaling    = "autoscaling.enabled"
 	pathDomainSuffix   = "domainSuffix"
 	pathBackupSchedule = "backup.schedule"
+	pathBackupBucket   = "backup.s3.bucket"
+	pathBackupEndpoint = "backup.s3.endpoint"
 	readWriteMany      = "ReadWriteMany"
 )
 
@@ -171,6 +173,10 @@ var (
 	// ErrScheduleSet is a backup hour changed where backup.schedule is set,
 	// which the chart uses instead of the hour.
 	ErrScheduleSet = errors.New("has no effect while backup.schedule is set")
+	// ErrNoBackupStorage is the backup turned on where the values name no
+	// bucket or no endpoint to copy it to; the chart refuses to render it,
+	// so the site could not be deployed at all.
+	ErrNoBackupStorage = errors.New("needs backup.s3.bucket and backup.s3.endpoint, which are not set")
 	// ErrNeedsSharedStorage is more than one replica, or autoscaling, on an
 	// uploads volume only one pod can mount; the chart refuses to render it.
 	ErrNeedsSharedStorage = errors.New("more than one replica needs uploads.accessMode ReadWriteMany")
@@ -674,8 +680,9 @@ func (k Key) atLeast(text string, pattern *regexp.Regexp, size func(string) floa
 // Check applies the chart's rules between settings to a site's values with
 // the changes applied: a site needs domains or the environment's
 // domainSuffix, more than one replica, or autoscaling, needs a ReadWriteMany
-// uploads volume, and the memory limit may not be lower than the memory
-// request. It returns every refusal as a *FieldError, joined.
+// uploads volume, the memory limit may not be lower than the memory request,
+// and the backup needs a bucket and its endpoint. It returns every refusal as
+// a *FieldError, joined.
 func Check(r Reader) error {
 	var errs []error
 
@@ -693,7 +700,18 @@ func Check(r Reader) error {
 		errs = append(errs, &FieldError{Path: PathMemoryLimit, Err: ErrLimitBelowRequest})
 	}
 
+	errs = append(errs, checkBackup(r))
+
 	return errors.Join(errs...)
+}
+
+// checkBackup refuses a backup turned on without a bucket or its endpoint.
+func checkBackup(r Reader) error {
+	if r.Bool(PathBackupEnabled) && (r.String(pathBackupBucket) == "" || r.String(pathBackupEndpoint) == "") {
+		return &FieldError{Path: PathBackupEnabled, Err: ErrNoBackupStorage}
+	}
+
+	return nil
 }
 
 // CheckHost refuses, with ErrHostChange, values after a change whose main

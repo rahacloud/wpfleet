@@ -364,6 +364,7 @@ func settingError(l i18n.Lang, lowest, highest int, least string, err error) str
 		{settings.ErrLimitBelowRequest, i18n.SettingErrLimit},
 		{settings.ErrNoDomain, i18n.SettingErrNoDomain},
 		{settings.ErrScheduleSet, i18n.SettingErrScheduleSet},
+		{settings.ErrNoBackupStorage, i18n.SettingErrNoBackupStorage},
 		{settings.ErrHostChange, i18n.SettingErrHostChange},
 		{settings.ErrControlChar, i18n.SettingErrControlChar},
 		{settings.ErrPHPTag, i18n.SettingErrPHPTag},

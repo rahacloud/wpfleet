@@ -319,6 +319,40 @@ func TestCheckNeedsADomainOrASuffix(t *testing.T) {
 	}
 }
 
+func TestCheckRefusesABackupWithoutStorage(t *testing.T) {
+	t.Parallel()
+
+	const bucket, endpoint = "backup.s3.bucket", "backup.s3.endpoint"
+
+	for name, tc := range map[string]struct {
+		values  mapReader
+		refused bool
+	}{
+		"off, no storage": {mapReader{settings.PathBackupEnabled: "false"}, false},
+		"on, no storage":  {mapReader{settings.PathBackupEnabled: yes}, true},
+		"on, no endpoint": {mapReader{settings.PathBackupEnabled: yes, bucket: "backups"}, true},
+		"on, no bucket":   {mapReader{settings.PathBackupEnabled: yes, endpoint: "https://s3.example.com"}, true},
+		"on, both": {
+			mapReader{settings.PathBackupEnabled: yes, bucket: "backups", endpoint: "https://s3.example.com"}, false,
+		},
+	} {
+		tc.values["domainSuffix"] = "example.com"
+
+		got := settings.FieldErrors(settings.Check(tc.values))
+		if !tc.refused {
+			if len(got) != 0 {
+				t.Errorf("%s: got %v, want no refusal", name, got)
+			}
+
+			continue
+		}
+
+		if len(got) != 1 || !errors.Is(got[0], settings.ErrNoBackupStorage) || got[0].Path != settings.PathBackupEnabled {
+			t.Errorf("%s: got %v, want %v", name, got, settings.ErrNoBackupStorage)
+		}
+	}
+}
+
 func TestCheckHostKeepsTheMainHost(t *testing.T) {
 	t.Parallel()
 

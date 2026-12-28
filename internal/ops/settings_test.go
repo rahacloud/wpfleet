@@ -27,6 +27,9 @@ php:
   memoryLimit: 256M   # tuned for the shop
 `
 
+// backupStorage is the storage under backup, which a backup turned on needs.
+const backupStorage = "  s3:\n    endpoint: https://s3.example.com\n    bucket: backups\n"
+
 // settingsFleet writes a fleet with shop in production, whose shared file
 // turns backups on, and returns the fleet and the site.
 func settingsFleet(t *testing.T) (*ops.Fleet, fleet.Site) {
@@ -34,7 +37,7 @@ func settingsFleet(t *testing.T) (*ops.Fleet, fleet.Site) {
 
 	dir := t.TempDir()
 	testutil.WriteFile(t, dir, "wpfleet.yaml", "environments:\n  - name: production\n    namespace: wp-production\n")
-	testutil.WriteFile(t, dir, "environments/production/_shared.yaml", "backup:\n  enabled: true\n")
+	testutil.WriteFile(t, dir, "environments/production/_shared.yaml", "backup:\n  enabled: true\n"+backupStorage)
 	testutil.WriteFile(t, dir, "environments/production/shop.yaml", shopFile)
 
 	f, err := ops.LoadFleet(dir)
@@ -243,7 +246,8 @@ func TestPlanSettingsRefusesAnIgnoredSetting(t *testing.T) {
 	t.Parallel()
 
 	f, site := settingsFleet(t)
-	testutil.WriteFile(t, site.Env.ValuesDir, "_shared.yaml", "backup:\n  enabled: true\n  schedule: \"0 2 * * *\"\n")
+	testutil.WriteFile(t, site.Env.ValuesDir, "_shared.yaml",
+		"backup:\n  enabled: true\n  schedule: \"0 2 * * *\"\n"+backupStorage)
 
 	s, err := ops.ReadSettings(f, site)
 	testutil.NoError(t, err)

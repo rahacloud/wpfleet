@@ -876,6 +876,8 @@ const (
 	SettingErrNoDomain
 	// SettingErrScheduleSet says the backup hour has no effect while a schedule is set.
 	SettingErrScheduleSet
+	// SettingErrNoBackupStorage says there is no storage to back up to yet.
+	SettingErrNoBackupStorage
 	// SettingErrHostChange says the main address cannot be changed here.
 	SettingErrHostChange
 	// SettingErrTooLong says a text is too long (%s: the most bytes).
@@ -1642,6 +1644,7 @@ var english = [keyCount]string{
 	SettingErrFileLayout:       "The site file writes this setting in a way this page cannot change, such as with an anchor. Change the site file in Git first, then save here.",
 	SettingErrNoDomain:         "Write at least one address; this environment gives the site none of its own.",
 	SettingErrScheduleSet:      "The backup runs on its own schedule here, so the hour cannot be changed.",
+	SettingErrNoBackupStorage:  "Backups cannot be turned on yet: this environment has no backup storage. Turn this off to save the other settings, and ask the platform team to set up the storage.",
 	SettingErrHostChange:       "The first address is the site's main address. Changing it needs the site's content moved to the new address, which this page cannot do. Keep it first and add or remove the others, or ask the platform team to move the site.",
 
 	ActionCreate:                 "Add site",
@@ -2235,6 +2238,7 @@ var persian = [keyCount]string{
 	SettingErrFileLayout:       "پرونده‌ی سایت این تنظیم را به شکلی نوشته که این صفحه نمی‌تواند تغییرش دهد، مانند با یک anchor. نخست پرونده‌ی سایت را در Git تغییر دهید و سپس اینجا ذخیره کنید.",
 	SettingErrNoDomain:         "دست‌کم یک نشانی بنویسید؛ این محیط نشانی‌ای از خودش به سایت نمی‌دهد.",
 	SettingErrScheduleSet:      "پشتیبان‌گیری اینجا زمان‌بندی خودش را دارد، پس ساعت آن تغییر نمی‌کند.",
+	SettingErrNoBackupStorage:  "پشتیبان‌گیری را هنوز نمی‌توان روشن کرد، چون این محیط فضای ذخیره‌سازی پشتیبان ندارد. برای ذخیره‌ی تنظیم‌های دیگر آن را خاموش کنید و راه‌اندازی این فضا را از تیم زیرساخت بخواهید.",
 	SettingErrHostChange:       "نشانی اول، نشانی اصلی سایت است. برای تغییر آن باید محتوای سایت به نشانی تازه برود و این صفحه این کار را نمی‌کند. آن را در خط اول نگه دارید و نشانی‌های دیگر را بیفزایید یا بردارید، یا جابه‌جایی سایت را از تیم زیرساخت بخواهید.",
 
 	ActionCreate:                 "افزودن سایت",

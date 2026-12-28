@@ -161,10 +161,29 @@ func TestSettingsOffWithoutAnEditor(t *testing.T) {
 	testutil.NotContains(t, "site page", site, "Change settings")
 }
 
+func TestSaveSettingsRefusesABackupWithoutStorage(t *testing.T) {
+	t.Parallel()
+
+	h, dir := settingsHarness(t)
+	cookie, csrf := h.as(platform(), "")
+
+	w := h.request(http.MethodPost, settingsPath,
+		settingsForm(csrf, settingsHash(t, dir), "backup.enabled", "true"), cookie)
+	testutil.Equal(t, "status", w.Code, http.StatusBadRequest)
+	testutil.Contains(t, "page", w.Body.String(), "this environment has no backup storage")
+
+	testutil.Equal(t, "commits", len(h.repo.commits), 0)
+	testutil.Equal(t, "deploys", len(h.ops.called("Deploy")), 0)
+	testutil.Equal(t, "file", testutil.ReadFile(t, filepath.Join(dir, stagingBlogFile)), blogSettingsFile)
+}
+
 func TestSaveSettingsCommitsAsThePersonAndDeploys(t *testing.T) {
 	t.Parallel()
 
 	h, dir := settingsHarness(t)
+	testutil.WriteFile(t, dir, "environments/staging/_shared.yaml",
+		"backup:\n  s3:\n    endpoint: https://s3.example.com\n    bucket: backups\n")
+
 	cookie, csrf := h.as(platform(), "")
 
 	w := h.request(http.MethodPost, settingsPath, settingsForm(csrf, settingsHash(t, dir),
