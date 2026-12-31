@@ -27,8 +27,8 @@ var ErrNoRegistry = errors.New("wpfleet.yaml has no registry, so a new site cann
 const siteFileMode = 0o600
 
 // valuesDirMode is the mode of an environment's values directory made for
-// its first site.
-const valuesDirMode = 0o755
+// its first site. Its files hold secrets, so other users cannot open it.
+const valuesDirMode = 0o750
 
 // NewSiteOptions are the options of NewSite.
 type NewSiteOptions struct {
@@ -78,7 +78,7 @@ func NewSite(f *Fleet, env, name string, opts NewSiteOptions) (NewSiteResult, er
 		return none, err
 	}
 
-	err = os.MkdirAll(e.ValuesDir, valuesDirMode) //nolint:gosec // only the directory is open; its files are 0600
+	err = os.MkdirAll(e.ValuesDir, valuesDirMode)
 	if err != nil {
 		return none, fmt.Errorf("environment %s: making the values directory: %w", env, err)
 	}

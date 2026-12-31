@@ -102,6 +102,10 @@ func TestNewSiteMakesTheValuesDirectory(t *testing.T) {
 	res, err := ops.NewSite(f, "development", newsSite, ops.NewSiteOptions{Domains: nil, Tag: "", Random: nil})
 	testutil.NoError(t, err)
 	testutil.Contains(t, "file", testutil.ReadFile(t, res.File), "site: news\n", "domains: []\n")
+
+	info, err := os.Stat(filepath.Dir(res.File))
+	testutil.NoError(t, err)
+	testutil.Equal(t, "mode", info.Mode().Perm(), os.FileMode(0o750))
 }
 
 func TestNewSiteRefuses(t *testing.T) {
