@@ -157,7 +157,7 @@ func TestSetImageKeepsMode(t *testing.T) {
 	const mode = 0o640
 
 	path := testutil.WriteFile(t, t.TempDir(), "blog.yaml", "image:\n  repository: a\n  tag: one\n")
-	testutil.NoError(t, os.Chmod(path, mode))
+	testutil.NoError(t, os.Chmod(path, mode)) //nolint:gosec // the mode the test checks is kept
 
 	testutil.NoError(t, values.SetImage(path, "b", "two"))
 

@@ -48,7 +48,7 @@ func WriteTemp(name string, data []byte) (string, func(), error) {
 	cleanup := func() { _ = os.RemoveAll(dir) }
 	path := filepath.Join(dir, name)
 
-	err = os.WriteFile(path, data, fileMode)
+	err = os.WriteFile(path, data, fileMode) //nolint:gosec // CopyFile keeps this mode in the pod
 	if err != nil {
 		cleanup()
 

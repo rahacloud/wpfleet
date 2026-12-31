@@ -78,7 +78,7 @@ func NewSite(f *Fleet, env, name string, opts NewSiteOptions) (NewSiteResult, er
 		return none, err
 	}
 
-	err = os.MkdirAll(e.ValuesDir, valuesDirMode)
+	err = os.MkdirAll(e.ValuesDir, valuesDirMode) //nolint:gosec // only the directory is open; its files are 0600
 	if err != nil {
 		return none, fmt.Errorf("environment %s: making the values directory: %w", env, err)
 	}

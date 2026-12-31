@@ -138,7 +138,7 @@ func (c *cloner) make(ctx context.Context) (Result, error) {
 	uploads := filepath.Join(c.req.dir, localsite.UploadsDir)
 
 	// The web server's user in the container reads the uploads.
-	err = os.Mkdir(uploads, publicDir)
+	err = os.Mkdir(uploads, publicDir) //nolint:gosec // the web server in the container reads it
 	if err != nil {
 		return Result{}, fmt.Errorf("making %s: %w", uploads, err)
 	}
